@@ -17,9 +17,11 @@ const fileSchema = z.discriminatedUnion("encrypted", [
 
 /**
  * Secrets by name (device tokens, WiFi passwords), apart from the library: encrypted by the OS when
- * it can, private to the user either way. `what` names them in the log; a secret is never logged.
+ * it can, private to the user either way. While they cannot be decrypted, reading gives none, or
+ * fails with "refuse", which also keeps a read and save from dropping the ones it could not see.
+ * `what` names them in the log; a secret is never logged.
  */
-export function createSecretStore(path: string, what: string, cipher: Cipher, log: (message: string) => void) {
+export function createSecretStore(path: string, what: string, cipher: Cipher, log: (message: string) => void, whenLocked: "empty" | "refuse" = "empty") {
   let warned = false;
   return {
     async load(): Promise<Record<string, string>> {
@@ -29,6 +31,7 @@ export function createSecretStore(path: string, what: string, cipher: Cipher, lo
       try {
         return secretsSchema.parse(JSON.parse(cipher.decrypt(Buffer.from(file.data, "base64"))));
       } catch {
+        if (whenLocked === "refuse") throw new Error(`The saved ${what} are locked. Unlock the system keyring and restart the app.`);
         // Often only a locked keyring: the file stays for the next start, and a copy survives a save before then.
         await copyFile(path, `${path}.locked`);
         log(`The saved ${what} could not be unlocked. Unlock the system keyring and restart the app.`);

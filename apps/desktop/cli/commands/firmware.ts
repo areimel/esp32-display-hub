@@ -37,12 +37,12 @@ async function flash(context: Context): Promise<Output> {
     erase ? "--erase also wipes everything the board has saved, such as WiFi and pairing." : "Its saved settings are kept.",
   ].join(" "));
 
-  const result = await runJob<FlashResult>(context, "flash", { port: usb.name, board: board.id, backup, erase });
+  const result = await runJob<FlashResult>(context, "flash", { port: usb.ref, board: board.id, backup, erase });
   const done = `${visible(`Flashed ${result.board} ${result.version} on ${usb.name}.`)}${result.backup ? `\nBackup: ${visible(result.backup)}` : ""}`;
   if (network === undefined) return { json: result, text: done };
   let wifi: WifiResult;
   try {
-    wifi = await runJob<WifiResult>(context, "wifi", { port: usb.name, network: { saved: network } });
+    wifi = await runJob<WifiResult>(context, "wifi", { port: usb.ref, network: { saved: network } });
   } catch (error) {
     const retry = visible(`dhub wifi setup --port ${quoted(usb.name)} --network ${quoted(network)}`);
     throw new Error(`${done}\nFlashing worked, but WiFi was not set up: ${(error as Error).message}\nTry again with: ${retry}`);
@@ -72,7 +72,7 @@ export const firmware: Group = {
       name: "firmware backup", flags: "--port <port>", summary: "Save everything on a board to a file", options: port,
       async run(context) {
         const usb = await choosePort(context);
-        const file = await runJob<string>(context, "backup", usb.name);
+        const file = await runJob<string>(context, "backup", usb.ref);
         return { json: { file }, text: `Backup: ${visible(file)}` };
       },
     },

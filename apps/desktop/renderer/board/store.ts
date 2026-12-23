@@ -64,7 +64,7 @@ export async function findPorts(): Promise<void> {
   update({ stage: "port", loading: true, error: null, installed: null, joined: null });
   try {
     const [ports, boards] = await Promise.all([boardSetup.ports(), boardSetup.boards()]);
-    update({ loading: false, ports, boards, port: ports.find((p) => p.name === flow.port?.name) ?? null });
+    update({ loading: false, ports, boards, port: ports.find((p) => p.name === flow.port?.name && p.id === flow.port.id) ?? null });
   } catch (error) {
     update({ loading: false, ports: [], port: null, error: messageOf(error) });
   }
@@ -85,16 +85,18 @@ async function run<T>(job: "install" | "wifi", work: () => Promise<T>, after: (v
   }
 }
 
+const portRef = ({ name, id }: UsbPort) => ({ name, id });
+
 export function install(): Promise<void> {
   const { port, board, backup, erase } = flow;
   if (!port || !board) return Promise.resolve();
-  return run("install", () => boardSetup.flash({ port: port.name, board, backup, erase }), (installed) => ({ stage: "wifi", installed }));
+  return run("install", () => boardSetup.flash({ port: portRef(port), board, backup, erase }), (installed) => ({ stage: "wifi", installed }));
 }
 
 export function join(network: NetworkChoice): Promise<void> {
   const { port } = flow;
   if (!port) return Promise.resolve();
-  return run("wifi", () => boardSetup.wifi({ port: port.name, network }), (joined) => ({ stage: "joined", joined }));
+  return run("wifi", () => boardSetup.wifi({ port: portRef(port), network }), (joined) => ({ stage: "joined", joined }));
 }
 
 export async function stop(): Promise<void> {

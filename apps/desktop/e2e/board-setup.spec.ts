@@ -50,7 +50,7 @@ test("installs with a backup, then joins WiFi after a wrong password", async () 
   await shot(page, "board-3-confirm");
   expect(await fake.calls("flash")).toEqual([]);
   await confirm.getByRole("button", { name: "Install on this board" }).click();
-  await expect.poll(() => fake.calls("flash")).toEqual([[{ port: "ttyFAKE0", board: "two", backup: true, erase: false }]]);
+  await expect.poll(() => fake.calls("flash")).toEqual([[{ port: { name: "ttyFAKE0", id: "1:2:3" }, board: "two", backup: true, erase: false }]]);
 
   await fake.progress({ step: "writing", done: 250, total: 1000 });
   await expect(page.getByRole("progressbar", { name: "Installing Display Hub" })).toHaveAttribute("aria-valuenow", "25");
@@ -93,7 +93,7 @@ test("installs with a backup, then joins WiFi after a wrong password", async () 
   await button(page, "Connect").click();
   await fake.finish({ ok: true, value: { name: "Desk board", url: null } });
   await expect(flow(page)).toContainText("Desk board is on the network. It appears under found displays shortly.");
-  expect((await fake.calls("wifi")).at(-1)).toEqual([{ port: "ttyFAKE0", network: { ssid: "Example Net", password: "right-password", remember: true } }]);
+  expect((await fake.calls("wifi")).at(-1)).toEqual([{ port: { name: "ttyFAKE0", id: "1:2:3" }, network: { ssid: "Example Net", password: "right-password", remember: true } }]);
   await shot(page, "board-7-joined");
 });
 
@@ -163,7 +163,7 @@ test("adds and forgets saved networks, and offers them for a board", async () =>
   await page.getByLabel("Network", { exact: true }).selectOption({ label: "Example Net" });
   await expect(page.getByLabel("Password")).toHaveCount(0);
   await button(page, "Connect").click();
-  await expect.poll(() => fake.calls("wifi")).toEqual([[{ port: "ttyFAKE0", network: { saved: "Example Net" } }]]);
+  await expect.poll(() => fake.calls("wifi")).toEqual([[{ port: { name: "ttyFAKE0", id: "1:2:3" }, network: { saved: "Example Net" } }]]);
   await fake.finish({ ok: true, value: { name: "Desk board", url: null } });
 
   await goTo(page, "Settings");

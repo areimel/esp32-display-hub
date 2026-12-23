@@ -23,7 +23,7 @@ async function join(context: Context): Promise<Output> {
   const remember = context.flag("remember") && !saved;
   if (remember) await warnUnencrypted(context);
   const network = saved ? { saved: name } : { ssid: name, password: await readPassword(context, name), remember };
-  const result = await runJob<WifiResult>(context, "wifi", { port: usb.name, network });
+  const result = await runJob<WifiResult>(context, "wifi", { port: usb.ref, network });
   return {
     json: result,
     text: `${visible(`The board joined ${result.name}.${result.url ? ` ${result.url}` : ""}`)}\nNext, pair it: dhub displays found`,

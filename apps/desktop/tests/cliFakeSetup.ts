@@ -1,14 +1,14 @@
 import { join } from "node:path";
 import type { Setup } from "../electron/setup/index.ts";
 import { createBoardSetup, type SetupPage } from "../electron/setup/service.ts";
-import type { PageJob, Progress } from "../electron/setup/types.ts";
+import type { PageJob, PortRef, Progress } from "../electron/setup/types.ts";
 
 const MB = 1024 * 1024;
 
 /** The app's real board setup, with the page that would open a port, the firmware and the keyring faked. */
 export function createFakeSetup(dir: string) {
   const fake = {
-    jobs: [] as { port: string; job: PageJob }[],
+    jobs: [] as { port: PortRef; job: PageJob }[],
     secrets: {} as Record<string, string>,
     encrypted: true,
     cancelled: 0,
@@ -19,10 +19,10 @@ export function createFakeSetup(dir: string) {
   };
   const listeners = new Set<(progress: Progress | null) => void>();
   const page: SetupPage = {
-    ports: async () => [{ name: "ttyFAKE0", label: "Fake USB" }],
+    ports: async () => [{ name: "ttyFAKE0", id: "1:2:3", label: "Fake USB" }],
     async run(port, job, tell) {
       fake.jobs.push({ port, job });
-      if (job.type === "backup" || (job.type === "flash" && job.backup)) await tell({ type: "backup", data: new Uint8Array([1, 2, 3]) });
+      if (job.type === "backup" || (job.type === "flash" && job.backup)) await tell({ type: "backup", mac: "aa:bb:cc:dd:ee:ff", data: new Uint8Array([1, 2, 3]) });
       const step = job.type === "wifi" ? "wifi" : job.type === "backup" ? "backup" : "writing";
       for (const done of [0, 1, 5, 25, 100]) await tell({ type: "progress", progress: { step, done: (done * MB) / 100, total: MB } });
       await fake.gate;

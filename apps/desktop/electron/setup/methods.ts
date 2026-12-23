@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { BoardSetup } from "./types.ts";
 
-const port = z.string().min(1).max(100);
+const port = z.strictObject({ name: z.string().min(1).max(100), id: z.string().min(1).max(500) });
 const ssid = z.string().min(1).max(32);
 const password = z.string().max(64);
 

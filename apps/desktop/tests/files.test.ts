@@ -76,6 +76,7 @@ describe("secret store", () => {
     expect(await store.load()).toEqual({});
     expect(await readFile(path, "utf8")).toBe(before);
     expect(await createSecretStore(path, "pairing keys", cipher(true), vi.fn()).load()).toEqual(tokens);
+    await expect(createSecretStore(path, "WiFi passwords", locked, vi.fn(), "refuse").load()).rejects.toThrow("locked");
     await store.save({});
     expect(await readFile(`${path}.locked`, "utf8")).toBe(before);
   });

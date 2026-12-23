@@ -13,7 +13,7 @@ export async function choosePort(context: Context) {
   const name = needed(context, "port", "See: dhub firmware ports").replace(/^\/dev\//, "");
   const ports = await context.client.setup.ports();
   const port = ports.find((p) => p.name === name);
-  if (port) return port;
+  if (port) return { ref: { name: port.name, id: port.id }, ...port };
   const choices = ports.length ? `Connected: ${ports.map((p) => visible(p.name)).join(", ")}.` : "No board is connected.";
   throw new UsageError(`There is no board on ${visible(name)}. ${choices}`);
 }

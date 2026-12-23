@@ -5,6 +5,7 @@ import { createLoader } from "./esptool.ts";
 import { backup, flash, flashMessage } from "./flasher.ts";
 import { joinWifi } from "./wifi.ts";
 
+const CLOSE_MS = 3000;
 const { setupHost } = window;
 let port: SerialPort | null = null;
 
@@ -29,7 +30,8 @@ async function onBoard(serial: SerialPort, job: Exclude<PageJob, { type: "wifi" 
   try {
     await Promise.race([work, unplugged]);
   } finally {
-    await close().catch(() => undefined);
+    // A port that has gone may never finish closing. Destroying the page closes it anyway.
+    await Promise.race([close().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, CLOSE_MS))]);
   }
 }
 

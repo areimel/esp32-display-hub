@@ -28,7 +28,7 @@ export function createSetup(origin: string, log: (message: string) => void): Set
     dir: join(dir, "backups"),
     page: createSetupPage(`${origin}/setup.html`),
     firmware: createFirmware(firmwareDir()),
-    secrets: createSecretStore(join(dir, "networks.json"), "WiFi passwords", osCipher, log),
+    secrets: createSecretStore(join(dir, "networks.json"), "WiFi passwords", osCipher, log, "refuse"),
     encrypted: osCipher.available,
     onProgress: (progress) => {
       current = progress;

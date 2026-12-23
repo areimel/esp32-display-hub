@@ -1,13 +1,14 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { writeAtomic } from "../platform/files.ts";
 import type { createFirmware } from "./firmware.ts";
-import type { BoardSetup, NetworkChoice, PageEvent, PageJob, Progress, UsbPort, WifiResult } from "./types.ts";
+import type { BoardSetup, NetworkChoice, PageEvent, PageJob, PortRef, Progress, UsbPort, WifiResult } from "./types.ts";
 
 /** The hidden page: opens one port, does one job and is gone. */
 export interface SetupPage {
   ports(): Promise<UsbPort[]>;
   /** `tell` is awaited by the page, so a backup is on disk before anything is written. */
-  run(port: string, job: PageJob, tell: (event: PageEvent) => Promise<void>): Promise<unknown>;
+  run(port: PortRef, job: PageJob, tell: (event: PageEvent) => Promise<void>): Promise<unknown>;
   stop(): void;
 }
 
@@ -26,6 +27,8 @@ interface Options {
 
 const BUSY = "Another board is being set up. Wait for it to finish.";
 const STOPPED = "Stopped.";
+export const noBoard = (port: string): string => `No board is connected on ${port}.`;
+export const otherBoard = (port: string): string => `A different board is on ${port} now. Nothing was done to it. Choose the port again.`;
 const encoder = new TextEncoder();
 const bytes = (text: string): number => encoder.encode(text).length;
 
@@ -57,17 +60,17 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
     }
   };
 
-  const store = async (port: string, data: Uint8Array): Promise<string> => {
+  const store = async (port: PortRef, mac: string, data: Uint8Array): Promise<string> => {
     await mkdir(dir, { recursive: true, mode: 0o700 });
-    const stamp = now().toISOString().replace(/\.\d+Z$/, "").replace(/[:T]/g, "-");
-    const path = join(dir, `${port}-${stamp}.bin`);
-    // It can hold WiFi details. "wx": never over an earlier backup.
-    await writeFile(path, data, { mode: 0o600, flag: "wx" });
+    const stamp = now().toISOString().replace("Z", "").replace(/[:T.]/g, "-");
+    const path = join(dir, `${port.name}-${mac.replace(/[^0-9a-f]/gi, "")}-${stamp}.bin`);
+    // Whole and on the disk before the board is written. Private: it can hold WiFi details.
+    await writeAtomic(path, data, 0o600);
     return path;
   };
 
   /** Runs a job, keeping the backup it sends, if any. */
-  const run = async (port: string, job: PageJob): Promise<{ value: unknown; backup: string | null }> => {
+  const run = async (port: PortRef, job: PageJob): Promise<{ value: unknown; backup: string | null }> => {
     // Stopped while there was no page to stop: loading firmware, or waiting for the board.
     if (stopped) throw new Error(STOPPED);
     let backup: string | null = null;
@@ -75,7 +78,7 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
     try {
       const value = await page.run(port, job, async (event) => {
         if (event.type === "progress") onProgress(event.progress);
-        else backup = await store(port, event.data);
+        else backup = await store(port, event.mac, event.data);
       });
       return { value, backup };
     } catch (error) {
@@ -86,11 +89,13 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
   };
 
   /** A board with built-in USB disappears for a moment when it restarts. */
-  const back = async (port: string): Promise<void> => {
+  const back = async (port: PortRef): Promise<void> => {
     const until = Date.now() + returnMs;
-    while (!(await listPorts()).some((p) => p.name === port)) {
+    for (;;) {
+      const found = (await listPorts()).find((p) => p.name === port.name);
+      if (found?.id === port.id) return;
       if (stopped) throw new Error(STOPPED);
-      if (Date.now() >= until) throw new Error(`No board is connected on ${port}.`);
+      if (Date.now() >= until) throw new Error(found ? otherBoard(port.name) : noBoard(port.name));
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   };
@@ -126,6 +131,8 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
     wifi: ({ port, network }) => alone(async () => {
       const { ssid, password } = await credentials(network);
       checkNetwork(ssid, password);
+      // Found out now, not after the board has joined.
+      if ("remember" in network && network.remember) await secrets.load();
       await back(port);
       const { value } = await run(port, { type: "wifi", ssid, password });
       if ("remember" in network && network.remember) await saveNetwork(ssid, password);

@@ -13,7 +13,7 @@ export async function fakeBoard(app: ElectronApplication, { boards = true, encry
     (globalThis as unknown as { fake: Fake }).fake = fake;
     const saved = new Set<string>();
     const answers: Record<string, (args: unknown[]) => unknown> = {
-      ports: () => [{ name: "ttyFAKE0", label: "Pretend board · ttyFAKE0" }],
+      ports: () => [{ name: "ttyFAKE0", id: "1:2:3", label: "Pretend board · ttyFAKE0" }],
       boards: () => (options.boards ? [
         { id: "one", label: "Board One", chip: "ESP32", version: "1.2.3" },
         { id: "two", label: "Board Two", chip: "ESP32", version: "1.2.3" },

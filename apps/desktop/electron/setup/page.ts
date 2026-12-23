@@ -1,8 +1,8 @@
 import { BrowserWindow, ipcMain, session, type IpcMainInvokeEvent } from "electron";
 import { join } from "node:path";
-import { portLabel } from "../serialLabel.ts";
+import { portId, portLabel } from "../serialLabel.ts";
 import { SETUP_DONE, SETUP_JOB, SETUP_TELL } from "./channels.ts";
-import type { SetupPage } from "./service.ts";
+import { noBoard, otherBoard, type SetupPage } from "./service.ts";
 import type { PageEvent, PageJob, PageReply, UsbPort } from "./types.ts";
 
 const LOAD_MS = 15_000;
@@ -59,7 +59,7 @@ export function createSetupPage(url: string): SetupPage {
       let found: UsbPort[] = [];
       choose = (list) => {
         // Built-in and Bluetooth ports are never a display.
-        found = list.filter((p) => p.vendorId).map((p) => ({ name: p.portName, label: portLabel(p) }));
+        found = list.filter((p) => p.vendorId).map((p) => ({ name: p.portName, id: portId(p), label: portLabel(p) }));
         return "";
       };
       await request(page);
@@ -75,10 +75,15 @@ export function createSetupPage(url: string): SetupPage {
         else reject(new Error(reply.message));
       });
       page.once("closed", () => { ipcMain.removeHandler(SETUP_TELL); ipcMain.removeHandler(SETUP_DONE); });
-      choose = (list) => list.find((p) => p.vendorId && p.portName === port)?.portId ?? "";
+      let swapped = false;
+      choose = (list) => {
+        const found = list.find((p) => p.vendorId && p.portName === port.name);
+        swapped = !!found && portId(found) !== port.id;
+        return found && !swapped ? found.portId : "";
+      };
       request(page).then((granted) => {
         if (granted) page.webContents.send(SETUP_JOB, job satisfies PageJob);
-        else reject(new Error(`No board is connected on ${port}.`));
+        else reject(new Error(swapped ? otherBoard(port.name) : noBoard(port.name)));
       }, reject);
     })),
 
