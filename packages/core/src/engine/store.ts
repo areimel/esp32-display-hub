@@ -3,12 +3,6 @@ import type { Platform } from "../ports.ts";
 
 const SAVE_DELAY_MS = 500;
 
-/** For the log copy of a rejected document: no locations, and no megabytes of image data. */
-const redact = (key: string, value: unknown): unknown => {
-  if (key === "location" || key === "lat" || key === "lon") return "[redacted]";
-  return typeof value === "string" && value.length > 200 ? `${value.slice(0, 40)}…[${value.length} chars]` : value;
-};
-
 /** The library in memory, saved a moment after each change, one write at a time. */
 export class Store {
   private current: Library;
@@ -39,7 +33,11 @@ export class Store {
     if (raw === null || raw === undefined) return;
     const parsed = librarySchema.safeParse(raw);
     if (parsed.success) this.current = parsed.data;
-    else this.platform.log(`The saved library is invalid; starting from the defaults. Rejected document: ${JSON.stringify(raw, redact)}`);
+    else {
+      // Where it is wrong, never what it says: the document holds the user's location. The platform keeps a copy of the file.
+      const problems = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")} (${i.code})`).join(", ");
+      this.platform.log(`The saved library is invalid; starting from the defaults. Problems: ${problems}`);
+    }
   }
 
   /** Applies a pure edit. Returns whether anything changed. */

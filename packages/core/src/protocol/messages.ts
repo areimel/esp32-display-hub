@@ -11,6 +11,9 @@ export const SERVICE_TYPE = "displayhub"; // mDNS _displayhub._tcp
 export const DEFAULT_PORT = 7780;
 export const WS_PATH = "/ws";
 
+const nonce = z.string().regex(/^[0-9a-f]{32}$/);
+const proof = z.string().regex(/^[0-9a-f]{64}$/); // see proof.ts
+
 export const gestures = ["single", "double", "long"] as const;
 export type GestureName = (typeof gestures)[number];
 
@@ -30,10 +33,11 @@ export const deviceMessageSchema = z.discriminatedUnion("t", [
     paired: z.boolean(),
     /** Largest binary message accepted, header included. */
     maxStrip: z.number().int().min(1024),
+    nonce, // new for every connection
   }),
   z.object({ t: z.literal("pairing"), expires: z.number().int() }), // seconds the code stays valid
   z.object({ t: z.literal("paired"), token: z.string().regex(/^[0-9a-f]{32}$/) }),
-  z.object({ t: z.literal("ready") }),
+  z.object({ t: z.literal("ready"), proof: proof.optional() }), // answers `auth`; no proof after `paired`
   z.object({ t: z.literal("denied"), reason: z.enum(["token", "code", "paired", "expired", "auth", "busy"]) }),
   z.object({ t: z.literal("shown"), seq: z.number().int() }),
   z.object({ t: z.literal("button"), i: z.number().int().min(0), g: z.enum(gestures) }),
@@ -47,7 +51,7 @@ export type DeviceHello = Extract<DeviceMessage, { t: "hello" }>;
 export const appMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("pair") }), // show a code on the display
   z.object({ t: z.literal("code"), code: z.string().regex(/^\d{6}$/) }),
-  z.object({ t: z.literal("auth"), token: z.string() }),
+  z.object({ t: z.literal("auth"), nonce, proof }),
   // The rest need a paired, authenticated link.
   z.object({ t: z.literal("brightness"), value: z.number().int().min(1).max(255) }),
   z.object({ t: z.literal("identify") }), // flash the display's name for a moment

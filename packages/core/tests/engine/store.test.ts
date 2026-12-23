@@ -37,7 +37,7 @@ describe("store", () => {
     await store.flush();
     expect(store.library).toEqual(library());
     expect(platform.saves).toHaveLength(0);
-    expect(platform.logs.join()).toContain("\"version\":9");
+    expect(platform.logs.join()).toContain("version (");
     expect(platform.logs.join()).not.toContain("Secretville");
   });
 

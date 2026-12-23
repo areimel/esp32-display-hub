@@ -3,7 +3,7 @@ import { EventEmitter, once } from "node:events";
 import type { IncomingMessage } from "node:http";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import {
-  encodeMessage, parseAppMessage, PROTOCOL_VERSION, STRIP_HEADER, WS_PATH,
+  encodeMessage, linkProof, newNonce, parseAppMessage, sameProof, PROTOCOL_VERSION, STRIP_HEADER, WS_PATH,
   type AppMessage, type DeviceMessage, type GestureName, type Panel,
 } from "@display-hub/core";
 import { advertise } from "./advertise.ts";
@@ -67,6 +67,7 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
   private readonly pairing: Pairing<WebSocket>;
   private secret: string | null;
   private app: WebSocket | null = null;
+  private readonly nonces = new WeakMap<WebSocket, string>();
   private firstFrame = true;
   private readonly timers = new Set<NodeJS.Timeout>();
   private statusTimer: NodeJS.Timeout | undefined;
@@ -184,7 +185,9 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
       this.changed();
     });
     const { id, model, panel, buttons } = this;
-    this.send(link, { t: "hello", v: PROTOCOL_VERSION, id, model, fw: "sim", ...panel, buttons, paired: this.secret !== null, maxStrip: MAX_STRIP });
+    const nonce = newNonce();
+    this.nonces.set(link, nonce);
+    this.send(link, { t: "hello", v: PROTOCOL_VERSION, id, model, fw: "sim", ...panel, buttons, paired: this.secret !== null, maxStrip: MAX_STRIP, nonce });
   }
 
   private receive(link: WebSocket, data: RawData, isBinary: boolean): void {
@@ -212,9 +215,12 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
         this.send(link, { t: "paired", token: this.secret });
         return this.promote(link);
       }
-      case "auth":
-        if (message.token !== this.secret) return this.send(link, { t: "denied", reason: "token" });
-        return this.promote(link);
+      case "auth": {
+        const nonce = this.nonces.get(link)!;
+        const proof = (who: "app" | "display") => linkProof(this.secret!, who, nonce, message.nonce);
+        if (this.secret === null || !sameProof(message.proof, proof("app"))) return this.send(link, { t: "denied", reason: "token" });
+        return this.promote(link, proof("display"));
+      }
     }
     if (link !== this.app) return this.send(link, { t: "denied", reason: "auth" });
     switch (message.t) {
@@ -235,7 +241,7 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
   }
 
   /** Newest authenticated app wins. */
-  private promote(link: WebSocket): void {
+  private promote(link: WebSocket, proof?: string): void {
     const older = this.app;
     if (older !== link) {
       this.release();
@@ -245,7 +251,7 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
       this.buffer.forgetWritten();
       this.statusTimer = setInterval(() => this.status(link), this.options.statusMs ?? 30_000);
     }
-    this.send(link, { t: "ready" });
+    this.send(link, { t: "ready", proof });
     this.status(link);
     this.changed();
   }

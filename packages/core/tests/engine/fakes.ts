@@ -3,10 +3,12 @@ import type { Device, Library } from "../../src/model/library.ts";
 import type { FoundService, Platform, RenderJob, Socket } from "../../src/ports.ts";
 import { parseAppMessage } from "../../src/protocol/codec.ts";
 import type { DeviceMessage } from "../../src/protocol/messages.ts";
+import { linkProof } from "../../src/protocol/proof.ts";
 import { Hub } from "../../src/engine/hub.ts";
 
 export const TOKEN = "0123456789abcdef0123456789abcdef";
 export const CODE = "123456";
+const NONCE = "0".repeat(32);
 
 export const screen = (id: string) => ({
   id, name: `Screen ${id}`, layout: "full" as const, theme: "dark" as const,
@@ -72,8 +74,9 @@ export class FakeDisplay {
         }
         const msg = parseAppMessage(data)!;
         if (msg.t === "auth") {
-          authed = msg.token === this.token;
-          reply(authed ? { t: "ready" } : { t: "denied", reason: "token" });
+          const proof = (who: "app" | "display") => linkProof(this.token ?? "", who, NONCE, msg.nonce);
+          authed = this.token !== null && msg.proof === proof("app");
+          reply(authed ? { t: "ready", proof: proof("display") } : { t: "denied", reason: "token" });
         } else if (msg.t === "pair") {
           this.wrong = 0;
           reply(this.token ? { t: "denied", reason: "paired" } : { t: "pairing", expires: 60 });
@@ -100,7 +103,7 @@ export class FakeDisplay {
     this.live.push(socket);
     setTimeout(() => reply({
       t: "hello", v: 1, id: this.id, model: "fake", fw: "1", w: 32, h: 32, round: false, mono: false,
-      buttons: this.buttons, paired: this.token !== null, maxStrip: 4096,
+      buttons: this.buttons, paired: this.token !== null, maxStrip: 4096, nonce: NONCE,
     }), 1);
     return socket;
   }

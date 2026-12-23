@@ -9,6 +9,7 @@ export const vectors = JSON.parse(readFileSync(new URL("../../protocol-vectors.j
   rgb565: { rgb: [number, number, number]; hex: string }[];
   mono1: { width: number; white: number[]; hex: string }[];
   strips: { name: string; w: number; h: number; format: string; seq: number; y: number; rows: number; last: boolean; hex: string }[];
+  proof: { token: string; displayNonce: string; appNonce: string; app: string; display: string };
   badStrips: { name: string; w: number; h: number; format: string; hex: string }[];
 };
 

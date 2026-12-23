@@ -88,8 +88,8 @@ describe("pairing", () => {
 
 describe("authenticated link", () => {
   it("rejects a wrong token and unauthenticated requests", async () => {
-    const { display, client } = await greet({ token: TOKEN });
-    client.send({ t: "auth", token: "nope" });
+    const { display, client, hello } = await greet({ token: TOKEN });
+    client.auth(hello, "f".repeat(32));
     expect(await client.next()).toEqual({ t: "denied", reason: "token" });
     client.send({ t: "identify" });
     expect(await client.next()).toEqual({ t: "denied", reason: "auth" });

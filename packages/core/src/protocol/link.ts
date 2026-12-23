@@ -1,6 +1,7 @@
 import type { Socket } from "../ports.ts";
 import { encodeMessage, encodeStrip, parseDeviceMessage } from "./codec.ts";
 import { changedStrips, encodePixels } from "./frame.ts";
+import { linkProof, newNonce, sameProof } from "./proof.ts";
 import {
   PROTOCOL_VERSION, STRIP_HEADER, formatFor, rowBytes,
   type AppMessage, type DeviceHello, type DeviceMessage,
@@ -67,8 +68,18 @@ export class DeviceLink {
     return this.greeted;
   }
 
-  auth(token: string): Promise<void> {
-    return this.ask({ t: "auth", token }, (msg) => (msg.t === "ready" ? null : undefined)).then(() => {});
+  /** Proves we know `token`, and rejects a display that cannot prove the same. */
+  async auth(token: string): Promise<void> {
+    const { nonce: theirs } = this.hello ?? (await this.greeted);
+    const nonce = newNonce();
+    const expected = linkProof(token, "display", theirs, nonce);
+    const genuine = await this.ask({ t: "auth", nonce, proof: linkProof(token, "app", theirs, nonce) }, (msg) => {
+      if (msg.t !== "ready") return undefined;
+      return (this.authenticated = msg.proof !== undefined && sameProof(msg.proof, expected));
+    });
+    if (genuine) return;
+    this.close("the display could not prove who it is");
+    throw new Error("A display answered that is not the one you paired");
   }
 
   /** Makes the display show a code; resolves with the seconds it stays valid. */
@@ -81,7 +92,9 @@ export class DeviceLink {
     let token: string | null = null;
     const answer = this.ask({ t: "code", code }, (msg) => {
       if (msg.t === "paired") token = msg.token;
-      return msg.t === "ready" && token ? token : undefined;
+      if (msg.t !== "ready" || !token) return undefined;
+      this.authenticated = true;
+      return token;
     });
     // The display has stored the token once it says paired, so never lose it.
     return answer.catch((error: unknown) => {
@@ -204,8 +217,7 @@ export class DeviceLink {
     const msg = parseDeviceMessage(data);
     if (!msg) return;
     if (msg.t === "hello") return this.welcome(msg);
-    if (msg.t === "ready") this.authenticated = true;
-    else if (msg.t === "denied") return this.request?.fail(new DeniedError(msg.reason));
+    if (msg.t === "denied") return this.request?.fail(new DeniedError(msg.reason));
     else if (msg.t === "shown") return this.shown(msg.seq);
     else if (msg.t === "button") return this.onButton(msg);
     else if (msg.t === "status") return this.onStatus(msg);

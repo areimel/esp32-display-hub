@@ -9,14 +9,16 @@ Both are tested against `packages/core/protocol-vectors.json`.
 
 The display advertises `_displayhub._tcp` over mDNS on port 7780 with a TXT
 record `id=<mac>`. The endpoint is `ws://<host>:7780/ws`. An address can also be
-typed in. Traffic, the pairing token included, is not encrypted: use it on a network you
+typed in. Traffic is not encrypted, and that includes the
+token at the moment of pairing: use it on a network you
 trust. Upgrades that carry an `Origin` header are refused, so a web page cannot reach a display.
 
 ## Session
 
 JSON text messages, each with a `t` field. Unknown messages are ignored.
 
-1. On connect the display sends `hello` (id, panel, buttons, `paired`, `maxStrip`).
+1. On connect the display sends `hello` (id, panel, buttons, `paired`,
+   `maxStrip`, and a random `nonce` for this connection).
 2. A new app sends `pair`. The display shows a random 6-digit code and answers
    `pairing`. The app sends `code`; the display stores a new random 128-bit token,
    answers `paired`, and the link is authenticated: `ready` follows.
@@ -24,7 +26,11 @@ JSON text messages, each with a `t` field. Unknown messages are ignored.
    ends the attempt; a code sent after that gets `denied: expired`. Closing the link
    also ends it. A new `pair` shows a new code. Wrong codes are counted across attempts
    and links until one succeeds: after every third, `pair` gets `denied: busy` for 30 seconds.
-3. A known app sends `auth` with its token and gets `ready`, or `denied: token`.
+3. A known app sends `auth` with its own random nonce and a proof that it knows the token:
+   HMAC-SHA256, keyed by the token's 32 hex characters, of `app:<display nonce>:<app nonce>`.
+   The display answers `ready` with the same HMAC of `display:<display nonce>:<app nonce>`, or
+   `denied: token`. The app drops a display whose proof is wrong, so the token is sent only
+   once, when pairing.
 4. A paired display refuses `pair` with `denied: paired`. To pair again, remove the
    display in the app, or hold its buttons while it starts.
 5. One authenticated app at a time: the newest one wins and the older link is closed.

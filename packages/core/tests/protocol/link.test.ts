@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeStrip } from "../../src/protocol/codec.ts";
 import { DeniedError, DeviceLink } from "../../src/protocol/link.ts";
 import type { Strip } from "../../src/protocol/messages.ts";
+import { linkProof } from "../../src/protocol/proof.ts";
 import { FakeSocket } from "./helpers.ts";
 
 const hello = {
   t: "hello", v: 1, id: "aabb", model: "m", fw: "f", w: 32, h: 32, round: false, mono: false,
-  buttons: 2, paired: true, maxStrip: 8192,
+  buttons: 2, paired: true, maxStrip: 8192, nonce: "0".repeat(32),
 };
 const token = "00112233445566778899aabbccddeeff";
 const frame = (value: number) => new Uint8Array(32 * 32 * 2).fill(value);
@@ -31,8 +32,13 @@ afterEach(() => {
 async function connect(extra: object = {}): Promise<void> {
   socket.receive({ ...hello, ...extra });
   const done = link.auth(token);
-  socket.receive({ t: "ready" });
+  await vi.advanceTimersByTimeAsync(0);
+  answerAuth();
   await done;
+}
+function answerAuth(key = token): void {
+  const { nonce } = socket.messages.at(-1) as unknown as { nonce: string };
+  socket.receive({ t: "ready", proof: linkProof(key, "display", hello.nonce, nonce) });
 }
 const strips = () => socket.strips.map((b) => decodeStrip(b, hello, "rgb565") as Strip);
 const lastSeq = () => strips().at(-1)!.seq;
@@ -49,7 +55,19 @@ describe("session", () => {
     await connect();
     await expect(link.waitHello()).resolves.toMatchObject({ id: "aabb" });
     expect(link.authenticated).toBe(true);
-    expect(socket.messages).toEqual([{ t: "auth", token }]);
+    const { nonce } = socket.messages[0] as unknown as { nonce: string };
+    expect(socket.messages).toEqual([{ t: "auth", nonce, proof: linkProof(token, "app", hello.nonce, nonce) }]);
+    expect(JSON.stringify(socket.messages)).not.toContain(token);
+  });
+
+  it("drops a display that does not know the token", async () => {
+    socket.receive(hello);
+    const refused = expect(link.auth(token)).rejects.toThrow("not the one you paired");
+    await vi.advanceTimersByTimeAsync(0);
+    answerAuth("f".repeat(32));
+    await refused;
+    expect(link.authenticated).toBe(false);
+    expect(socket.closed).toBe(true);
   });
 
   it("closes on another protocol version", async () => {
@@ -71,6 +89,7 @@ describe("session", () => {
   });
 
   it("rejects a refused token with its reason", async () => {
+    socket.receive(hello);
     const done = link.auth("bad");
     socket.receive({ t: "denied", reason: "token" });
     await expect(done).rejects.toEqual(new DeniedError("token"));
@@ -98,6 +117,7 @@ describe("session", () => {
   });
 
   it("allows one request at a time and settles it on timeout", async () => {
+    socket.receive(hello);
     const first = expect(link.auth(token)).rejects.toThrow("in time");
     await expect(link.startPairing()).rejects.toThrow("still waiting");
     await vi.advanceTimersByTimeAsync(10_000);

@@ -13,7 +13,8 @@
    "mono": false,
    "buttons": 2,
    "paired": false,
-   "maxStrip": 8192
+   "maxStrip": 8192,
+   "nonce": "0123456789abcdef0123456789abcdef"
   },
   {
    "t": "pairing",
@@ -22,6 +23,10 @@
   {
    "t": "paired",
    "token": "00112233445566778899aabbccddeeff"
+  },
+  {
+   "t": "ready",
+   "proof": "b3f60f5222ea6cbc6eba5e3de533deaf5b194427a5431461855542174881662b"
   },
   {
    "t": "ready"
@@ -63,7 +68,8 @@
   },
   {
    "t": "auth",
-   "token": "00112233445566778899aabbccddeeff"
+   "nonce": "fedcba9876543210fedcba9876543210",
+   "proof": "0dd58a75e45a0a79767124b6e1e3720926157b599da587ba45dc8534177f7e47"
   },
   {
    "t": "brightness",
@@ -89,7 +95,9 @@
   "{\"t\":\"auth\"}",
   "{\"t\":\"brightness\",\"value\":0}",
   "{\"t\":\"brightness\",\"value\":256}",
-  "{\"t\":\"nope\"}"
+  "{\"t\":\"nope\"}",
+  "{\"t\":\"auth\",\"nonce\":\"12\",\"proof\":\"34\"}",
+  "{\"t\":\"auth\",\"token\":\"00112233445566778899aabbccddeeff\"}"
  ],
  "rgb565": [
   {
@@ -225,5 +233,12 @@
    "format": "rgb565",
    "hex": "0101010000000000"
   }
- ]
+ ],
+ "proof": {
+  "token": "00112233445566778899aabbccddeeff",
+  "displayNonce": "0123456789abcdef0123456789abcdef",
+  "appNonce": "fedcba9876543210fedcba9876543210",
+  "app": "0dd58a75e45a0a79767124b6e1e3720926157b599da587ba45dc8534177f7e47",
+  "display": "b3f60f5222ea6cbc6eba5e3de533deaf5b194427a5431461855542174881662b"
+ }
 }

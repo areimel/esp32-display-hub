@@ -1,3 +1,4 @@
+import { linkProof } from "../../src/protocol/proof.ts";
 import { describe, expect, it } from "vitest";
 import {
   decodeStrip, encodeMessage, encodeStrip, parseAppMessage, parseDeviceMessage,
@@ -40,4 +41,10 @@ describe("strips", () => {
     const padded = fromHex(`ffffff${v.hex}`).subarray(3);
     expect(decodeStrip(padded, v, "rgb565")).toMatchObject({ seq: v.seq, y: v.y });
   });
+});
+
+it("proves the token as in the vectors", () => {
+  const { token, displayNonce, appNonce, app, display } = vectors.proof;
+  expect(linkProof(token, "app", displayNonce, appNonce)).toBe(app);
+  expect(linkProof(token, "display", displayNonce, appNonce)).toBe(display);
 });

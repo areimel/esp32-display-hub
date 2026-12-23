@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { afterEach } from "vitest";
 import { WebSocket } from "ws";
-import { encodeStrip, parseDeviceMessage, type AppMessage, type DeviceMessage, type Panel, type Strip } from "@display-hub/core";
+import { encodeStrip, linkProof, parseDeviceMessage, type AppMessage, type DeviceMessage, type Panel, type Strip } from "@display-hub/core";
 import { VirtualDisplay, type DisplayOptions } from "../src/display.ts";
 
 export const panel: Panel = { w: 32, h: 32, round: false, mono: false };
@@ -45,11 +45,16 @@ export class Client {
   /** Past hello, authenticated with TOKEN, ready and status consumed. */
   static async authed(display: VirtualDisplay): Promise<Client> {
     const client = await Client.open(display);
-    await client.next();
-    client.send({ t: "auth", token: TOKEN });
+    client.auth(await client.next());
     await client.next();
     await client.next();
     return client;
+  }
+
+  auth(hello: DeviceMessage, token = TOKEN): void {
+    if (hello.t !== "hello") throw new Error("expected hello");
+    const nonce = "a".repeat(32);
+    this.send({ t: "auth", nonce, proof: linkProof(token, "app", hello.nonce, nonce) });
   }
 
   next(): Promise<DeviceMessage> {
