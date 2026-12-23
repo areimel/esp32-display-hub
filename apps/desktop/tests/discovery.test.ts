@@ -1,3 +1,4 @@
+import { deviceUrl } from "../electron/platform/socket.ts";
 import { describe, expect, it, vi } from "vitest";
 import { createRegistry, toFound, type ServiceRecord } from "../electron/platform/discoveryMap.ts";
 
@@ -32,4 +33,10 @@ describe("discovery mapping", () => {
     registry.down(record());
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+});
+
+it("dials only plain hosts", () => {
+  expect(deviceUrl("192.168.1.5", 7780)).toBe("ws://192.168.1.5:7780/ws");
+  expect(deviceUrl("fd00::5", 7780)).toBe("ws://[fd00::5]:7780/ws");
+  for (const host of ["evil/x?", "user@host", "a#b", "a b", ""]) expect(() => deviceUrl(host, 7780)).toThrow();
 });

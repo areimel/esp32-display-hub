@@ -43,7 +43,12 @@ function wrap(ws: WebSocket): Socket {
   };
 }
 
+/** A host name or IP address and nothing else: anyone on the network can announce a service. */
+export const HOST_PATTERN = /^[A-Za-z0-9._:\[\]-]{1,253}$/;
+
+/** Every connection goes through here, whether its address was found, typed or saved. Throws on anything else. */
 export function deviceUrl(host: string, port: number): string {
+  if (!HOST_PATTERN.test(host)) throw new Error("not a host name or IP address");
   const name = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
   return `ws://${name}:${port}${WS_PATH}`;
 }

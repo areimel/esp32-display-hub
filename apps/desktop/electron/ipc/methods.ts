@@ -1,3 +1,4 @@
+import { HOST_PATTERN } from "../platform/socket.ts";
 import { deviceSchema, playlistSchema, screenSchema, settingsSchema, type HubApi } from "@display-hub/core";
 import { z } from "zod";
 import type { Reply } from "./channels.ts";
@@ -5,7 +6,7 @@ import type { Reply } from "./channels.ts";
 const id = z.string().min(1).max(200);
 const target = z.strictObject({
   // A name or an address only: nothing that could turn the WebSocket URL into something else.
-  host: z.string().trim().min(1).max(253).regex(/^[A-Za-z0-9._:\[\]-]+$/, "Enter a host name or IP address."),
+  host: z.string().trim().regex(HOST_PATTERN, "Enter a host name or IP address."),
   port: z.number().int().min(1).max(65_535),
 });
 // Written out, not derived with partial(): the schema's defaults would reset what the patch leaves out.
