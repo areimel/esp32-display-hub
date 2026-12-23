@@ -2,36 +2,47 @@
 
 Every checklist item below is pending. The firmware compiles for every env and
 the host tests pass, which says nothing about pairing, display, buttons, WiFi,
-OTA or battery. The only observation so far is recorded under
+OTA or battery. The only observations so far are recorded under
 [Observed](#observed). Mark an item done only with a date, the board, the
 firmware version and who observed it. Never claim battery life.
 
-Before any flashing: run `.venv/bin/pio device list`, confirm the chip and flash
-size match the env, and close serial monitors. Port names are examples.
+Nothing has been checked with the Display Hub client on hardware. The firmware
+hub client (`firmware/lib/hub`) builds and has host tests, but it has not been
+flashed and run against the app. Every "Hub client" item is pending until it is.
+
+Before any flashing: run `.venv/bin/pio device list` in `firmware/`, confirm the
+chip and flash size match the env, and close serial monitors. Port names are
+examples.
 
 ## Observed
 
+Entries marked "(former ESP32 Starter firmware)" were made with the template
+firmware that Display Hub replaced. That firmware had Bluetooth LE HID, a macro
+example and a generic key-combo app; that code is gone from the tree. The
+entries stay as history. Only the display, WiFi, serial and hardware parts of
+them still describe current firmware.
+
 - 2026-11-23, M5Stack Stick-S3 (ESP32-S3-PICO-1, 8 MB flash, 8 MB PSRAM), env
-  `sticks3`, build `v0.1.0-29-gcfbe729`, observed by Claude over USB serial:
-  the default app boots and prints its version, `M5Stack Stick-S3 (2 buttons)`,
-  `BLE advertising: ESP32 Starter`, a battery reading, an Improv state frame
-  and `wifi: no credentials`. It also printed the boot error
-  `STA connect failed! 0x300a: ESP_ERR_WIFI_SSID`. Later firmware no longer
-  attempts a connection without credentials.
-- 2026-11-23, same device, env `sticks3`, build `v0.1.0-40-g65c8496`, observed
-  by Claude over USB serial: the `ESP_ERR_WIFI_SSID` boot error is gone. In 2 of
-  9 USB resets M5GFX autodetect reported board id 155 (M5StampS3Mini) instead of
-  the Stick-S3.
-- 2026-11-23, same device, the following commit (board-detection retry),
-  observed by Claude over USB serial across 12 USB resets: 11 detected the
-  Stick-S3 first time; 1 misdetected, restarted once and then detected it
-  (`Stick-S3 detected after 1 restart(s)`). Whether a cold power-on misdetects
-  is not yet observed.
-- 2026-11-23, same device, env `sticks3-macro`, build `v0.1.0-41-g73e075d`,
-  observed by Claude over USB serial: the macro example boots and prints
-  `Stick-S3 Macro ... on M5Stack Stick-S3, profiles=4`,
-  `BLE advertising: Stick-S3 Macro`, `Active profile 1: CLAUDE` and a battery
-  reading.
+  `sticks3`, build `v0.1.0-29-gcfbe729` (former ESP32 Starter firmware),
+  observed by Claude over USB serial: the default app boots and prints its
+  version, `M5Stack Stick-S3 (2 buttons)`, `BLE advertising: ESP32 Starter`, a
+  battery reading, an Improv state frame and `wifi: no credentials`. It also
+  printed the boot error `STA connect failed! 0x300a: ESP_ERR_WIFI_SSID`. Later
+  firmware no longer attempts a connection without credentials.
+- 2026-11-23, same device, env `sticks3`, build `v0.1.0-40-g65c8496` (former
+  ESP32 Starter firmware), observed by Claude over USB serial: the
+  `ESP_ERR_WIFI_SSID` boot error is gone. In 2 of 9 USB resets M5GFX autodetect
+  reported board id 155 (M5StampS3Mini) instead of the Stick-S3.
+- 2026-11-23, same device, the following commit (board-detection retry)
+  (former ESP32 Starter firmware), observed by Claude over USB serial across 12
+  USB resets: 11 detected the Stick-S3 first time; 1 misdetected, restarted once
+  and then detected it (`Stick-S3 detected after 1 restart(s)`). Whether a cold
+  power-on misdetects is not yet observed.
+- 2026-11-23, same device, env `sticks3-macro` (macro example, env since
+  removed), build `v0.1.0-41-g73e075d`, observed by Claude over USB serial: the
+  macro example boots and prints `Stick-S3 Macro ... on M5Stack Stick-S3,
+  profiles=4`, `BLE advertising: Stick-S3 Macro`, `Active profile 1: CLAUDE` and
+  a battery reading.
 
 - 2026-12-21, NM-TV-154 (`nmtv`), stock firmware NMMiner v1.8.26, observed by
   Claude with esptool over USB serial (no template firmware flashed): ESP32-D0WD-V3
@@ -50,7 +61,7 @@ size match the env, and close serial monitors. Port names are examples.
   about 1880, a finger about 1430 to 1470 (-23%); the press threshold is now
   12%. The user confirmed tap = next face, double tap = previous, the long
   press actions (12/24 h toggle, brightness on About, weather refresh) and all
-  seven faces. Default app (`nmtv`): boots, logs
+  seven faces. Default app (`nmtv`, former ESP32 Starter firmware): boots, logs
   `ESP32 Starter ... on NMTech NM-TV-154 (ST7789) (1 buttons)`, WiFi connects.
   Not observed: BLE pairing or typing, hold-at-boot bond reset, Improv
   provisioning from the web installer, OTA, the web installer flow itself,
@@ -68,111 +79,82 @@ size match the env, and close serial monitors. Port names are examples.
   and by Claude over USB serial. A throwaway pin probe found no PSRAM in octal or
   quad mode, no I2C device on GPIO 17/18 or 43/44, external pull-ups on GPIO 0
   and 14, and a floating GPIO 4. Pressing the buttons moved GPIO 14 (upper) and
-  GPIO 0 (lower); the power button restarted the chip. Default app
-  (`nerdstick`, commit 9c91760 plus the panel changes that followed it): boots, logs
-  `ESP32 Starter ... on NerdMiner Stick (T-Display-S3 pinout) (2 buttons)`,
-  WiFi connects with dev credentials and a phone pairs over Bluetooth. The
-  picture is upright and complete; `bgr: false` showed orange as blue, `bgr: true`
-  and `invert: true` are right. The backlight looked dim with `offset` 0 and 96
-  and good with 192. The 3 s hold at boot cleared the bonds. Not observed: typing on a
-  host, Improv, OTA, the web installer flow, restoring the backup.
+  GPIO 0 (lower); the power button restarted the chip. Default app (`nerdstick`,
+  commit 9c91760 plus the panel changes that followed it; former ESP32 Starter
+  firmware): boots, logs `ESP32 Starter ... on NerdMiner Stick (T-Display-S3
+  pinout) (2 buttons)`, WiFi connects with dev credentials and a phone pairs
+  over Bluetooth. The picture is upright and complete; `bgr: false` showed
+  orange as blue, `bgr: true` and `invert: true` are right. The backlight looked
+  dim with `offset` 0 and 96 and good with 192. The 3 s hold at boot cleared the
+  bonds. Not observed: typing on a host, Improv, OTA, the web installer flow,
+  restoring the backup.
 
 - 2026-12-23, same NerdMiner Stick, desk clock (`nerdstick-clock`, built on
   `feat/nerdstick-desk-clock`), observed by Claude over USB serial: boots,
   connects to WiFi with dev credentials, gets its first NTP sync and fetches
-  weather (HTTP 200, parsed). Observed by the user (build a3dfce2): all seven screens look
-  right, lower = next, upper = previous, holding either runs the screen's action, and the
-  last screen and 24 h choice survive a restart. Not observed: Improv, OTA, a failed fetch.
+  weather (HTTP 200, parsed). Observed by the user (build a3dfce2): all seven
+  screens look right, lower = next, upper = previous, holding either runs the
+  screen's action, and the last screen and 24 h choice survive a restart. Not
+  observed: Improv, OTA, a failed fetch.
 
-Except where an entry above says otherwise, display, pairing, typing, buttons,
-gestures, the picker, bond reset, Improv
-provisioning, OTA and all other boards remain pending.
+Except where an entry above says otherwise, display, pairing, buttons,
+gestures, Improv provisioning, OTA, the hub client and all other boards remain
+pending.
 
 ## All boards
 
-- [ ] USB upload with `pio run -e <env> -t upload` keeps bonds and WiFi settings.
-- [ ] Serial log prints the project name, version and button count at boot and
-  never blocks without a host attached.
-- [ ] Bluetooth: pairs as `ble.name`, a configured button types its combo on the
-  host, and input while disconnected is discarded without replay.
-- [ ] Hold-at-boot clears bonds (times in [docs/getting-started.md](docs/getting-started.md)); the host
-  must forget and re-pair afterwards. On the GPIO boards, BOOT pressed within
-  about 1 s after reset starts the hold, and BOOT held during reset still
-  enters download mode. A boot without a hold continues about 1 s later.
+Firmware checks (the default app and its WiFi):
+
+- [ ] USB upload with `pio run -e <env> -t upload` keeps the WiFi settings.
+- [ ] Serial log prints the project name, version and board at boot and never
+  blocks without a host attached.
+- [ ] Button gestures (single, double, long) appear in the serial log on each
+  button the board has.
+- [ ] Dev WiFi credentials from `secrets.yaml` are used only when none are stored,
+  and never overwrite Improv-provisioned credentials (they stay in RAM).
 - [ ] WiFi provisioning with Improv Serial from the web installer and from a
   serial client: success persists across reboot, a wrong password leaves the
   previous credentials working, and the 15 s timeout reports failure.
-- [ ] Dev WiFi credentials from `secrets.yaml` are used only when none are stored,
-  and never overwrite Improv-provisioned credentials (they stay in RAM).
-- [ ] With no credentials at all, boot no longer logs `ESP_ERR_WIFI_SSID`; with
-  stored credentials, the status shows WiFi connecting while disconnected and
-  the 10 s retry reconnects after a drop.
+- [ ] With no credentials at all, the device makes no connection attempt and
+  shows that it is waiting; with stored or dev credentials, the status shows
+  WiFi connecting while disconnected and the 10 s retry reconnects after a drop.
 - [ ] The STA hostname on the network (DHCP / router list) is `wifi.hostname`.
 - [ ] After Improv provisioning the installer offers no dead "Visit device" link.
-- [ ] Browser install from a packaged release: normal install keeps bonds and
-  WiFi settings; choosing erase removes them; Improv prompt appears when
+- [ ] Browser install from a packaged release: normal install keeps WiFi
+  settings; choosing erase removes them; Improv prompt appears when
   `wifi.enabled` is true.
 - [ ] OTA (development build with `ota_password`): upload over `espota` works,
-  wrong password is rejected, a key held when the transfer starts is released
-  on the host, `OTA UPDATING` shows on the display, and the device resumes
-  normal input after a failed transfer.
+  wrong password is rejected, `OTA UPDATING` shows on the display, and the device
+  resumes normal input after a failed transfer.
 - [ ] Release build confirmed to have OTA off.
+
+Hub client (`firmware/lib/hub`; see
+[docs/protocol.md](docs/protocol.md)):
+
+- [ ] The display advertises `_displayhub._tcp` on port 7780 with `id=<mac>` and
+  the app finds it under **Found on your network**.
+- [ ] Pairing: the display shows a six-digit code, the app accepts it, and
+  `paired` is followed by `ready`.
+- [ ] A wrong code is denied; the third wrong code or 60 s ends the attempt; a
+  new `pair` shows a new code.
+- [ ] A paired display refuses `pair` with `denied: paired`.
+- [ ] Reconnect with `auth` and the stored token works after a reboot of either side.
+- [ ] A picture from the app is complete after a reconnect, and `shown` comes
+  back once the last strip is on the panel.
+- [ ] The display keeps its last picture when the app disconnects.
+- [ ] Unpair from the app: the display forgets its token and keeps its picture.
+- [ ] Button presses reach the app as `button` messages.
 
 ## `sticks3` (M5Stack Stick-S3)
 
-- [ ] Both buttons map to the configured combos for single, double and long press.
-- [ ] Display: splash, status screen (Bluetooth, WiFi with IP, battery, last
-  action), bond-hold screen and brightness setting render correctly.
+- [ ] Both buttons log their gestures on serial.
+- [ ] Display: splash and status screen (WiFi with IP, battery, last action)
+  render correctly.
 - [ ] Battery percentage and charging indicator are plausible.
-- [ ] Status LED behavior, if the hardware has one, matches `BOARD_LED_PIN`.
+- [ ] Status LED behaviour, if the hardware has one, matches the board row.
 - [ ] Browser install works end to end on this board.
-
-## `esp32s3` (DevKitC-1)
-
-- [ ] BOOT button (GPIO 0) is read as button 0 and does not interfere with boot.
-- [ ] RGB status LED on GPIO 48 blinks on a sent action.
-- [ ] Flash and RAM headroom is acceptable with OTA on.
-
-## `esp32c3` (DevKitM-1)
-
-- [ ] Compile-verified only. BOOT button (GPIO 9) and RGB LED (GPIO 8) work.
-- [ ] A build with OTA on boots and completes an OTA update. With the default
-  config the OTA image does not fit the app partition (measured, see
-  [docs/boards.md](docs/boards.md#memory)); drop a module first.
-- [ ] Bluetooth and WiFi coexist stably.
-
-## `esp32` (classic DevKit)
-
-- [ ] Compile-verified only. BOOT button (GPIO 0) and plain LED (GPIO 2) work.
-- [ ] Browser install writes the bootloader at 0x1000 and the board boots.
-- [ ] Bluetooth and WiFi coexist stably on the nearly full app partition (see [docs/boards.md](docs/boards.md#memory)).
-
-## CYD boards (`cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`)
-
-Compile-verified only; pins, panel settings and calibration come from research
-([docs/hardware/cyd.md](docs/hardware/cyd.md)). Do the list once per variant.
-
-- [ ] Identify the model from the print on the back (`cydusbc` is a guess at an
-  ESP32-2432S028Rv2) and confirm the panel controller.
-- [ ] Picture orientation is correct (`rotation`, `panel.rotation`).
-- [ ] Colours are correct: adjust `panel.invert` and `panel.bgr` if negative or
-  red and blue are swapped.
-- [ ] Touch orientation and calibration match what is drawn; tune
-  `touch.calibration`. Raw coordinates from `board::touch()` look right.
-- [ ] The left and right touch zones act as buttons 0 and 1 for single, double
-  and long press, and holding the left zone for 5 s at boot clears bonds.
-- [ ] Touch still reads correctly with `sd.enabled: true` and a card mounted (the
-  XPT2046 is bit-banged so the SD card can have the second SPI host).
-- [ ] Backlight turns on and the brightness setting has an effect.
-- [ ] LED: only the red channel (pin 4, active low) is driven; check whether
-  the other channels (pins 16, 17) glow.
-- [ ] SD: with `sd.enabled: true`, `storage::begin()` mounts a card and
-  read, write and list work, with the display still drawing.
-- [ ] The 76.8 KB 8-bit canvas allocates next to BLE and WiFi on the classic
-  ESP32, and Bluetooth stays stable.
-- [ ] `cyd2usb`: USB-C reportedly will not power from a C-to-C cable; confirm
-  an A-to-C cable works.
-- [ ] `jc2432w328`: the CST816S touch works with no interrupt pin.
+- [ ] Hub client: pairs with the app; a playlist screen fills the 240x135 panel
+  upright; both buttons arrive at the app.
 
 ## `stopwatch` (M5Stack StopWatch)
 
@@ -187,14 +169,44 @@ Compile-verified only ([docs/hardware/m5-stopwatch.md](docs/hardware/m5-stopwatc
 - [ ] BtnA and BtnB map to buttons 0 and 1.
 - [ ] Touch coordinates from `board::touch()` are correct after rotation.
 - [ ] Battery reading and charging indicator are plausible.
-- [ ] BLE is available (M5Stack does not list it) and pairs.
 - [ ] Rotation is right for the case; some v1.0 units have a BAT pad that is
   really 5 V in, so check before wiring anything.
+- [ ] Hub client: pairs with the app; a screen draws inside the inscribed square
+  of the round panel; both buttons arrive at the app.
+
+## CYD boards (`cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`)
+
+Compile-verified only; pins, panel settings and calibration come from research
+([docs/hardware/cyd.md](docs/hardware/cyd.md)). Do the list once per variant.
+
+- [ ] Identify the model from the print on the back (`cydusbc` is a guess at an
+  ESP32-2432S028Rv2) and confirm the panel controller.
+- [ ] Picture orientation is correct (`rotation`, `panel.rotation`).
+- [ ] Colours are correct: adjust `panel.invert` and `panel.bgr` if negative or
+  red and blue are swapped.
+- [ ] Touch orientation and calibration match what is drawn; tune
+  `touch.calibration`. Raw coordinates from `board::touch()` look right.
+- [ ] The left and right touch zones log single, double and long presses as
+  buttons 0 and 1.
+- [ ] Touch still reads correctly with `sd.enabled: true` and a card mounted (the
+  XPT2046 is bit-banged so the SD card can have the second SPI host).
+- [ ] Backlight turns on and the brightness setting has an effect.
+- [ ] LED: only the red channel (pin 4, active low) is driven; check whether
+  the other channels (pins 16, 17) glow.
+- [ ] SD: with `sd.enabled: true`, `storage::begin()` mounts a card and
+  read, write and list work, with the display still drawing.
+- [ ] The 76.8 KB 8-bit canvas allocates next to WiFi on the classic ESP32, and
+  the device stays stable.
+- [ ] `cyd2usb`: USB-C reportedly will not power from a C-to-C cable; confirm
+  an A-to-C cable works.
+- [ ] `jc2432w328`: the CST816S touch works with no interrupt pin.
+- [ ] Hub client, per variant: pairs with the app; a screen fills the 320x240
+  panel with the right orientation and colours; both touch zones arrive at the app.
 
 ## `x4` (XTEINK X4)
 
 Compile-verified only ([docs/hardware/xteink-x4.md](docs/hardware/xteink-x4.md)).
-Not in the web installer.
+Not in the web installer. Build-only: nothing has run on it.
 
 - [ ] BEFORE flashing: check the USB lock status, then take a full 16 MB
   backup, then flash only the app at `0x10000`. Never use
@@ -208,14 +220,16 @@ Not in the web installer.
 - [ ] Power button works, including the power latch and wake.
 - [ ] Battery reading is plausible; USB detect works.
 - [ ] SD works with `sd.enabled: true` while the display shares the bus.
-- [ ] Heap headroom with BLE and WiFi on after the 48 KB canvas.
+- [ ] Heap headroom with WiFi on after the 48 KB canvas.
 - [ ] USB CDC still answers after a reset.
+- [ ] Hub client, mono panel: `mono1` strips from the app draw upright and
+  complete; a `shown` after the last strip.
 
 ## NM-TV-154 (`nmtv`)
 
 Desk clock screen, colours, touch and network features observed on one unit on
-2026-12-21 (see Observed above); Bluetooth, Improv, OTA and the web installer
-flow are pending ([docs/hardware/nmtv.md](docs/hardware/nmtv.md)). The row is in
+2026-12-21 (see Observed above); Improv, OTA and the web installer flow are
+pending ([docs/hardware/nmtv.md](docs/hardware/nmtv.md)). The row is in
 the web installer (`installer: true`).
 
 - [ ] BEFORE flashing: take the full 4 MB backup and record its sha256
@@ -240,10 +254,12 @@ the web installer (`installer: true`).
   fetch was not checked).
 - [ ] Improv Serial provisioning stores WiFi credentials and the clock reconnects after a reboot.
 - [ ] OTA upload works in a development build (`ota_password` in `secrets.yaml`).
-- [x] 2026-12-21, NM-TV-154, observed by Claude over USB serial: the default `nmtv` app boots and prints its version and button count.
+- [x] 2026-12-21, NM-TV-154, observed by Claude over USB serial: the default `nmtv` app boots and prints its version and button count (former ESP32 Starter firmware).
 - [x] 2026-12-21: screen and touch confirmed, so `installer: true` is set in
-  `boards/boards.yaml`. Still pending: a real packaged install through the web
+  `firmware/boards/boards.yaml`. Still pending: a real packaged install through the web
   installer, and a restore of the NMMiner backup.
+- [ ] Hub client: pairs with the app; a playlist screen fills the 240x240 panel
+  with the right colours; the touch pad arrives at the app as a button press.
 
 ## NerdMiner Stick (`nerdstick`)
 
@@ -251,14 +267,15 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 
 - [x] 2026-12-23: full 16 MB backup taken outside the repo and verified against
   the flash before the first write.
-- [x] 2026-12-23: the default app boots and prints its version and 2 buttons.
+- [x] 2026-12-23: the default app boots and prints its version and 2 buttons (former ESP32 Starter firmware).
 - [x] 2026-12-23: picture upright and complete; colours correct with `bgr: true`.
 - [x] 2026-12-23: GPIO 14 is the upper button and GPIO 0 the lower one, with the
   buttons on the right.
-- [x] 2026-12-23: holding both buttons for 3 s at boot clears bonds.
-- [x] 2026-12-23: Bluetooth pairs with a phone; WiFi connects with dev credentials.
+- [x] 2026-12-23: holding both buttons for 3 s at boot cleared the bonds (former
+  ESP32 Starter firmware; the default app has no bond reset now).
+- [x] 2026-12-23: a phone paired over Bluetooth and WiFi connected with dev credentials (former ESP32 Starter firmware).
 - [x] 2026-12-23: the power button restarts the device.
-- [ ] A button types its combo on a computer; single, double and long press work.
+- [ ] Single, double and long press on each button are logged on serial.
 - [ ] GPIO 0 held during reset enters download mode.
 - [ ] Improv Serial provisioning persists across a reboot.
 - [ ] OTA upload works in a development build.
@@ -273,12 +290,17 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
   restart.
 - [ ] Desk clock: Improv Serial provisioning.
 - [ ] Desk clock: OTA upload in a development build.
+- [ ] Hub client: pairs with the app; a playlist screen fills the 320x170 panel
+  upright; both buttons arrive at the app.
 
-## `sticks3-macro` (macro clicker example)
+## Desktop app and hub client (software, not hardware)
 
-- [ ] Physical acceptance list in
-  [examples/macro-clicker/README.md](examples/macro-clicker/README.md) (pending
-  from that example).
+- [ ] Pairing a real display with the app, on hardware.
+- [ ] Set up a new display over USB (Improv Serial) from the app's Devices page,
+  on each board that has the default firmware.
+- [ ] The packaged Linux `.deb` (`pnpm dist`) installs and starts on a clean machine.
+- [ ] The tray keeps the app running after its window is closed, on each platform.
+- [ ] The Android preview runs on a device (sample data only; no display control).
 
 ## Site
 
@@ -288,15 +310,21 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 
 ## Known limitations
 
-- Pin assignments for the GPIO boards come from standard layouts and have not
-  been checked against hardware. The CYD, StopWatch and X4 values come from
-  research and are likewise unchecked.
+- Pin assignments for the boards come from standard layouts or research and
+  have not all been checked against hardware. The CYD, StopWatch and X4 values
+  come from research and are likewise unchecked.
 - Release and CI builds have no OTA; OTA exists only for development builds.
 - No OTA rollback.
 - No battery-life measurement exists.
 
-## Template follow-ups
+## Follow-ups
 
+- Repository: `packages/core/tsconfig.json` adds the DOM library and Node types,
+  but `packages/core/src` uses neither. Tighten it so the boundary is enforced.
+- Repository: `packages/simulator/src/presets.ts` copies panel geometry from
+  `firmware/boards/boards.yaml` by hand. Generate it, or keep a test that compares them.
+- Repository: `firmware/lib/hub` is uncommitted work in progress. Commit it with
+  its host tests and the protocol vectors once reviewed.
 - Interactive SDL sim window (needs `libsdl2-dev`); see
   [docs/hardware/simulation.md](docs/hardware/simulation.md).
 - Wokwi whole-firmware simulation (needs an account; deferred).

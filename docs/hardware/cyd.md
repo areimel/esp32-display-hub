@@ -85,7 +85,7 @@ store the 8 parameters in NVS. The 2-USB LGFX config uses touch
 
 Compile-checked (esp32dev, pioarduino 55.03.312-1, M5GFX from this repo's
 libdeps, both variants link), **not run on hardware**. Combined into one
-template (also valid for 2432S024R, whose pins are in section 4):
+config (also valid for 2432S024R, whose pins are in section 4):
 
 ```cpp
 #include <M5GFX.h>
@@ -120,7 +120,7 @@ class CydSt7789 : public lgfx::LGFX_Device {   // 2-USB board
     { auto c = _touch.config();
       c.x_min = 300; c.x_max = 3900; c.y_min = 3900; c.y_max = 300;  // calibrate
       c.pin_int = 36; c.bus_shared = false; c.offset_rotation = 2;
-      c.spi_host = SPI3_HOST; c.freq = 1000000;  // the template bit-bangs instead: SD needs SPI3
+      c.spi_host = SPI3_HOST; c.freq = 1000000;  // the firmware bit-bangs instead: SD needs SPI3
       c.pin_sclk = 25; c.pin_mosi = 32; c.pin_miso = 39; c.pin_cs = 33;
       _touch.config(c); _panel.setTouch(&_touch); }
     setPanel(&_panel);
@@ -171,15 +171,15 @@ For boards with a shared SPI touch (024R/032R/3248S035R): LovyanGFX
 
 ESP32-8048S043 (800x480), 4827S043 (480x272), 8048S050/070, 4848S040: ESP32-S3
 with 16 MB flash and 8 MB PSRAM, 16-bit parallel RGB (ST7262/ST7701) driven by
-the LCD peripheral, GT911/XPT2046 touch. Different chip (needs the `esp32s3`
-env, PSRAM framebuffer, `Bus_RGB`/`Panel_RGB`), 16 GPIOs for the panel, per-board
+the LCD peripheral, GT911/XPT2046 touch. Different chip (needs an ESP32-S3
+build, PSRAM framebuffer, `Bus_RGB`/`Panel_RGB`), 16 GPIOs for the panel, per-board
 pin maps that do not transfer between sizes (7" has v1.1/v1.3 variants).
 The checked M5GFX tree has no `Bus_RGB`/`Panel_RGB` (esp32s3 platform dir holds only
 `Bus_Parallel8/16`). Deferred until requested.
 
 ## 6. M5GFX integration (checked in local source)
 
-M5GFX (`.pio/libdeps/sticks3/M5GFX`) is the LovyanGFX v1 fork. `M5GFX` itself is
+M5GFX (`firmware/.pio/libdeps/sticks3/M5GFX`) is the LovyanGFX v1 fork. `M5GFX` itself is
 `class M5GFX : public lgfx::LGFX_Device` (M5GFX.h:191), so a custom
 `lgfx::LGFX_Device` subclass is supported. Findings:
 
@@ -212,19 +212,19 @@ M5GFX (`.pio/libdeps/sticks3/M5GFX`) is the LovyanGFX v1 fork. `M5GFX` itself is
 - Gotcha: `lgfx::LGFX_Device` constructors must call `setPanel()` last (as above);
   M5Unified's auto-detect is irrelevant on CYD: do not call `M5.begin()` display
   autodetect, create the custom device yourself (M5Unified is not needed for CYD).
-- Gotcha: M5GFX in `.pio/libdeps/sticks3` reports `version=0.3.0` in
-  `library.properties` although `platformio.ini` pins 0.2.36 (header mismatch;
+- Gotcha: M5GFX in `firmware/.pio/libdeps/sticks3` reports `version=0.3.0` in
+  `library.properties` although `firmware/platformio.ini` pins 0.2.36 (header mismatch;
   the pin resolves to whatever the registry returned). Re-check after any bump.
 - A compiled sanity project for this section lives only in the author's scratch
   directory (not committed): esp32dev, `Flash 385 KB`, builds both variants.
 
 ### Partitions / fit
 
-The `esp32` env (BLE+WiFi, no display) produces `firmware.bin` 1,205,136 B (this
-repo's last local build). The default 4 MB partition table gives a 1,310,720 B
-app slot (`default.csv`, 0x140000). M5GFX adds roughly 100 to 130 KB (estimate
-from the test build vs bare Arduino); **BLE + WiFi + display will probably not
-fit `default.csv`**. Use `min_spiffs.csv` (1.9 MB app slots, OTA) or
+The former `esp32` env (BLE + WiFi, no display; the env is removed) produced
+`firmware.bin` 1,205,136 B in this repo's last local build. The default 4 MB
+partition table gives a 1,310,720 B app slot (`default.csv`, 0x140000). M5GFX
+adds roughly 100 to 130 KB (estimate from the test build vs bare Arduino);
+**WiFi + display will probably not fit `default.csv`**. Use `min_spiffs.csv` (1.9 MB app slots, OTA) or
 `huge_app.csv` (3 MB, no OTA).
 
 ## 7. Panel identification at boot (software)
@@ -268,7 +268,7 @@ Everything in this document. Specifically unconfirmed or conflicting:
 8. USB-serial chip is CH340 by inference only. Speaker amp part and DAC audio
    quality (poor per one report) unverified. SD-card + display SPI contention
    reported by one RNT commenter; this doc assumes separate buses.
-9. Whether BLE+WiFi+display fits is an estimate (section 6).
+9. Whether WiFi + display fits is an estimate (section 6).
 10. 3248S035C GT911 INT tied to GND on some units (atomic14); not in rzeldent.
 
 ## Sources
@@ -288,4 +288,4 @@ Everything in this document. Specifically unconfirmed or conflicting:
 - https://github.com/iamankushpandit/Gume/issues/200
 - https://community.home-assistant.io/t/esp32-2432s028r-sunton-2-8-cyd-config/780600
 - https://github.com/lovyan03/LovyanGFX (Panel_ILI9341.hpp, Touch_XPT2046.hpp/.inl, discussion 411)
-- Local: `.pio/libdeps/sticks3/M5GFX/src/` (M5GFX.h, M5GFX.cpp, lgfx/v1/{panel,touch,platforms})
+- Local: `firmware/.pio/libdeps/sticks3/M5GFX/src/` (M5GFX.h, M5GFX.cpp, lgfx/v1/{panel,touch,platforms})

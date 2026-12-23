@@ -1,10 +1,10 @@
 # NMTech NM-TV-154 (ST7789): hardware reference
 
 Reference for the `nmtv` board row and the `nmtv-clock` example
-([examples/desk-clock](../../examples/desk-clock/README.md)). It was written
+([firmware/examples/desk-clock](../../firmware/examples/desk-clock/README.md)). It was written
 from a unit in hand, a vendor schematic and the vendor's developer article.
 **On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and the
-weather fetch were seen working with this firmware.** Bluetooth, Improv, OTA
+weather fetch were seen working with this firmware.** Improv, OTA
 and the web installer flow were not checked. See
 [Not verified on hardware](#not-verified-on-hardware).
 
@@ -16,7 +16,7 @@ Heltec and Meshnology. Check for a 240x240 panel with a single touch pad on the
 front and a USB-serial port.
 
 The stock firmware is NMMiner v1.8.26. Over serial it reports the board model
-as `nm tv 154`. **It is licensed per device.** Flashing this template removes
+as `nm tv 154`. **It is licensed per device.** Flashing this firmware removes
 the stock firmware, and the only way back is to write back a full flash backup
 (section 4). Take the backup before the first flash.
 
@@ -55,13 +55,13 @@ Read from the stock firmware (offsets and sizes as reported):
 | spiffs | data | not recorded | 64 KB |
 | coredump | data | not recorded | 64 KB |
 
-The template's `nmtv` env uses `min_spiffs.csv` instead: two OTA app slots of
+The `nmtv` env uses `min_spiffs.csv` instead: two OTA app slots of
 about 1.9 MB each. Flashing it replaces the stock partition table.
 
 ## 3. Pin table
 
 Pins are from the vendor schematic. The panel, backlight, panel power and
-touch pins work on a running board (2026-12-21); IO39 is untested. The `nmtv` row in [boards/boards.yaml](../../boards/boards.yaml)
+touch pins work on a running board (2026-12-21); IO39 is untested. The `nmtv` row in [firmware/boards/boards.yaml](../../firmware/boards/boards.yaml)
 holds the same values.
 
 | Function | GPIO | Notes |
@@ -75,7 +75,7 @@ holds the same values.
 | Backlight | 19 | active low |
 | Panel power | 21 | active low; driven on before the panel is initialised |
 | Touch pad | 32 | ESP32 touch channel T9, read with `touchRead` |
-| BOOT | 0 | strapping pin; the template does not use it as a button |
+| BOOT | 0 | strapping pin; the firmware does not use it as a button |
 | Unknown net | 39 | net `VN`; not used |
 
 The panel is driven at 40 MHz (`spi.hz`) and worked at that clock on the
@@ -88,7 +88,7 @@ observed unit.
   coloured screen.
 - **Touch readings** (`touchRead` on IO32): idle about 1880, a finger about 1430
   to 1470, a drop of about 23%. The press threshold is 12%
-  (`lib/input/src/TouchPad.h`). One unit only; other units may read differently.
+  (`firmware/lib/input/src/TouchPad.h`). One unit only; other units may read differently.
 
 ## 4. Backup and restore (do this first)
 
@@ -122,7 +122,9 @@ installer erases flash (`new_install_prompt_erase`), which removes the stock
 NMMiner firmware.** Take the backup first; writing it back is the only way to
 restore the stock firmware.
 
-## 5. Build and flash the template
+## 5. Build and flash
+
+Run these from `firmware/`:
 
 ```sh
 .venv/bin/pio run -e nmtv               # the default app
@@ -142,8 +144,6 @@ the screen, colours, touch pad, all seven clock faces, WiFi, NTP and the
 weather fetch. The rest is pending and recorded in
 [TODO.md](../../TODO.md#nm-tv-154-nmtv):
 
-- Bluetooth pairing and typing, and the hold-at-boot bond reset, in the
-  default `nmtv` app.
 - Improv Serial provisioning from the web installer, OTA, and the web
   installer flow itself.
 - Remembering the last face and the 12/24 h choice across a reboot.

@@ -12,7 +12,7 @@ are in [../../CREDITS.md](../../CREDITS.md).
 - It is the vendor's published mesh (an STL from M5Stack's `M5_Hardware`
   repository), cleaned up and compressed into a GLB, drawn with Three.js.
 - The screen on the model is a simulated render from
-  [`scripts/sim.py`](simulation.md): the real display code on a software canvas.
+  [`firmware/scripts/sim.py`](simulation.md): the real display code on a software canvas.
   It is not a photo and it is not proof of display rendering. Panel colours,
   brightness, refresh and touch are not shown.
 - Colours of the shell and keys are chosen by hand from vendor pictures and
@@ -20,7 +20,7 @@ are in [../../CREDITS.md](../../CREDITS.md).
 - A model does not make a board supported. Compile success is still the only
   claim for the boards that have not run ([../boards.md](../boards.md#what-is-verified)).
 - A preview-only device is not a supported board. It has no PlatformIO env, no
-  row in `boards/boards.yaml`, and is never packaged into the installer or
+  row in `firmware/boards/boards.yaml`, and is never packaged into the installer or
   `index.json`. Do not describe it as a target.
 - Without WebGL or JavaScript, or if the GLB fails to load, visitors see the
   flat 2D screen instead.
@@ -39,7 +39,7 @@ Sizes are the committed files in `web/public/models/`, in KiB rounded. All
 sources are MIT licensed by M5Stack.
 
 The two boards take their screen from the normal simulator render, which comes
-from `boards/boards.yaml`. The preview-only devices take it from
+from `firmware/boards/boards.yaml`. The preview-only devices take it from
 `web/models/<id>/model.yaml` (`screen`), because no board row exists for them.
 
 ## Where each piece lives
@@ -132,9 +132,9 @@ Works for any vendor that publishes a mesh. No change to shared code.
    material by GLB slot name, the five views, shadow height, and `screen`
    (`pixels`, `scale`, `mono?`, `round?`). Copy `sticks3.ts` or `papermono.ts`.
    The file registers itself; there is no list to edit.
-4. Render its screen.
+4. Render its screen. Run these commands from `firmware/`.
    - A board: build it as in [../boards.md](../boards.md#add-a-board), run
-     `.venv/bin/python scripts/sim.py <id>` and copy `.pio/sim/<id>-status.png`
+     `.venv/bin/python scripts/sim.py <id>` and copy `firmware/.pio/sim/<id>-status.png`
      to `docs/hardware/screens/`.
    - A preview-only device: run `.venv/bin/python scripts/sim.py --models <id>`.
      It renders at `screen.pixels` from the yaml, checks the size, and copies
@@ -148,7 +148,7 @@ Works for any vendor that publishes a mesh. No change to shared code.
    at all five views, the materials, and that the screen is upright.
 7. Add the credit to [../../CREDITS.md](../../CREDITS.md).
 8. To put it in the hero, add it to `lineup` in `web/src/content/site.ts`. Do
-   that only for a board in this template. A preview-only device belongs on the
+   that only for a board the firmware builds. A preview-only device belongs on the
    workbench or in your own page, labelled as a preview.
 
 Before committing a GLB, check the licence of the mesh. A mesh with no licence,
@@ -184,7 +184,7 @@ To remove the feature:
 4. Remove `three`, `@types/three`, `@gltf-transform/*` and `meshoptimizer` from
    `web/package.json` and refresh the lockfile with `npm install`.
 5. Remove `lineupModelNote` from `site.ts`, the `--models` option and
-   `scripts/tests/test_sim_models.py` if you do not need preview renders, and
+   `firmware/scripts/tests/test_sim_models.py` if you do not need preview renders, and
    `CREDITS.md` entries for meshes you no longer ship.
 6. Run `npm run check`, `npm test` and `npm run build` in `web/`.
 

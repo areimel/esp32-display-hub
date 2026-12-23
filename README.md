@@ -1,169 +1,158 @@
-# ESP32 Starter
+# Display Hub
 
-A PlatformIO and Arduino template for ESP32 firmware. Clone it, edit
-`config.yaml`, and build for your board. Optional modules (Bluetooth LE HID,
-WiFi with Improv provisioning, development OTA, display) are compiled in from
-that one file, and a static site installs the firmware from the browser with
-ESP Web Tools.
+Display Hub is a desktop studio for information screens: clock, date, weather,
+news, text and images. You build screens and playlists on your computer, and
+the app draws every picture and sends it to ESP32 displays on your network.
+The displays are dumb terminals. They show pixels and report button presses,
+so one app works with many panel shapes and no firmware change is needed for
+a new widget.
 
-Hardware behavior is almost entirely unverified. One boot of the default app
-has been observed on a Stick-S3 over USB serial, and the NM-TV-154's screen,
-touch pad, WiFi, NTP and weather were seen working on one unit, as were the
-NerdMiner Stick's screen, buttons, Bluetooth pairing and WiFi (details in
-[TODO.md](TODO.md)); everything else, on every board, is pending and listed
-there. Nothing else has been seen running this firmware: the CYD, StopWatch and
-XTEINK X4 among them.
+The studio runs as an Electron app in `apps/desktop`. A Capacitor shell in
+`apps/mobile` runs the same studio on Android with sample data. Firmware for
+the displays is in `firmware/`. The protocol between them is in
+[docs/protocol.md](docs/protocol.md).
 
-## Quick start
+## Quick start without hardware
+
+Virtual displays from `packages/simulator` speak the real protocol, so you can
+try the whole flow on your computer. You need Node 22.12 or later.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/pio run -e sticks3        # or any env in the table below
-.venv/bin/pio device list           # identify the board before flashing
-.venv/bin/pio run -e sticks3 -t upload
+pnpm install            # once; the root package.json pins pnpm
+pnpm sim                # terminal 1: four virtual displays
+pnpm dev                # terminal 2: the Display Hub window
 ```
 
-On Windows use `.venv\Scripts\pio` and `.venv\Scripts\pip`. The Python
-environment that runs PlatformIO must contain PyYAML (`requirements.txt`).
+In the window, open **Devices**, press **Pair** next to a simulated display and
+type the six-digit code that `pnpm sim` printed (it also shows on the demo page
+at `http://127.0.0.1:7790/`). Then make a screen in **Screens**, put it in a
+playlist in **Playlists**, and assign that playlist to the display.
 
-The default app maps each button's single, double and long press to a key combo
-sent over Bluetooth, shows status on the display when the board has one, and
-logs to serial. [docs/getting-started.md](docs/getting-started.md) walks through
-the first build, serial output, pairing and WiFi.
+[docs/getting-started.md](docs/getting-started.md) covers the options, including
+`pnpm sim --code 123456` for a fixed code.
 
-## Boards
+## Quick start with a board
 
-| Env | Board | Chip | Buttons | Display | SD | Battery |
-|---|---|---|---|---|---|---|
-| `sticks3` | M5Stack Stick-S3 | ESP32-S3 | 2 | 240x135 | no | yes |
-| `stopwatch` | M5Stack StopWatch | ESP32-S3 | 2 | 466x466 round AMOLED, touch | no | yes |
-| `esp32s3` | ESP32-S3 DevKitC-1 | ESP32-S3 | 1 (BOOT) | no | no | no |
-| `esp32c3` | ESP32-C3 DevKitM-1 | ESP32-C3 | 1 (BOOT) | no | no | no |
-| `esp32` | ESP32 DevKit (classic) | ESP32 | 1 (BOOT) | no | no | no |
-| `cyd` | CYD ESP32-2432S028R | ESP32 | 2 touch zones | 320x240, touch | yes | no |
-| `cyd2usb` | CYD 2-USB | ESP32 | 2 touch zones | 320x240, touch | yes | no |
-| `cydusbc` | CYD USB-C | ESP32 | 2 touch zones | 320x240, touch | yes | no |
-| `jc2432w328` | Guition JC2432W328 | ESP32 | 2 touch zones | 320x240, touch | yes | no |
-| `x4` | XTEINK X4 | ESP32-C3 | 7 | 800x480 e-ink | yes | yes |
-| `nmtv` | NMTech NM-TV-154 (ST7789) | ESP32 | 1 touch pad | 240x240 | no | no |
-| `nerdstick` | NerdMiner Stick (T-Display-S3 pinout) | ESP32-S3 | 2 | 320x170 | no | no |
-| `sticks3-macro` | Stick-S3 running the macro clicker example | ESP32-S3 | 2 | 240x135 | no | yes |
-| `nmtv-clock` | NM-TV-154 running the desk clock example | ESP32 | 1 touch pad | 240x240 | no | no |
-| `nerdstick-clock` | NerdMiner Stick running the desk clock example | ESP32-S3 | 2 | 320x170 | no | no |
-| `native`, `sim`, `sim-clock` | Host unit tests, host screenshots | - | - | - | - | - |
+The firmware is PlatformIO and Arduino. Build and upload from `firmware/`:
 
-Only the Stick-S3, NM-TV-154 and NerdMiner Stick have run the firmware. The other new boards compile; see
-[docs/boards.md](docs/boards.md#what-is-verified) and the simulated
-[screenshots](docs/boards.md#screenshots-simulated). The X4 is built in CI but
-never put in the web installer, and needs a backup before a first flash. The
-NM-TV-154 ships with licensed stock firmware and a web install erases it: [back it up first](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first).
-The NerdMiner Stick looks like a Stick-S3 but needs
-[its own build](docs/hardware/nerdstick.md).
+```sh
+cd firmware
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt       # PlatformIO and PyYAML
+.venv/bin/pio run -e sticks3                    # pick an env from the table below
+.venv/bin/pio device list                       # identify the board first
+.venv/bin/pio run -e sticks3 -t upload          # close any serial monitor first
+```
 
-Pins, memory, flash facts and add-a-board steps are in
-[docs/boards.md](docs/boards.md). `sticks3-macro` builds
-[examples/macro-clicker](examples/macro-clicker/README.md), the original
-profile and macro device, on top of the same modules. `nmtv-clock` builds
-[examples/desk-clock](examples/desk-clock/README.md), a clock with weather that
-is board-agnostic; `nerdstick-clock` builds it for the NerdMiner Stick.
+On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`.
 
-## Modules
+Then, with the board on USB:
 
-| Module | Purpose | Gated by |
-|---|---|---|
-| `lib/core` | `LOG_*` macros and the `Every` periodic gate | always |
-| `lib/board` | Four drivers (M5, GPIO, LGFX, X4): buttons, touch, battery, LED, screen | always |
-| `lib/input` | `Gesture`, touch zones, ADC button ladders | always |
-| `lib/store` | `Settings`: NVS-backed `uint8_t` store | always |
-| `lib/ble_hid` | `BleKeyboard`: one-keystroke HID transport | `FEATURE_BLE_HID` |
-| `lib/improv` | Improv Serial packet codec (pure) | always |
-| `lib/net` | WiFi, Improv Serial handler, ArduinoOTA | `FEATURE_WIFI`, `FEATURE_OTA` |
-| `lib/display` | Screen chrome and theme for any panel size, colour or mono | `FEATURE_DISPLAY` |
-| `lib/epd` | SSD1677 e-paper driver (X4 only) | `x4` build |
-| `lib/storage` | microSD read, write, list | `FEATURE_SD` |
+1. In the app, open **Devices**, then **Set up a new display**. The app sends
+   your WiFi name and password to the board over Improv Serial. The board keeps
+   them only after it joins the network.
+2. The display then appears under **Found on your network**. Press **Pair**.
 
-APIs and boundaries are in [docs/modules.md](docs/modules.md).
+The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
+in `firmware/config.yaml` and only builds on boards with WiFi and a display.
+Its host tests cover the protocol, pairing and sessions. Pairing with a real
+board has not been observed yet. [docs/getting-started.md](docs/getting-started.md)
+has the steps.
 
-## Commands
+## Supported displays
+
+These are the firmware envs and what has been seen on real hardware. The
+checks are in [TODO.md](TODO.md). Nothing has been checked with the hub client
+on hardware.
+
+| Env | Board | Panel | Seen on hardware |
+|---|---|---|---|
+| `sticks3` | M5Stack Stick-S3 | 240x135 colour, battery | Compiles. One USB boot seen with the earlier template firmware. Display and everything else pending. |
+| `stopwatch` | M5Stack StopWatch | 466x466 round | Compiles only. |
+| `cyd` | CYD ESP32-2432S028R | 320x240 touch | Compiles only. |
+| `cyd2usb` | CYD 2-USB | 320x240 touch | Compiles only. |
+| `cydusbc` | CYD USB-C | 320x240 touch | Compiles only. |
+| `jc2432w328` | Guition JC2432W328 | 320x240 touch | Compiles only. |
+| `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Screen, touch, WiFi, time and weather seen (desk clock build). Read the backup steps before flashing: the web installer erases the stock firmware. |
+| `nerdstick` | NerdMiner Stick | 320x170 colour, 2 buttons | Screen, buttons and WiFi seen (default app). Read its page before flashing. |
+| `x4` | XTEINK X4 | 800x480 e-ink | Build only. Not in the web installer. Never flash with `pio run -e x4 -t upload`. |
+
+The `nmtv-clock` and `nerdstick-clock` envs build the desk clock example in
+`firmware/examples/desk-clock`. That example is not part of the hub.
+
+Board details, pins and memory notes are in [docs/boards.md](docs/boards.md).
+Per-board hardware notes are in [docs/hardware/](docs/hardware/).
+
+## Repository map
+
+```
+apps/desktop/        Electron app: engine host, sockets, mDNS, fetching, files, tray (electron/); UI (renderer/)
+apps/mobile/         Capacitor shell around the studio for Android; sample data only
+packages/core/       models (zod), protocol, frames, data sources, playlist engine; no DOM, no Electron
+packages/studio/     React studio and the canvas renderer (src/render); the only code that draws screens
+packages/simulator/  virtual displays that speak the protocol, and the demo page
+firmware/            ESP32 firmware: boards, lib/ modules, src/, test/, scripts/, sim/, examples/
+web/                 Astro site that installs firmware with ESP Web Tools and shows 3D device previews
+docs/                protocol, getting started, boards, hardware notes, testing, configuration
+.github/             CI and release workflows, shared setup action
+```
+
+Design notes: [docs/superpowers/specs/2026-12-23-display-hub-design.md](docs/superpowers/specs/2026-12-23-display-hub-design.md).
+
+## Checks
+
+From the repository root:
 
 | Task | Command |
 |---|---|
-| Build one board | `.venv/bin/pio run -e esp32c3` |
-| List board envs | `python scripts/list_envs.py` |
-| Host C++ tests | `.venv/bin/pio test -e native` |
-| Host and Python tests, screenshots | `bash scripts/check.sh` (build every board first) |
-| Screenshots of every display board | `.venv/bin/python scripts/sim.py` |
-| Package firmware | `.venv/bin/python scripts/package_firmware.py --output web/public/firmware` |
+| Install | `pnpm install --frozen-lockfile` |
+| Type check every package | `pnpm typecheck` |
+| Unit tests, all packages | `pnpm test` |
+| Build the desktop app | `pnpm build` |
+| All three in order | `pnpm check` |
+| Desktop end-to-end tests (Playwright) | `pnpm test:e2e` |
+| Linux `.deb` package | `pnpm --filter @display-hub/desktop dist` |
+| Firmware host checks | `bash firmware/scripts/check.sh` (build the envs first) |
+| Firmware envs | `python3 firmware/scripts/list_envs.py` |
 | Site | `cd web && npm ci && npm run check && npm test && npm run build` |
 
-Testing details are in [docs/testing.md](docs/testing.md); flashing, recovery,
-OTA and releases are in [docs/flashing-and-ota.md](docs/flashing-and-ota.md).
+The Android shell builds with `pnpm --filter @display-hub/mobile apk`. It needs
+Java 21 and the Android SDK (see [apps/mobile/README.md](apps/mobile/README.md)).
 
-## Simulator
+CI runs the firmware env builds and host checks, the site, and the root Node
+checks (`node` job).
 
-`scripts/sim.py` renders the real display code for every board with a display to
-PNGs in `.pio/sim/`, on the host, with no window, device or account. It shows
-layout only. See [sim/README.md](sim/README.md) and [docs/testing.md](docs/testing.md#screenshot-simulator).
+## Limits
 
-The site shows boards as 3D models with the simulated screen on them, built from
-M5Stack's published meshes: see [docs/hardware/3d-models.md](docs/hardware/3d-models.md)
-and [CREDITS.md](CREDITS.md).
-
-## Configuration
-
-`config.yaml` is the source of truth for the project name, Bluetooth name,
-module switches, gesture timing and button actions. It is validated during every
-build, and a bad value fails the build with the path of the key. Never put
-secrets in it: it is embedded in the firmware and in the published
-`index.json`. OTA and development WiFi credentials go in the gitignored
-`secrets.yaml`. Keys, defaults and limits: [docs/configuration.md](docs/configuration.md).
-
-## Release builds
-
-Release and CI builds have no `secrets.yaml`, so they ship with OTA off. Flash
-size is tight on the ESP32-C3 and classic ESP32; measured figures are in
-[docs/boards.md](docs/boards.md#memory).
-
-## Starting a new project
-
-Follow [docs/new-project-checklist.md](docs/new-project-checklist.md): rename
-the project, set the repository URL and Pages base path, decide which modules
-to keep, remove the macro example if unused, then cut the first tag.
-
-## Repository layout
-
-```
-config.yaml            project, ble, wifi, ota, display, sd, gestures, buttons
-secrets.example.yaml   template for the gitignored secrets.yaml
-platformio.ini         shared [env] and one thin env per board
-boards/boards.yaml     board capability table (pins, display, touch, SD)
-lib/                   core, board, input, store, ble_hid, improv, net, display, epd, storage
-sim/                   host screenshot program and 240x135 baseline
-src/                   default app: main.cpp, StatusView
-examples/              macro-clicker and desk-clock examples (own config, schema, env, tests)
-scripts/               config generator, packager, checks, Python tests
-test/                  native Unity tests and stubs
-web/                   Astro site with ESP Web Tools
-docs/                  guides; docs/superpowers holds design history
-.github/               CI, release workflow, shared setup action
-```
+- **No encryption on the network.** The link between app and display is plain
+  WebSocket on the LAN. That includes the token, sent once when pairing. Use it
+  on a network you trust. The display refuses upgrades that carry an `Origin`
+  header, so a web page cannot reach it.
+- **One app at a time.** A display accepts one authenticated app. The newest
+  one wins and the older link is closed.
+- **No cloud, accounts or telemetry.** Library is a JSON file on your computer.
+  Weather and place search use Open-Meteo, and news uses RSS feeds. Tokens are
+  kept apart from the library, and the OS encrypts them when it can.
+- **Android is a preview.** The mobile app shows sample data and does not
+  control displays yet.
+- **The X4 is build-only.** CI builds it. It has not been seen running.
+- **Hub client on hardware is unobserved.** Pairing, frames and buttons on a real board are pending.
+- **Not in the MVP:** free-form layouts, sleeping battery displays, flashing
+  from the app, and firmware that draws widgets itself.
 
 ## Docs
 
 | Guide | Contents |
 |---|---|
-| [Getting started](docs/getting-started.md) | First build, serial, pairing, WiFi |
-| [Boards](docs/boards.md) | Capability table, memory, screenshots, adding a board |
-| [Hardware research](docs/hardware/cyd.md) | CYD, [StopWatch](docs/hardware/m5-stopwatch.md), [XTEINK X4](docs/hardware/xteink-x4.md), [NM-TV-154](docs/hardware/nmtv.md), [NerdMiner Stick](docs/hardware/nerdstick.md), [simulation](docs/hardware/simulation.md) |
-| [Desk clock example](examples/desk-clock/README.md) | Clock faces, weather and controls on the NM-TV-154 and NerdMiner Stick |
-| [Configuration](docs/configuration.md) | Every `config.yaml` and `secrets.yaml` key |
-| [Modules](docs/modules.md) | Module APIs, gating, boundaries |
-| [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, releases, recovery |
-| [3D models](docs/hardware/3d-models.md) | Site 3D devices: use, add, remove, limits |
-| [Testing](docs/testing.md) | Host tests, Python tests, site tests, CI |
-| [New project checklist](docs/new-project-checklist.md) | Turning the template into your project |
+| [Getting started](docs/getting-started.md) | Simulator, the app, and a first board build |
+| [Protocol](docs/protocol.md) | Display protocol v1: discovery, pairing, frames |
+| [Boards](docs/boards.md) | Board table, build facts, adding a board |
+| [Configuration](docs/configuration.md) | Firmware `config.yaml` and `secrets.yaml` keys |
+| [Modules](docs/modules.md) | Firmware modules, gating and boundaries |
+| [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, recovery |
+| [Testing](docs/testing.md) | Host tests, simulator screenshots, CI |
+| [Hardware notes](docs/hardware/) | Per-board research, the simulator and 3D models |
+| [TODO](TODO.md) | Physical checks still owed, with dated observations |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents |
-| [TODO.md](TODO.md) | Remaining physical checks |
 
-License: see [LICENSE](LICENSE). Third-party material: [CREDITS.md](CREDITS.md).
+License: [LICENSE](LICENSE) (MIT). Third-party material: [CREDITS.md](CREDITS.md).

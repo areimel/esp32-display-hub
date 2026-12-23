@@ -1,40 +1,108 @@
 # Getting started
 
-Build the default app for your board, read its serial log, then pair Bluetooth
-and join WiFi. Hardware results below are what the code is written to do; none
-has been observed on a device yet (see [../TODO.md](../TODO.md)).
+Display Hub is a desktop studio for screens on small ESP32 displays. You can
+try the whole app without hardware: the simulator runs virtual displays that
+speak the same protocol as a real one. The steps for a board follow.
 
-## 1. Set up tools
+Hardware status is in [../TODO.md](../TODO.md). Pairing from the app to a real
+board is pending: the firmware's hub client is built but has not been checked on
+hardware.
+
+## Without hardware
+
+### 1. Install
+
+From the repository root, with Node 22.12 or later:
 
 ```sh
+pnpm install
+```
+
+The root `package.json` pins pnpm (`packageManager`). Install pnpm through
+corepack or any other method that uses that version. The first install also
+downloads Electron.
+
+### 2. Start the simulated displays
+
+In one terminal:
+
+```sh
+pnpm sim
+```
+
+The default displays are `cyd`, `sticks3`, `nmtv` and `x4`. They listen on
+ports 7780 upward and advertise over mDNS. The terminal prints each address,
+and the demo page at `http://127.0.0.1:7790/` lists them too. Options:
+
+| Option | Effect |
+|---|---|
+| `pnpm sim nmtv x4` | Only the named presets (`cyd`, `sticks3`, `nmtv`, `nerdstick`, `stopwatch`, `x4`) |
+| `--code 123456` | Fixed pairing code instead of a random one (six digits) |
+| `--no-mdns` | Do not advertise; add the address by hand in the app |
+| `--port <n>`, `--web-port <n>` | First display port (default 7780) and demo page port (default 7790) |
+
+Run `pnpm sim --help` for the full list.
+
+### 3. Start the app
+
+In a second terminal:
+
+```sh
+pnpm dev
+```
+
+This builds the Electron shell and opens the Display Hub window.
+
+### 4. Pair a simulated display
+
+1. Open **Devices**. Displays on your network appear under **Found on your
+   network**. For a display with mDNS off, use **Add by address** with
+   `ws://127.0.0.1:7780/ws` (the first simulated display).
+2. Press **Pair** next to the display. Its six-digit code appears in the
+   `pnpm sim` terminal and on the demo page.
+3. Type the code into the app. The display then shows as paired under
+   **Your** model name.
+
+Stop `pnpm sim` with Ctrl+C.
+
+### 5. Make a screen and play it
+
+1. Open **Screens**. Make a screen from a layout (full, two columns, two rows,
+   one large and two small, or quarters) and fill its cells with widgets:
+   clock, date, weather, news, text or image.
+2. Open **Playlists**, make a playlist with that screen, and assign the
+   playlist to a display in **Devices**.
+3. The preview shows the same picture the display gets: both use the studio's
+   renderer.
+
+## With a board
+
+Build the firmware with PlatformIO in `firmware/`. Pick an env from
+[boards.md](boards.md) or from `python3 firmware/scripts/list_envs.py`.
+
+### 1. Set up the tools
+
+```sh
+cd firmware
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt   # PlatformIO and PyYAML
 ```
 
-On Windows the same tools are `.venv\Scripts\pio` and `.venv\Scripts\pip`. The
-generator runs inside PlatformIO's own Python, so PyYAML must be installed in
-the environment that provides `pio`. The first build downloads the pinned
-pioarduino platform (Arduino-ESP32 3.3.x), M5Unified, M5GFX and NimBLE.
+On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`. The first build
+downloads the pinned platform and libraries.
 
-## 2. Build
+### 2. Build
 
 ```sh
-.venv/bin/pio run -e sticks3     # M5Stack Stick-S3
-.venv/bin/pio run -e esp32s3     # ESP32-S3 DevKitC-1
-.venv/bin/pio run -e esp32c3     # ESP32-C3 DevKitM-1
-.venv/bin/pio run -e esp32       # classic ESP32 DevKit
-.venv/bin/pio run -e cyd2usb     # also cyd, cydusbc, jc2432w328, stopwatch, x4
+.venv/bin/pio run -e sticks3
 ```
 
-Each build validates `config.yaml`, writes
-`.pio/build/<env>/generated/generated_config.h` and prints warnings such as
-`warning: OTA disabled: no ota_password in secrets.yaml`. A configuration error
-stops the build with `Configuration error:` and the path of the bad key. Never
-edit or commit the generated header.
+Each build validates `config.yaml` and `secrets.yaml` (if present) first. A bad
+value stops the build with `Configuration error:` and the key's path.
 
-## 3. Flash and watch the log
+### 3. Upload and read the log
 
-Identify the device first; port names are examples, not stable identifiers.
+Identify the device before you flash it. Port names are examples.
 
 ```sh
 .venv/bin/pio device list
@@ -42,71 +110,37 @@ Identify the device first; port names are examples, not stable identifiers.
 .venv/bin/pio device monitor
 ```
 
-Close the serial monitor before uploading. To override the port without
-editing `platformio.ini`, copy `platformio_override.ini.example` to
-`platformio_override.ini` (gitignored) and set `upload_port` and
-`monitor_port`. Recovery and the browser installer are in
-[flashing-and-ota.md](flashing-and-ota.md).
+Close the serial monitor before uploading. The firmware never waits for a USB
+serial host. Its log prints the project name, version and board at boot.
 
-The firmware never waits for a USB serial host. The log prints at 115200 baud,
-for example `[I] ESP32 Starter <version> on <board label> (<n> buttons)`.
-Levels are set with `-DLOG_LEVEL=n` (0 off to 4 debug, default 3).
+For the NM-TV-154, the NerdMiner Stick and the XTEINK X4, read the board's
+page in [hardware/](hardware/) before the first flash. Those pages describe
+backups and recovery. The X4 is build-only: never flash it with
+`pio run -e x4 -t upload`.
 
-## 4. Use the default app
+### 4. Set up WiFi from the app
 
-| Input | Result |
-|---|---|
-| Single, double or long press on a button | Sends that button's key combo over BLE HID, if configured and the link is ready |
-| Hold at boot | Clears Bluetooth bonds. 2-button boards: hold both for 3 s. Every other board: hold button 0 for 5 s (the only button, the left touch zone on a CYD, Confirm on the X4) |
+Connect the board by USB. In the app, open **Devices**, go to **Set up a new
+display** and follow its steps. The app talks to the board over Improv Serial
+and sends the WiFi name and password. The firmware saves the credentials only
+after the device joins the network, and the display then appears under
+**Found on your network**.
 
-The hold must start within about 1 s of the boot-hold check; a boot without
-the hold continues after that second. On boards with a display the check runs
-after the splash (about 700 ms), so keep the buttons held through it. On the
-1-button GPIO boards (`esp32s3`, `esp32c3`, `esp32`) the button is BOOT, a
-strapping pin: holding it during reset enters ROM download mode instead of
-booting the app. Press BOOT right after reset, not during it. After clearing,
-forget the device in the host's Bluetooth settings and pair again. Changing
-the HID report descriptor requires the same forget-and-re-pair step.
+For development you can put `wifi_ssid` and `wifi_password` in
+`firmware/secrets.yaml` (copy `secrets.example.yaml`). Those are used only when
+the device has no stored credentials, and they are compiled into your local
+image, so do not publish that image.
 
-Input is discarded while Bluetooth is not connected and ready; actions are
-never queued or replayed. The status LED, where the board has one, blinks
-briefly on each sent action. With a display the screen shows Bluetooth, WiFi
-(with IP), battery and the last action label.
+### 5. Pair
 
-## 5. Pair Bluetooth
-
-1. Power the board. It advertises as the `ble.name` from `config.yaml`
-   (default `ESP32 Starter`).
-2. Pair it from the host's Bluetooth settings.
-3. Press a button with an assigned action and check the host receives the combo.
-
-Pairing reliability and typing behavior are pending physical checks.
-
-## 6. Join WiFi
-
-With `wifi.enabled: true`, WiFi can be provisioned over USB with Improv Serial.
-This works from the web installer right after install, or from any Improv
-client on the serial port. The device keeps provisioning non-blocking: the
-handler is advanced by `net::updateImprov()` from the main loop, gives a
-connection attempt 15 seconds, saves the new credentials only after the
-connection succeeds, and restores the previous ones when it fails.
-Improv frames share the log port; other bytes are ignored.
-
-For development you can instead set `wifi_ssid` and `wifi_password` in
-`secrets.yaml` (copy `secrets.example.yaml`). They are used only when the device
-has no stored credentials; stored credentials always win. Dev credentials are
-kept in RAM only, so they never overwrite credentials saved by Improv. With
-neither, the device makes no connection attempt and waits for Improv. While
-credentials are configured but not connected, the app retries every 10 s.
-
-## 7. Edit the config
-
-Change `config.yaml` (names, buttons, timing, modules) and rebuild. Keys are
-in [configuration.md](configuration.md). To keep several configs, set
-`custom_config = my-config.yaml` for an env in `platformio_override.ini`.
+Pairing uses the same flow as the simulator (step 4 above). The board's hub
+server is on port `hub.port` (7780 by default) and is enabled by `hub.enabled`
+in `firmware/config.yaml`. It needs WiFi and a display. Pairing has not been
+observed on any board yet (see [../TODO.md](../TODO.md)).
 
 ## Next
 
-- Add OTA for development: [flashing-and-ota.md](flashing-and-ota.md).
-- Turn the template into your own repo: [new-project-checklist.md](new-project-checklist.md).
-- Try the original product: [../examples/macro-clicker/README.md](../examples/macro-clicker/README.md).
+- Protocol between the app and a display: [protocol.md](protocol.md).
+- Firmware configuration: [configuration.md](configuration.md).
+- Flashing, recovery and OTA: [flashing-and-ota.md](flashing-and-ota.md).
+- Tests and checks: [testing.md](testing.md).

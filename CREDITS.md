@@ -65,3 +65,46 @@ licence files are in `web/node_modules/<package>/` after `npm ci`.
   writes the GLB files.
 - [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine:
   simplifies the meshes and compresses the GLBs.
+
+## Desktop app, studio and simulator
+
+Runtime dependencies that ship in the desktop app or the studio. Licences are
+as declared in each package's `package.json`; the full texts are in
+`node_modules/<package>/` after `pnpm install`.
+
+- [Electron](https://www.electronjs.org/), MIT: the desktop shell.
+- [React](https://react.dev/), MIT, and [Radix UI](https://www.radix-ui.com/), MIT:
+  the studio's interface.
+- [Tailwind CSS](https://tailwindcss.com/), MIT, with `tw-animate-css` (MIT).
+- [lucide-react](https://lucide.dev/), ISC: icons.
+- [sonner](https://sonner.emilkowal.ski/), MIT: notifications.
+- [clsx](https://github.com/lukeed/clsx) (MIT), [tailwind-merge](https://github.com/dcastil/tailwind-merge)
+  (MIT) and [class-variance-authority](https://cva.style/) (Apache-2.0): class helpers.
+- [zod](https://zod.dev/), MIT: models and validation.
+- [ws](https://github.com/websockets/ws), MIT: display sockets.
+- [bonjour-service](https://github.com/onlxltd/bonjour-service), MIT: mDNS discovery.
+- [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser), MIT:
+  news feeds.
+- [@noble/hashes](https://github.com/paulmillr/noble-hashes), MIT: pairing proofs.
+- `@improv-wifi/serial-sdk`, Apache-2.0: WiFi setup over USB.
+- [Capacitor](https://capacitorjs.com/), MIT: the Android shell.
+- Fonts: Barlow and Barlow Condensed, via `@fontsource/barlow` and
+  `@fontsource/barlow-condensed`, under the SIL Open Font License 1.1.
+
+Data from outside the app:
+
+- Weather and place search use the [Open-Meteo](https://open-meteo.com/) API.
+  Check its terms for attribution and use.
+- The default news feed is the BBC World RSS feed. Its content belongs to the
+  publisher.
+
+## Firmware
+
+- [M5Unified](https://github.com/m5stack/M5Unified) and
+  [M5GFX](https://github.com/m5stack/M5GFX) by M5Stack: board support and the
+  display library.
+- [ArduinoJson](https://arduinojson.org/) by Benoit Blanchon (desk clock
+  example).
+- `firmware/lib/board/src/Touch_XPT2046.h` and `Panel_ILI9341.h` follow the
+  upstream [LovyanGFX](https://github.com/lovyan03/LovyanGFX) code, under the
+  FreeBSD licence. The file headers say so.

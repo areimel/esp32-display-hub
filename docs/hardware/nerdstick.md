@@ -3,7 +3,7 @@
 Reference for the `nerdstick` board row. It was written from one unit in hand
 (2026-12-23): esptool, a pin probe and the firmware that was installed on it.
 **On that unit the screen, colours, both buttons, Bluetooth pairing, the
-hold-at-boot bond reset and WiFi were seen working with this template.**
+hold-at-boot bond reset and WiFi were seen working (observed with the former ESP32 Starter firmware).**
 Typing, Improv, OTA and the web installer were not checked. See
 [Not verified on hardware](#6-not-verified-on-hardware).
 
@@ -35,7 +35,7 @@ been tried.
 | Security | secure boot and flash encryption off | observed, esptool, 2026-12-23 |
 | Display | ST7789, 170x320 (landscape 320x170), 8-bit parallel | pins from the installed firmware; working, observed 2026-12-23 |
 | Buttons | GPIO 0 and GPIO 14, active low, external pull-ups | observed, probe, 2026-12-23 |
-| Power button | restarts the device; it did not show up on any probed GPIO, so the template cannot read it | observed, probe, 2026-12-23 |
+| Power button | restarts the device; it did not show up on any probed GPIO, so the firmware cannot read it | observed, probe, 2026-12-23 |
 | Touch, motion sensor | no I2C device answered on GPIO 17/18 or 43/44 | observed, probe, 2026-12-23 |
 | Battery | none: it dies when unplugged, and GPIO 4 (the T-Display-S3 battery pin) floats | observed by the user; probe |
 
@@ -56,7 +56,7 @@ The pins were read from firmware that was installed on the unit and drove its
 screen; the user confirmed that picture was correct. The 170x320 window, x
 offset 35 and controller memory width 240 are the T-Display-S3's published
 values, not read from the device. The `nerdstick` row in
-[boards/boards.yaml](../../boards/boards.yaml) holds the same values.
+[firmware/boards/boards.yaml](../../firmware/boards/boards.yaml) holds the same values.
 
 | Function | GPIO | Notes |
 |---|---|---|
@@ -73,8 +73,7 @@ values, not read from the device. The `nerdstick` row in
 
 Text is upright with the two buttons on the right (`rotation: 1`). GPIO 0 is
 the BOOT strapping pin, so holding it during a reset should enter download mode
-(not tried). To clear Bluetooth bonds, press the power button to restart, let go,
-then hold both buttons for 3 s ([getting started](../getting-started.md#4-use-the-default-app)).
+(not tried).
 
 The board has no PSRAM, so the display canvas is 8-bit colour.
 
@@ -112,7 +111,9 @@ To return the device to what it was, write the full image back:
 esptool --port <port> write-flash 0x0 nerdstick_full.bin
 ```
 
-## 5. Build and flash the template
+## 5. Build and flash
+
+Run these from `firmware/`:
 
 ```sh
 .venv/bin/pio run -e nerdstick
@@ -130,7 +131,7 @@ on boot and M5GFX.
 ### Desk clock
 
 `nerdstick-clock` builds the
-[desk clock example](../../examples/desk-clock/README.md) for this board; its
+[desk clock example](../../firmware/examples/desk-clock/README.md) for this board; its
 controls, hardware status and the way back to the default app are described
 there.
 
@@ -138,7 +139,7 @@ there.
 
 Pending, and recorded in [TODO.md](../../TODO.md#nerdminer-stick-nerdstick):
 
-- Typing over Bluetooth, and single, double and long presses.
+- Single, double and long presses.
 - Improv Serial provisioning, OTA and the web installer flow.
 - GPIO 0 held during reset entering download mode.
 - Writing the flash backup back.

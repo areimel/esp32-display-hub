@@ -1,90 +1,147 @@
-# ESP32 Starter Template
+# Display Hub
 
 ## Working agreements
 
-- This is a template: keep the default app small and readable, prefer clear
-  modules over extra features, and do not add network services, runtime
-  configuration systems or captive portals without a request. The only runtime
-  configuration is WiFi credentials provisioned over Improv Serial.
-- Targets are the envs in `platformio.ini`: `sticks3`, `stopwatch`, `esp32s3`,
-  `esp32c3`, `esp32`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`,
-  `nerdstick`, `nmtv`, `sticks3-macro`, `nmtv-clock`, `nerdstick-clock`, plus the
-  host envs `native`, `sim` and `sim-clock`, on the pinned
-  pioarduino platform (Arduino-ESP32 3.3.x), NimBLE, M5Unified and M5GFX. Do not bump pins without
-  a build of every env.
+- Display Hub is a desktop studio that renders screens and sends them to
+  ESP32 displays. Displays are dumb terminals: they show pixels and report
+  button presses. Keep it that way. Do not add firmware-side widgets, runtime
+  configuration on the display, captive portals, cloud services or accounts
+  without a request.
+- Keep the default firmware app small and readable. Prefer clear modules over
+  extra features.
 - Preserve user changes. Do not push commits unless requested. Use a TODO list
   and focused local commits with descriptive titles and bodies. Keep parallel
   workstreams on distinct files and coordinate shared interfaces.
+- Pinned versions: pnpm (`packageManager` in the root `package.json`), the
+  catalog in `pnpm-workspace.yaml`, and the firmware platform, Arduino-ESP32,
+  M5Unified and M5GFX in `firmware/platformio.ini`. Do not bump a pin without
+  running every check it touches.
+
+## Repository
+
+| Path | What it is |
+|---|---|
+| `packages/core` | Models (zod), protocol, frames, data sources, playlist engine |
+| `packages/studio` | React studio, and the canvas renderer in `src/render` |
+| `packages/simulator` | Virtual displays that speak the protocol, with a demo page |
+| `apps/desktop` | Electron app: `apps/desktop/electron/` main process, `apps/desktop/renderer/` UI and frame window |
+| `apps/mobile` | Capacitor shell around the studio, Android, sample data |
+| `firmware/` | ESP32 firmware (PlatformIO, Arduino). Its own AGENTS rules are below |
+| `web/` | Astro installer site and 3D device previews. Separate npm project |
+| `docs/` | Protocol, guides, hardware notes. `docs/superpowers` is design history |
+
+## Packages and boundaries
+
+- **`packages/core`**: pure logic. Its `src/` must not import the DOM, Node
+  built-ins or Electron. It is shared by the studio, the simulator, the desktop
+  app and the mobile app.
+- **Seams.** `Platform` (`packages/core/src/ports.ts`) is what the engine needs
+  from its host: storage, sockets, discovery, fetching, rendering, time and
+  logging. Electron implements it now; Android will. `HubApi`
+  (`packages/core/src/api.ts`) is what the UI calls. The studio never reaches
+  the engine any other way.
+- **`packages/core/src/engine`** runs devices, pairing, playlists and frame
+  output through `Platform`. Engine code must not call a socket, file or
+  network API directly.
+- **`packages/studio/src/render`** is the only code that draws a screen. Previews
+  and device frames both go through it, so a preview is what the display shows.
+  Do not draw screens in components or in `apps/desktop`. The desktop frame
+  window calls `@display-hub/studio/render`.
+- **`apps/desktop/electron`** owns the engine host, sockets, mDNS, fetching,
+  files, tokens and the tray. **`apps/desktop/renderer`** is the UI and the
+  hidden frame window. Electron security settings live in
+  `apps/desktop/electron/security.ts`; keep them.
+- **`apps/mobile`** is a shell only. Platform code for Android goes behind
+  `Platform`, not into the studio.
+- **`packages/simulator`** must use the real protocol code from `packages/core`.
+  Do not add a simulator-only message or shortcut.
+- **Protocol changes** touch these together, in one change: `packages/core/src/protocol/messages.ts`,
+  `packages/core/protocol-vectors.json` (shared with the core tests and the
+  firmware host test), `docs/protocol.md`, `packages/simulator`, and the firmware
+  hub client (`firmware/lib/hub`). A message-shape change is
+  made in all of them or none.
+- **Screens.** A layout (`packages/core/src/model/screen.ts`, `LAYOUTS`) splits
+  the screen into cells. Widgets (`widgetSchema` in the same file) fill cells
+  and adapt to their box. Round panels draw inside the inscribed square.
 
 ## Sources of truth
 
 | Fact | Lives in | Never also in |
 |---|---|---|
-| Project name, BLE name, module switches, gestures, buttons | `config.yaml` | firmware, web copy, generated headers (`generated_config.h` is generated, ignored) |
+| Protocol message shapes and constants (`PROTOCOL_VERSION`, `DEFAULT_PORT`, `SERVICE_TYPE`, `WS_PATH`) | `packages/core/src/protocol/messages.ts` | simulator, firmware constants |
+| Protocol test vectors | `packages/core/protocol-vectors.json` | test files as literals |
+| Protocol prose | `docs/protocol.md` | code comments that restate the rules |
+| Layouts, cell counts, widget types and their options | `packages/core/src/model/screen.ts` | UI copy, renderer literals |
+| How a widget is drawn | `packages/studio/src/render/widgets/` | components, `apps/desktop` |
+| Starter content (the first screens a new library gets) | `packages/studio/src/render/starter.ts` | docs |
+| Board capabilities: label, chip, buttons, touch, display geometry, pins, SD, battery, driver, `installer` flag | `firmware/boards/boards.yaml` | `firmware/platformio.ini` |
+| Build facts: board, partitions, flash, memory type (the X4 partition CSV is `firmware/boards/partitions/xteink_x4.csv`) | `firmware/platformio.ini` | `boards.yaml` |
+| Simulator display geometry | `packages/simulator/src/presets.ts`, copied by hand from `boards.yaml` | keep in step; a change to one needs the other |
+| Project name, tagline, WiFi hostname, module switches, display brightness, gesture timing | `firmware/config.yaml` | firmware literals, web copy, generated headers (`generated_config.h` is generated, ignored) |
 | Version | git tag or `--version`; fallback `git describe --tags --always`, then `0.0.0-dev` | `config.yaml` |
-| Build facts: board, partitions, flash, memory type (the X4 partition CSV is `boards/partitions/xteink_x4.csv`, named in `platformio.ini`) | `platformio.ini` | `boards/boards.yaml` |
-| Board capabilities: label, chip, buttons or pins, touch zones, touch_pads, LED, display geometry, panel and touch pins, SD pins, battery, driver, installer flag | `boards/boards.yaml` | `platformio.ini` |
-| Bootloader offset | one map in `scripts/firmware_images.py` (`ESP32` 0x1000, others 0x0) | elsewhere |
-| OTA password, dev WiFi credentials, weather_lat / weather_lon | gitignored `secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
+| Bootloader offset | one map in `firmware/scripts/firmware_images.py` (`ESP32` 0x1000, others 0x0) | elsewhere |
+| OTA password, dev WiFi credentials, weather_lat / weather_lon | gitignored `firmware/secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
 | Site board copy: families, how to recognise a board, observed status, never-packaged boards | `web/src/content/site.ts` | `index.json` |
-| Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `scripts/sim.py` | `web/` |
-| Site project copy | `firmware/index.json` (from `config.yaml`), then `web/src/content/site.ts` | duplicated literals |
-| 3D model sources, parts, orientation, preview screen pixels | `web/models/<id>/model.yaml` | `web/src/lib/device3d/devices/<id>.ts`, `boards/boards.yaml` (preview-only devices) |
+| Site project copy | `index.json` (generated by the packager from `firmware/config.yaml`), then `web/src/content/site.ts` | duplicated literals |
+| Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `firmware/scripts/sim.py` | `web/` |
+| 3D model sources, parts, orientation, preview screen pixels | `web/models/<id>/model.yaml` | `web/src/lib/device3d/devices/<id>.ts`, `boards.yaml` (preview-only devices) |
 | 3D device look: materials, views, shadow, canvas scale | `web/src/lib/device3d/devices/<id>.ts` | `model.yaml` |
 | Mesh credits and licences | `web/models/<id>/model.yaml`, mirrored in `CREDITS.md` | site copy, `index.json` |
+| Hardware status (what was observed, on which unit, when) | `TODO.md` | README wording beyond its summary table |
 
 ## Global constraints
 
-- **No secrets** in `config.yaml`, tests, fixtures, manifests or `index.json`.
-  `config.yaml` is embedded in published firmware and text in it is public.
-- **OTA scope:** compiled in only when `ota.enabled`, `wifi.enabled` and an
-  `ota_password` in `secrets.yaml` all hold. CI and release builds have no
-  secrets file, so they ship with OTA off.
-- **Gating:** every optional module's `.cpp` is wrapped in `#if FEATURE_<X>`
-  (`FEATURE_BLE_HID`, `FEATURE_WIFI`, `FEATURE_OTA`, `FEATURE_DISPLAY`,
+- **No secrets** in `firmware/config.yaml`, tests, fixtures, manifests or
+  `index.json`. `config.yaml` is embedded in published firmware and text in it
+  is public.
+- **Personal data.** Do not commit real WiFi names, coordinates, passwords or
+  device tokens. Tests use fixtures with invented values.
+- **Tokens.** Device tokens live apart from the library and are encrypted by
+  the OS when it can (`apps/desktop/electron/platform/index.ts`). Never log a
+  token. It crosses the wire once, at pairing; later links prove knowledge of
+  it with an HMAC.
+- **OTA scope (firmware):** compiled in only when `ota.enabled`, `wifi.enabled`
+  and an `ota_password` in `secrets.yaml` all hold. CI and release builds have
+  no secrets file, so they ship with OTA off.
+- **Gating (firmware):** every optional module's `.cpp` is wrapped in
+  `#if FEATURE_<X>` (`FEATURE_WIFI`, `FEATURE_OTA`, `FEATURE_DISPLAY`,
   `FEATURE_SD`). Do not rely on `lib_ldf_mode`. `FEATURE_DISPLAY` also needs a
-  board with a display, `FEATURE_SD` a board with an `sd` entry.
-- **Optional libraries:** PlatformIO's finder ignores `#if`, so `lib/storage`
-  and `lib/epd` are kept out of builds that do not use them by `unused_libs()`
-  in `scripts/config/boards.py`, and `LovyanGFX` by `[env] lib_ignore`.
+  board with a display; `FEATURE_SD` a board with an `sd` entry.
+- **Optional libraries (firmware):** PlatformIO's finder ignores `#if`, so
+  `lib/storage` and `lib/epd` are kept out of builds that do not use them by
+  `unused_libs()` in `firmware/scripts/config/boards.py`, and `LovyanGFX` by
+  `[env] lib_ignore`.
 - **Preview-only 3D devices:** a model with no board row (`cardputer`,
-  `papermono`, `stackchan`) never gets a `boards/boards.yaml` row, a PlatformIO env, an
+  `papermono`, `stackchan`) never gets a `boards.yaml` row, a PlatformIO env, an
   installer entry or an `index.json` entry, and is labelled as a preview wherever
   it is shown. Check a mesh's licence before committing a GLB built from it, and
   credit it in `CREDITS.md`.
 - **X4 never in the installer:** the `x4` row has `installer: false`; the
   packager skips it. Do not remove that without a decision about its stock
   bootloader and partition table.
-- **Serial:** never block waiting for USB serial. Improv Serial shares the log
-  port and must tolerate non-Improv bytes.
+- **Serial (firmware):** never block waiting for USB serial. Improv Serial
+  shares the log port and must tolerate non-Improv bytes.
 - **Reflash safety:** the web installer must never write inside the NVS
   partition. Parts stay separate (bootloader, partitions, boot_app0, firmware);
   no merged image; `new_install_prompt_erase: true`.
 - **File size:** every source file stays at or under 300 lines (README at or
   under 250). Anything repeated three or more times becomes a shared helper or
-  component.
-- **HID descriptor:** unchanged. Changing it requires telling users to forget
-  the device and re-pair.
-- **Keep Bluetooth awake.** Do not add automatic sleep without considering
-  missed input and reconnect delay.
-- **Hardware claims:** report hardware behavior as pending unless observed.
-  Compile success is the only claim for `esp32c3`, `esp32`, `stopwatch`,
-  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` and `x4`. On `nerdstick` the screen,
-  buttons, BLE pairing, bond reset and WiFi were observed on one unit (2026-12-23);
-  typing, Improv and OTA there stay pending; with `nerdstick-clock` the
-  screens, buttons, WiFi, NTP and weather were observed (2026-12-23). On `nmtv` and `nmtv-clock` the screen, touch pad,
-  WiFi, NTP and weather were observed on one unit (2026-12-21); BLE, Improv
-  and OTA there stay pending. A simulated PNG is not
-  display rendering. Make no battery
-  life claims.
+  component. Split by responsibility, not by line count alone.
+- **Hardware claims:** report hardware behaviour as pending unless it was
+  observed, and record the observation in `TODO.md` with a date, the board, the
+  build and who saw it. A simulated PNG is not display rendering. Compiling is
+  not hardware evidence. Make no battery life claims.
+- **Hub on hardware:** nothing about the hub client on a real display is
+  observed yet. Keep every such claim pending.
 
-## Module boundaries
+## Firmware
 
-- `examples/macro-clicker/include/Macro.h` (`Stroke`, `Macro`, `Profile`) and the
-  other `examples/macro-clicker/` sources belong to the example only; the
-  default app does not include them.
+Firmware lives in `firmware/`. Run its commands from that folder.
+
+### Module boundaries
+
 - `scripts/generate_config.py` plus `scripts/config/core.py` and
-  `scripts/config/sections/*.py` validate YAML and compile combos and labels into
+  `scripts/config/sections/*.py` validate YAML and compile values into
   `generated_config.h`; firmware never parses key names or text. Each section
   exports `KEY`, `REQUIRED`, `DEFAULT`, `INCLUDES`, `validate(value, ctx)`,
   `emit(cfg, ctx)` and optionally `features(cfg, ctx)`. Unknown keys are errors
@@ -92,22 +149,20 @@
   build and defines the `BOARD_*` and `FEATURE_*` macros.
 - `lib/core`: `Log.h` and `Every.h`. Pure, no hardware.
 - `lib/board`: `Board.h` and `BootHold.h`, with one of `BoardM5.cpp`,
-  `BoardGpio.cpp`, `BoardLgfx.cpp` or `BoardXteink.cpp` chosen by
-  `BOARD_DRIVER_*`. The only place that touches button pins, touch, the status
-  LED, battery, the panel or the power latch. It hands the display code a
-  `display::Screen` (`board::screen()`).
+  `BoardLgfx.cpp` or `BoardXteink.cpp` chosen by `BOARD_DRIVER_*`. It is the
+  only place that touches touch, the status LED, battery, the panel, the power
+  latch or the buttons. It hands the display code a `display::Screen`
+  (`board::screen()`).
 - `scripts/config/board_schema.py` validates board rows strictly;
   `scripts/config/boards.py` turns them into `BOARD_*` macros and `unused_libs`.
-- `lib/input/src`: `Gesture.h`, `TouchZones.h` and `AdcLadder.h` are pure,
-  header-only, host-tested; no Arduino or hardware includes.
+- `lib/input/src`: `Gesture.h`, `TouchZones.h`, `TouchPad.h` and `AdcLadder.h`
+  are pure, header-only, host-tested; no Arduino or hardware includes.
 - `lib/store`: `Settings` wraps NVS (Preferences) and skips unchanged writes.
-- `lib/ble_hid`: HID transport only, one keystroke at a time, paced by
-  `keystroke_ms`; no queue, no macro logic. `FEATURE_BLE_HID`.
 - `lib/improv`: pure Improv Serial codec, host-tested.
-- `lib/net`: WiFi, Improv Serial handler and ArduinoOTA. Improv is non-blocking
-  and advanced by `net::updateImprov()`: 15 s connection timeout, credentials
-  persisted only after success, previous credentials restored on failure.
-  `FEATURE_WIFI`, `FEATURE_OTA`.
+- `lib/net`: WiFi, the Improv Serial handler and ArduinoOTA. Improv is
+  non-blocking and advanced by `net::updateImprov()`: 15 s connection timeout,
+  credentials persisted only after success, previous credentials restored on
+  failure. `FEATURE_WIFI`, `FEATURE_OTA`.
 - `lib/display` (`Display.h`, `Screen.h`, pure `Layout.h`, `Theme.h`, shared
   `Draw.h`/`Draw.cpp` helpers) and `src/StatusView.{h,cpp}`: render a plain
   model on any panel size; no input logic. Mono screens draw only through
@@ -115,59 +170,38 @@
 - `lib/epd`: the SSD1677 driver, used only by `BoardXteink.cpp`.
 - `lib/storage`: microSD (`storage::begin()` after `board::begin()`).
   `FEATURE_SD`.
+- `lib/hub` (the display side of the protocol, `HubServer`, `Session`, `Pairing`,
+  `Protocol`): enabled by `hub.enabled` and `FEATURE_HUB`, which also needs
+  WiFi and a display. It must pass the shared protocol vectors
+  (`firmware/test/test_hub_*`) and follow the protocol change rule above.
+  `src/HubApp.h` wires it into the app.
 - `sim/` and `scripts/sim.py`: host screenshots of the display code through
   `env:sim`; `sim/baseline/` is the 240x135 reference. `--clock` renders the
   desk-clock faces through `env:sim-clock`.
-- `src/main.cpp`: wiring only: board -> gestures -> keyboard -> status view.
+- `src/main.cpp`: wiring only: board, gestures, status view.
 - `scripts/package_firmware.py` and `scripts/firmware_images.py`: read build
   outputs, validate images and the NVS-overlap guard, write ESP Web Tools
   manifests and `index.json`.
-- `web/scripts/models` (`npm run models`): STL to GLB from `web/models/<id>/model.yaml`;
-  reference in `web/models/README.md`. GLBs are committed in `web/public/models/`.
-- `web/src/lib/device3d`: the Three.js viewer; one `DeviceLook` per
-  `devices/<id>.ts`, registered by file. `web/src/components/Device3D.astro`
-  mounts it with a 2D fallback; `web/src/lib/lineup.ts` picks the hero's 3D
-  entries. `/three-js-test` is the unlinked, noindex workbench
-  (`pages/three-js-test.astro`, `components/three-test/`). Guide:
-  `docs/hardware/3d-models.md`.
-- `web/` is the independent Astro site. It reads everything from the packaged
-  `index.json`, `src/content/site.ts` and the renders in
-  `docs/hardware/screens/`; it does not duplicate `config.yaml`. The picker
-  preselects no board.
 
-## examples/desk-clock
+### examples/desk-clock
 
 Built by envs `nmtv-clock` (board `nmtv`) and `nerdstick-clock` (board
-`nerdstick`); it has its own `config.yaml`,
-`config_schema.py` (`clock` and `weather` sections), `include/` headers, sources
-in `src/` and host tests (`test/test_clock_*`). The `include/` headers are pure
-and carry no hardware includes. Faces only read `Model` and set request flags;
-they never call the board, WiFi or the network. Weather coordinates live only
-in `secrets.yaml` (`weather_lat`, `weather_lon`), never in `config.yaml`, and a
-build that has them must not be published. The example is not packaged; its
-env names differ from their board ids, like `sticks3-macro`.
+`nerdstick`). It has its own `config.yaml`, `config_schema.py` (`clock` and
+`weather` sections), `include/` headers, sources in `src/` and host tests
+(`test/test_clock_*`). The `firmware/examples/desk-clock/include/` headers are pure and carry no hardware
+includes. Faces only read `Model` and set request flags; they never call the
+board, WiFi or the network. Weather coordinates live only in `secrets.yaml`
+(`weather_lat`, `weather_lon`), never in `config.yaml`, and a build that has
+them must not be published. The example is not packaged; its env names differ
+from their board ids.
 
-## examples/macro-clicker
+### Build and validation (firmware)
 
-Built by env `sticks3-macro`; it has its own `config.yaml`, `config_schema.py`
-(`profiles` section), sources and native tests (`test_macro_*`,
-`scripts/tests/test_macro_schema.py`). Profiles stay compile-time; the only
-runtime state is the remembered active profile index. When changing it,
-preserve: one-shot long presses, release suppression after a long press,
-explicit HID key release, discarding input during disconnection, aborting
-playback on any new press, the A+B chord (which cancels pending gestures so
-releases fire nothing), and never replaying or resuming a macro after a
-disconnect or abort. The picker must keep working while disconnected; macros
-play only when the link is ready. Never put secrets in macro text: it is typed
-in clear and embedded in the manifest.
-
-## Build and validation
-
-Create a Python virtual environment and install `requirements.txt` into it.
-Use `.venv/bin/pio run -e <env>` for a firmware build and
-`.venv/bin/pio device list` to identify serial devices. On Windows the same
-tools are `.venv\Scripts\pio` and `.venv\Scripts\python`. The PlatformIO Python
-environment must contain PyYAML for the pre-build generator.
+Create a Python virtual environment in `firmware/` and install
+`requirements.txt` into it. Use `.venv/bin/pio run -e <env>` for a firmware
+build and `.venv/bin/pio device list` to identify serial devices. On Windows
+the same tools are `.venv\Scripts\pio` and `.venv\Scripts\python`. The
+PlatformIO Python environment must contain PyYAML for the pre-build generator.
 
 - Logic changes: `.venv/bin/pio test -e native` and
   `.venv/bin/python -m unittest discover -s scripts/tests -v`, or both with
@@ -179,23 +213,18 @@ environment must contain PyYAML for the pre-build generator.
   (the sticks3 PNGs must stay byte-identical); `scripts/check.sh` does this
   locally and drops the byte compare when `CI` is set. For desk-clock faces
   also look at `scripts/sim.py --clock`.
-- Web changes: `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`.
-- Model changes: `npm run models <id>` in `web/`, commit the GLB, and look at
-  every view on `/three-js-test`. For a preview-only device re-render its screen
-  with `scripts/sim.py --models <id>`. A render is not hardware evidence.
 - Windows has no native compiler by default: use WSL or
   `docker run --rm -v "${PWD}:/src" -w /src gcc:14 sh -c "..."`.
 - Keep the README, `docs/`, `config.yaml` comments and the validation limits in
   `scripts/config/sections/*.py` aligned. Do not copy a limit into docs without
   checking the code.
-- Do not claim a successful compile proves Bluetooth pairing, button identity,
-  display rendering, typing reliability, WiFi provisioning, OTA or battery
-  runtime.
+- Do not claim a successful compile proves pairing, button identity, display
+  rendering, typing reliability, WiFi provisioning, OTA or battery runtime.
 
-## Flashing safety
+### Flashing safety
 
 Before flashing, reidentify the intended USB device and verify its chip and
-flash identity. Flash only within the user's authorization. Port names are
+flash identity. Flash only within the user's authorisation. Port names are
 examples, not stable device identifiers. Close serial monitors before uploading.
 Never run erase, upload or `espota` against a device the user has not named.
 Report physical checks as pending unless observed or confirmed by the user, and
@@ -205,6 +234,42 @@ XTEINK X4: some units are USB-locked. Before any first flash check the lock
 status and take a full 16 MB backup (`esptool read_flash 0x0 0x1000000`), then
 flash only the app at `0x10000`. Never use `pio run -e x4 -t upload` (it writes
 the bootloader and partition table), never erase flash, never touch NVS.
+
+NM-TV-154 and NerdMiner Stick: take the full backup described in their
+hardware notes before the first flash; the web installer erases the stock
+firmware.
+
+## Web (`web/`)
+
+- `web/` is an independent Astro site. It reads everything from the packaged
+  `index.json`, `web/src/content/site.ts` and the renders in `docs/hardware/screens/`;
+  it does not duplicate `config.yaml`. The picker preselects no board.
+- `web/scripts/models` (`npm run models`): STL to GLB from
+  `web/models/<id>/model.yaml`; reference in `web/models/README.md`. GLBs are
+  committed in `web/public/models/`.
+- `web/src/lib/device3d`: the Three.js viewer; one `DeviceLook` per
+  `devices/<id>.ts`, registered by file. `web/src/components/Device3D.astro`
+  mounts it with a 2D fallback; `web/src/lib/lineup.ts` picks the hero's 3D
+  entries. `/three-js-test` is the unlinked, noindex workbench
+  (`web/src/pages/three-js-test.astro`, `web/src/components/three-test/`). Guide:
+  `docs/hardware/3d-models.md`.
+- Web changes: `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`.
+- Model changes: `npm run models <id>` in `web/`, commit the GLB, and look at
+  every view on `/three-js-test`. For a preview-only device re-render its screen
+  with `firmware/scripts/sim.py --models <id>`. A render is not hardware evidence.
+
+## Monorepo build and validation
+
+From the repository root (pnpm workspace, Node 22.12 or later):
+
+- `pnpm install --frozen-lockfile`, then `pnpm typecheck`, `pnpm test`,
+  `pnpm build`. `pnpm check` runs the three in order.
+- `pnpm sim` starts the virtual displays; `pnpm dev` starts the desktop app.
+- `pnpm test:e2e` runs the Playwright tests in `apps/desktop/e2e` (it builds first).
+- Protocol or engine changes: run `pnpm test` in `packages/core` and
+  `packages/simulator`; the firmware host tests in `firmware/test/test_hub_*` must pass too.
+- Renderer changes: `pnpm test` in `packages/studio`, and look at the preview
+  and a simulated display before calling a layout done.
 
 ## CodeGraph
 
