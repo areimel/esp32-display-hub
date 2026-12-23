@@ -136,12 +136,15 @@ describe("board setup service", () => {
   });
   it("does one board at a time, and recovers after a failure", async () => {
     let fail!: (error: Error) => void;
-    const { setup } = service(() => new Promise((_resolve, reject) => { fail = reject; }));
+    const run = vi.fn(() => new Promise((_resolve, reject) => { fail = reject; }));
+    const { setup } = service(run);
     const first = setup.backup("ttyACM0");
     await expect(setup.backup("ttyACM0")).rejects.toThrow("Another board");
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     fail(new Error("unplugged"));
     await expect(first).rejects.toThrow("unplugged");
     const again = setup.backup("ttyACM0");
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
     fail(new Error("again"));
     await expect(again).rejects.toThrow("again");
   });
@@ -159,6 +162,20 @@ describe("board setup service", () => {
     expect(jobs.at(-1)).toEqual({ type: "wifi", ssid: "Home", password: PASSWORD });
     await setup.forgetNetwork("Home");
     await expect(setup.wifi({ port: "ttyACM0", network: { saved: "Home" } })).rejects.toThrow("no saved network");
+  });
+  it("says where the backup is when flashing then fails", async () => {
+    bundle();
+    const { setup } = service(async (_port, _job, tell) => { await tell({ type: "backup", data: new Uint8Array([1]) }); throw new Error("unplugged"); });
+    await expect(setup.flash({ port: "ttyACM0", board: "stick", backup: true, erase: false })).rejects.toThrow(/unplugged The backup is in .*ttyACM0-.*\.bin$/);
+  });
+  it("stops a job that has not reached the page yet", async () => {
+    bundle();
+    const run = vi.fn();
+    const { setup } = service(run);
+    const job = setup.flash({ port: "ttyACM0", board: "stick", backup: false, erase: false });
+    await setup.cancel();
+    await expect(job).rejects.toThrow("Stopped");
+    expect(run).not.toHaveBeenCalled();
   });
   it("checks names, passwords and ports before touching a board", async () => {
     const run = vi.fn();

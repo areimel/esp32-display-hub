@@ -24,6 +24,8 @@ interface Options {
   returnMs?: number;
 }
 
+const BUSY = "Another board is being set up. Wait for it to finish.";
+const STOPPED = "Stopped.";
 const encoder = new TextEncoder();
 const bytes = (text: string): number => encoder.encode(text).length;
 
@@ -35,12 +37,19 @@ function checkNetwork(ssid: string, password: string): void {
 
 export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onProgress, now = () => new Date(), returnMs = 15_000 }: Options): BoardSetup {
   let busy = false;
+  let stopped = false;
+  let listing: Promise<UsbPort[]> | null = null;
+
+  /** There is one hidden page: callers share a listing, and a job waits for one to end. */
+  const listPorts = (): Promise<UsbPort[]> => (listing ??= page.ports().finally(() => { listing = null; }));
 
   /** One board at a time: two jobs could otherwise be given the same port. */
   const alone = async <T>(work: () => Promise<T>): Promise<T> => {
-    if (busy) throw new Error("Another board is being set up. Wait for it to finish.");
+    if (busy) throw new Error(BUSY);
     busy = true;
+    stopped = false;
     try {
+      await listing?.catch(() => undefined);
       return await work();
     } finally {
       busy = false;
@@ -59,19 +68,28 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
 
   /** Runs a job, keeping the backup it sends, if any. */
   const run = async (port: string, job: PageJob): Promise<{ value: unknown; backup: string | null }> => {
+    // Stopped while there was no page to stop: loading firmware, or waiting for the board.
+    if (stopped) throw new Error(STOPPED);
     let backup: string | null = null;
     onProgress({ step: "connecting", done: 0, total: 0 });
-    const value = await page.run(port, job, async (event) => {
-      if (event.type === "progress") onProgress(event.progress);
-      else backup = await store(port, event.data);
-    });
-    return { value, backup };
+    try {
+      const value = await page.run(port, job, async (event) => {
+        if (event.type === "progress") onProgress(event.progress);
+        else backup = await store(port, event.data);
+      });
+      return { value, backup };
+    } catch (error) {
+      // The backup matters most when flashing failed.
+      if (!backup) throw error;
+      throw new Error(`${error instanceof Error ? error.message : String(error)} The backup is in ${backup}`);
+    }
   };
 
   /** A board with built-in USB disappears for a moment when it restarts. */
   const back = async (port: string): Promise<void> => {
     const until = Date.now() + returnMs;
-    while (!(await page.ports()).some((p) => p.name === port)) {
+    while (!(await listPorts()).some((p) => p.name === port)) {
+      if (stopped) throw new Error(STOPPED);
       if (Date.now() >= until) throw new Error(`No board is connected on ${port}.`);
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
@@ -90,7 +108,10 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
   };
 
   return {
-    ports: () => page.ports(),
+    ports: async () => {
+      if (busy) throw new Error(BUSY);
+      return listPorts();
+    },
     boards: () => firmware.boards(),
     backup: (port) => alone(async () => {
       const { backup } = await run(port, { type: "backup" });
@@ -110,7 +131,11 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
       if ("remember" in network && network.remember) await saveNetwork(ssid, password);
       return value as WifiResult;
     }),
-    cancel: async () => page.stop(),
+    async cancel() {
+      if (!busy) return;
+      stopped = true;
+      page.stop();
+    },
     networks: async () => ({ names: Object.keys(await secrets.load()).sort((a, b) => a.localeCompare(b)), encrypted: encrypted() }),
     saveNetwork,
     async forgetNetwork(ssid) {

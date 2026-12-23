@@ -4,14 +4,9 @@ import { Choice } from "@/pages/settings/Choice";
 import { SettingsRow } from "@/pages/settings/SettingsRow";
 import { Label } from "@/ui/label";
 import { Switch } from "@/ui/switch";
-import type { CliView, Reply } from "../electron/ipc/channels.ts";
+import type { CliView } from "../electron/ipc/channels.ts";
 import { CopyLine } from "./CopyLine.tsx";
-
-async function unwrap<T>(reply: Promise<Reply>): Promise<T> {
-  const answer = await reply;
-  if (!answer.ok) throw new Error(answer.message);
-  return answer.value as T;
-}
+import { unwrap } from "./unwrap.ts";
 
 function Status({ view }: { view: CliView }) {
   if (view.error) return <p role="alert" className="text-sm text-destructive">{view.error}</p>;

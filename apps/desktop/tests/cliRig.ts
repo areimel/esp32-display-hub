@@ -7,6 +7,7 @@ import type { Io } from "../cli/command.ts";
 import { run } from "../cli/run.ts";
 import { createCliServer } from "../electron/cli/server.ts";
 import { socketPath, type Access, type HostApi } from "../electron/cli/wire.ts";
+import { createFakeSetup } from "./cliFakeSetup.ts";
 
 /** The real engine and socket, with displays and the app's own jobs faked. */
 export async function createRig(defaults: Library = library()) {
@@ -27,7 +28,8 @@ export async function createRig(defaults: Library = library()) {
     },
     importPicture: async (file) => `data:image/png;base64,${file}`,
   };
-  const server = createCliServer({ path: socketPath(dir), hub, host, access: () => app.access });
+  const board = createFakeSetup(dir);
+  const server = createCliServer({ path: socketPath(dir), hub, host, setup: board.setup, access: () => app.access });
   await server.start();
 
   /** Runs one command as `dhub` would, and returns what it printed. */
@@ -36,7 +38,10 @@ export async function createRig(defaults: Library = library()) {
     const err: string[] = [];
     const code = await run(argv, {
       out: (line) => out.push(line), err: (line) => err.push(line), cwd: dir, launch: null,
-      env: { DISPLAY_HUB_DATA_DIR: dir }, stdin: async () => "", ...io,
+      // HOME too: nothing here may reach the real one.
+      env: { DISPLAY_HUB_DATA_DIR: dir, HOME: dir }, stdin: async () => "",
+      tty: { stdin: false, stderr: false }, secret: async () => "", write: (chunk) => err.push(chunk), onInterrupt: () => () => undefined,
+      ...io,
     });
     return { code, out: out.join("\n"), err: err.join("\n") };
   }
@@ -51,6 +56,6 @@ export async function createRig(defaults: Library = library()) {
     await hub.stop();
     rmSync(dir, { recursive: true, force: true });
   }
-  return { dir, hub, platform, app, server, dhub, json, close };
+  return { dir, hub, platform, app, board, server, dhub, json, close };
 }
 export type Rig = Awaited<ReturnType<typeof createRig>>;

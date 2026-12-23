@@ -27,6 +27,8 @@ export interface HostApi {
   importPicture(file: string): Promise<string>;
 }
 
+// Board setup calls (../setup/types.ts) are answered too; the long ones send Progress events first.
+
 /** Streams the hub state after every change until the caller hangs up. */
 export const WATCH = "watch";
 

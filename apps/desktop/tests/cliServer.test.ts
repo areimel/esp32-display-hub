@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCliServer } from "../electron/cli/server.ts";
 import { createCliSettings } from "../electron/cli/settings.ts";
+import type { Setup } from "../electron/setup/index.ts";
 import { dataDir, socketPath, type Access, type HostApi } from "../electron/cli/wire.ts";
 
 let dir: string;
@@ -17,13 +18,14 @@ const hub = {
   subscribe: vi.fn((listener: (state: HubState) => void) => { push = listener; return unsubscribe; }),
 };
 const host = { info: vi.fn(async () => ({ version: "1", access })), open: vi.fn(), preview: vi.fn(), importPicture: vi.fn() };
+const setup = { onProgress: vi.fn(() => () => undefined) };
 let server: ReturnType<typeof createCliServer>;
 
 beforeEach(async () => {
   vi.clearAllMocks();
   dir = mkdtempSync(join(tmpdir(), "dhub-"));
   access = "full";
-  server = createCliServer({ path: socketPath(dir), hub: hub as unknown as HubApi, host: host as unknown as HostApi, access: () => access });
+  server = createCliServer({ path: socketPath(dir), hub: hub as unknown as HubApi, host: host as unknown as HostApi, setup: setup as unknown as Setup, access: () => access });
   await server.start();
 });
 afterEach(async () => {

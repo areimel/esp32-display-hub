@@ -12,7 +12,13 @@ export interface Running { app: ElectronApplication; page: Page; problems: strin
 /** No window opens on the desktop unless DISPLAY_HUB_E2E_HEADED is set. */
 export async function launch(dataDir: string, { tray = false } = {}): Promise<Running> {
   const headless = process.env["DISPLAY_HUB_E2E_HEADED"] ? [] : ["--ozone-platform=headless"];
-  const env = { ...process.env, DISPLAY_HUB_DATA_DIR: dataDir, DISPLAY_HUB_TRAY: tray ? "1" : "0" } as Record<string, string>;
+  const env = {
+    ...process.env,
+    DISPLAY_HUB_DATA_DIR: dataDir,
+    DISPLAY_HUB_TRAY: tray ? "1" : "0",
+    // A folder that does not exist: no test may ever have firmware it could write to a real board.
+    DISPLAY_HUB_FIRMWARE_DIR: join(dataDir, "no-firmware"),
+  } as Record<string, string>;
   delete env["VITE_DEV_SERVER_URL"];
   const app = await electron.launch({
     executablePath: createRequire(import.meta.url)("electron") as string,
@@ -28,7 +34,7 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
   return { app, page, problems };
 }
 
-export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true, animations: "disabled" });
 
 export const goTo = (page: Page, name: "Devices" | "Screens" | "Playlists" | "Settings") =>
   page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();

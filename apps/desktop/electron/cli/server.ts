@@ -1,13 +1,17 @@
 import type { HubApi } from "@display-hub/core";
 import { rmSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
+import type { Setup } from "../setup/index.ts";
 import { answer } from "./calls.ts";
 import { MAX_REQUEST, WATCH, type Access, type HostApi, type Line } from "./wire.ts";
 
-interface Options { path: string; hub: HubApi; host: HostApi; access: () => Access }
+/** Calls that take a while and report how far they are. */
+const JOBS = new Set<string>(["backup", "flash", "wifi"] satisfies (keyof Setup)[]);
+
+interface Options { path: string; hub: HubApi; host: HostApi; setup: Omit<Setup, "current">; access: () => Access }
 
 /** Answers `dhub` on a Unix socket only this user can open. */
-export function createCliServer({ path, hub, host, access }: Options) {
+export function createCliServer({ path, hub, host, setup, access }: Options) {
   let server: Server | null = null;
   const sockets = new Set<Socket>();
 
@@ -26,7 +30,14 @@ export function createCliServer({ path, hub, host, access }: Options) {
       send({ event: await hub.getState() });
       return;
     }
-    send(await answer(hub, host, access(), request?.method, request?.args));
+    // Only the caller doing the work follows it. Hanging up does not stop it: a half-written board is worse.
+    const follows = JOBS.has(request?.method as string);
+    const stop = follows ? setup.onProgress((progress) => { if (progress) send({ event: progress }); }) : undefined;
+    try {
+      send(await answer({ hub, host, setup }, access(), request?.method, request?.args));
+    } finally {
+      stop?.();
+    }
     socket.end();
   };
 

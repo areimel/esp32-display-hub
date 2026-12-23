@@ -93,11 +93,12 @@ test("pairs three displays, plays their playlists, follows buttons and reconnect
   }
   await goTo(page, "Devices");
 
-  // The port list comes from main. Nothing is chosen, so no port is ever opened.
+  // Ports are only listed. Nothing is chosen, so no port is ever opened.
   await page.getByRole("button", { name: "Choose USB port" }).click();
-  const ports = page.getByRole("group", { name: "Serial ports" });
-  await ports.getByRole("button", { name: "Cancel" }).click();
-  await expect(ports).toBeHidden();
+  await expect(page.getByRole("button", { name: "Refresh ports" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Only set up WiFi" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Install Display Hub on it" })).toBeDisabled();
+  await page.getByRole("region", { name: "Board setup over USB" }).getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: "Choose USB port" })).toBeVisible();
 
   expect(running.problems).toEqual([]);
