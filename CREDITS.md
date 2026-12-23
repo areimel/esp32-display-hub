@@ -86,7 +86,10 @@ as declared in each package's `package.json`; the full texts are in
 - [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser), MIT:
   news feeds.
 - [@noble/hashes](https://github.com/paulmillr/noble-hashes), MIT: pairing proofs.
-- `@improv-wifi/serial-sdk`, Apache-2.0: WiFi setup over USB.
+- [esptool-js](https://github.com/espressif/esptool-js), Apache-2.0, by Espressif
+  Systems: flashing boards over Web Serial.
+- [@improv-wifi/serial-sdk](https://github.com/improv-wifi/sdk-serial-js),
+  Apache-2.0: WiFi setup over USB.
 - [Capacitor](https://capacitorjs.com/), MIT: the Android shell.
 - Fonts: Barlow and Barlow Condensed, via `@fontsource/barlow` and
   `@fontsource/barlow-condensed`, under the SIL Open Font License 1.1.

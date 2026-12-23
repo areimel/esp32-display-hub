@@ -117,13 +117,29 @@ page in [hardware/](hardware/) before the first flash. Those pages describe
 backups and recovery. The X4 is build-only: never flash it with
 `pio run -e x4 -t upload`.
 
-### 4. Set up WiFi from the app
+### 4. Install and set up WiFi from the app
 
-Connect the board by USB. In the app, open **Devices**, go to **Set up a new
-display** and follow its steps. The app talks to the board over Improv Serial
-and sends the WiFi name and password. The firmware saves the credentials only
-after the device joins the network, and the display then appears under
-**Found on your network**.
+The app can do this step instead of PlatformIO's upload, or after it. Connect
+the board by USB. In the app, open **Devices**, go to **Set up a new display**
+and follow its steps:
+
+1. Choose the USB port the board is on. The app lists the serial ports it finds
+   and chooses none for you.
+2. Choose **Install Display Hub on it**, and name the board. A backup of the
+   board is saved first unless you untick it. Erase is off by default. For a
+   board that already runs Display Hub, choose **Only set up WiFi** instead.
+3. Choose WiFi: a saved network or a new one. The app talks to the board over
+   Improv Serial. The firmware saves the credentials only after the device joins
+   the network.
+
+The display then appears under **Found on your network**.
+
+The install step needs the packaged firmware. From a checkout, package it first,
+after building every env. See
+[flashing-and-ota.md](flashing-and-ota.md#package-locally). Without it the app
+says it came without firmware, and WiFi setup still works.
+
+`dhub` does the same from a terminal: [cli.md](cli.md#board-setup).
 
 For development you can put `wifi_ssid` and `wifi_password` in
 `firmware/secrets.yaml` (copy `secrets.example.yaml`). Those are used only when

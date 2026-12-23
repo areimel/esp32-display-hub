@@ -20,6 +20,8 @@ Commands run from the repository root. The firmware tools live in
 | Firmware build | `firmware/.venv/bin/pio run -d firmware -e <env>` | tools only |
 | List envs | `python3 firmware/scripts/list_envs.py` | nothing |
 | Desktop and packages | `pnpm typecheck`, `pnpm test`, `pnpm build` | `pnpm install` |
+| Desktop unit tests, including `dhub` | `pnpm --filter @display-hub/desktop test` | `pnpm install` |
+| Desktop end-to-end tests | `pnpm test:e2e` (builds the app first) | `pnpm install`, Playwright browsers |
 | Everything TypeScript at the root | `pnpm check` (typecheck, test, build) | `pnpm install` |
 | Firmware checks through pnpm | `pnpm firmware:check` (runs `firmware/scripts/check.sh`) | a build of every env first |
 | Site | `cd web && npm ci && npm run check && npm test && npm run build` | Node 22.12 or newer |
@@ -78,6 +80,38 @@ no Arduino includes, and test that.
 | `test_sim_models.py` | `firmware/scripts/sim.py --models`: screen validation and discovery; needs no compiler |
 
 The packaging tests need PlatformIO's esptool, so run them after a build.
+
+## Desktop app, `dhub` and board setup (`apps/desktop`)
+
+Vitest runs `apps/desktop/tests/**/*.test.ts`. The `dhub` tests run the real
+commands in-process against a stand-in for the app (`tests/cliRig.ts`,
+`tests/cliFakeSetup.ts`), so they need no window and no board.
+
+| File | Covers |
+|---|---|
+| `cliCommands.test.ts` | Overview, exit codes, read-only refusals, names, `--yes`, displays, previews, `open`, `watch`, `schema` and `guide` without the app |
+| `cliEditing.test.ts` | Building screens cell by cell, saving whole screens, playlists, settings and shared place names |
+| `cliBoards.test.ts` | `firmware` and `wifi` commands: checks before a write, `--yes`, backups, progress output, the hidden prompt, saved networks and cancel |
+| `cliHostile.test.ts` | Names from the network printed as visible text, never as terminal codes or extra lines; addresses typed by the person are not replaced |
+| `cliServer.test.ts` | The socket: private to the user, replaces a stale socket, checks every call's arguments, refuses unknown calls, read-only, streaming, and that CLI settings are off until turned on |
+| `cliSetup.test.ts` | `dhub setup`: links and skill written, then removed; leaves files that are not ours |
+| `setup.test.ts` | Bundled firmware (damaged files, files outside the folder, overlap with saved settings), the flasher's order of checks, backups, erase, and the board setup service (one board at a time, networks saved only after a join, passwords never returned) |
+
+Playwright runs `apps/desktop/e2e/*.spec.ts` against the built app. `e2e/app.ts`
+starts it with a temporary `DISPLAY_HUB_DATA_DIR`. `e2e/fakeBoard.ts` stands in
+for the app's board setup, so no test reaches a real port, board or keyring.
+
+| Spec | Covers |
+|---|---|
+| `window.spec.ts` | The page has no Node and no navigation, close hides to the tray, quit asks once when a screen is unsaved |
+| `hub.spec.ts` | Three simulated displays pair, play their playlists, follow buttons and reconnect |
+| `cli-settings.spec.ts` | Turning the command line on, limiting it, turning it off, and remembering the choice |
+| `dhub.spec.ts` | The built `dhub` pairs a simulated display, builds a screen, plays it, and the studio shows the change |
+| `board-setup.spec.ts` | Install with a backup then a WiFi join after a wrong password; a write that asks first; a job started elsewhere shown as busy; no firmware; saved networks |
+
+The e2e tests check the software path only. A fake board is not a board: none of
+this shows that a real device flashes, backs up or joins WiFi. Those are in
+[../TODO.md](../TODO.md).
 
 ## Screenshot simulator
 

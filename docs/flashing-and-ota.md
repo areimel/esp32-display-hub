@@ -1,9 +1,10 @@
 # Flashing, OTA and releases
 
-Pick how to get firmware onto a board: USB upload from PlatformIO, the browser
-installer built from a release, or OTA for development builds. The browser
-installer, OTA and the release workflow have not been run on hardware yet. See
-[../TODO.md](../TODO.md).
+Pick how to get firmware onto a board: the app's **Set up a new display** page
+or `dhub firmware` (both install the packaged firmware), USB upload from
+PlatformIO, the browser installer built from a release, or OTA for development
+builds. The app and `dhub` flashing, the browser installer, OTA and the release
+workflow have not been run on hardware yet. See [../TODO.md](../TODO.md).
 
 ## Before any flash
 
@@ -11,6 +12,8 @@ installer, OTA and the release workflow have not been run on hardware yet. See
   such as `/dev/ttyACM0` or `COM5` are examples, not stable identifiers.
 - Confirm the chip and flash size match the env before writing anything.
 - Close every serial monitor before uploading.
+- The app and `dhub firmware flash` back up the whole flash by default. Check the
+  file's size against the board's flash before you rely on it.
 - Back up the stock firmware first on these boards. Flashing removes it.
   - NM-TV-154 (`nmtv`, `nmtv-clock`): take the full 4 MB backup in
     [hardware/nmtv.md](hardware/nmtv.md#4-backup-and-restore-do-this-first).
@@ -18,6 +21,52 @@ installer, OTA and the release workflow have not been run on hardware yet. See
     [hardware/nerdstick.md](hardware/nerdstick.md#4-backup-and-restore-do-this-first).
 - Flash only the board the owner has named, and only with the owner's
   authorization.
+
+## From the app or dhub
+
+The app's **Set up a new display** page and `dhub firmware` share one flasher.
+The steps are in [getting-started.md](getting-started.md#4-install-and-set-up-wifi-from-the-app)
+and [cli.md](cli.md#board-setup). Both use the firmware packaged for this copy
+of the app (see [Package locally](#package-locally)). `dhub firmware boards`
+lists what is there.
+
+Before anything is written, the app checks:
+
+- the board on the port is the one listed when you chose it. A different board
+  on that port is refused. Boards whose USB chip has no serial number, such as
+  many with a CH340, look the same as others of their kind;
+- the board has the chip the firmware is built for, and its flash is at least
+  the size the firmware needs;
+- the board is not locked by secure boot or flash encryption. The app reads the
+  chip's fuses as `esptool.py` does. It refuses a chip it cannot check;
+- every firmware file matches its size and SHA-256 hash.
+
+A failed check changes nothing on the board.
+
+**Backup.** On by default. The whole flash is read before the first write and
+saved to the `backups` folder in the data folder, `~/.config/Display Hub/backups/`
+unless `DISPLAY_HUB_DATA_DIR` is set. The backup is compared with the board's own
+checksum first; if it does not match, nothing is written. Each file is named
+`<port>-<board MAC>-<date>-<time>.bin`, and it is readable and writable by your
+user only. It is complete on disk before the first write. A backup is never
+overwritten. If it cannot be saved, nothing is written. In the app, untick **Save a backup first**
+to skip it. With `dhub`, add `--no-backup`, which the command line guide allows
+only when the person asks.
+
+**Erase.** Off by default. It wipes the whole flash before the write, so saved
+WiFi and pairing are lost. In the app, tick **Erase everything first**. With
+`dhub`, add `--erase` and `--yes`.
+
+**What is never written.** Without erase, the write covers the bootloader, the
+partition table, the boot selection data and the app, in the layout the package
+ships. The NVS partition is never written in that case. A firmware whose parts
+would reach NVS is refused. The X4 is not offered at all. See the next section.
+
+**WiFi after an install.** The install and the WiFi step are separate. If the
+install worked but WiFi did not, do not install again. Set WiFi up again from
+**Set up a new display** (choose **Only set up WiFi**), or with `dhub wifi setup`.
+An install without erase does not write the NVS partition, so WiFi and pairing
+should survive it. That is not yet observed on hardware.
 
 ## USB upload
 
@@ -69,7 +118,15 @@ after the flash.
 
 ### Package locally
 
-Packaging reads existing build outputs, so build first. The packager refuses an
+Packaging reads existing build outputs, so build first. The packager checks that
+each env's `firmware.bin` is newer than its generated configuration, and stops
+otherwise. It does not compare a build with the source files. After any firmware
+change, rebuild every env before you package. The `.deb` from
+`pnpm --filter @display-hub/desktop dist` copies `web/public/firmware` into the app,
+so package the firmware before you build the `.deb`. An app without it says it
+came without firmware.
+
+The packager refuses an
 env whose `firmware/secrets.yaml` sets any value, or that has OTA compiled in, because
 `firmware.bin` would hold those values in plaintext. Move `firmware/secrets.yaml` aside
 and rebuild before packaging for publication.

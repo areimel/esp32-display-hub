@@ -34,7 +34,7 @@ const bytes = (text: string): number => encoder.encode(text).length;
 
 /** The limits of WiFi itself, checked before a board is involved. */
 function checkNetwork(ssid: string, password: string): void {
-  if (!ssid || bytes(ssid) > 32) throw new Error("A network name is 1 to 32 characters.");
+  if (!ssid || bytes(ssid) > 32) throw new Error("A network name is 1 to 32 characters, fewer with accents or emoji.");
   if (password && (bytes(password) < 8 || bytes(password) > 64)) throw new Error("A WiFi password is 8 to 64 characters, or empty for an open network.");
 }
 

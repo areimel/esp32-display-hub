@@ -11,7 +11,7 @@
   "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "cli": "node dist-electron/cli.cjs",
+    "cli": "packaging/dhub",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cli",
     "test": "vitest run",
     "build": "vite build && node scripts/build-electron.mjs",
