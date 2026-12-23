@@ -94,7 +94,7 @@ export const screens: Group = {
         const layout = layoutId(context.text("layout") ?? "full");
         const taken = names(await context.client.hub.getState());
         const screen = { ...newScreen(randomUUID(), layout, taken), name: uniqueName(context.arg(0).trim(), taken) };
-        return save(context, screen, `Created ${visible(screen.name)} (${LAYOUTS[layout].label}, ${screen.cells.length} cells). Id ${screen.id}`);
+        return save(context, screen, `Created ${visible(screen.name)} (${LAYOUTS[layout].label}, ${screen.cells.length} cell${screen.cells.length === 1 ? "" : "s"}). Id ${screen.id}`);
       },
     },
     {
