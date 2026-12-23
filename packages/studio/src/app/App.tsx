@@ -10,7 +10,11 @@ import { Toaster } from "@/ui/sonner";
 import { TooltipProvider } from "@/ui/tooltip";
 
 /** Things only the app behind the studio can offer. */
-export interface AppExtras { wifiSetup?: ReactNode }
+export interface AppExtras {
+  wifiSetup?: ReactNode;
+  /** Rows added after the settings every host has. */
+  settings?: ReactNode;
+}
 
 /** The current page, kept in the address so reload and back work. */
 function usePage(): [PageId, (page: PageId) => void] {
@@ -38,7 +42,7 @@ export function App({ api, extras }: { api: HubApi; extras?: AppExtras }) {
               {page === "devices" && <DevicesPage wifiSetup={extras?.wifiSetup} />}
               {page === "screens" && <ScreensPage />}
               {page === "playlists" && <PlaylistsPage />}
-              {page === "settings" && <SettingsPage />}
+              {page === "settings" && <SettingsPage extraRows={extras?.settings} />}
             </main>
           </div>
         </HubProvider>

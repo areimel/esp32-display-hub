@@ -4,6 +4,7 @@ import { app, BrowserWindow, type Tray } from "electron";
 import { resolve } from "node:path";
 import { createCli } from "./cli/index.ts";
 import { registerHubBridge } from "./ipc/bridge.ts";
+import { registerCliBridge } from "./ipc/cliBridge.ts";
 import { createLog } from "./log.ts";
 import { createPlatform } from "./platform/index.ts";
 import { createQuit } from "./quit.ts";
@@ -51,12 +52,13 @@ function main(): void {
   };
 
   const cli = createCli({ dir: app.getPath("userData"), version: app.getVersion(), hub, render: frames.render, open, log });
-  void cli.start();
+  const unbridgeCli = registerCliBridge({ cli, studio: current, origin, packaged: app.isPackaged, log });
 
   app.on("second-instance", open);
   app.on("activate", open);
   const quit = createQuit(current, async () => {
     unbridge();
+    await unbridgeCli();
     await cli.stop();
     try {
       await hub.stop();

@@ -1,30 +1,16 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { Settings } from "@display-hub/core";
 import { RefreshCw } from "lucide-react";
 import { useAction, useHub } from "@/app/hub";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
+import { Choice } from "./Choice";
 import { LocationSearch } from "./LocationSearch";
 import { SettingsRow } from "./SettingsRow";
 import { timeZones, zoneLabel } from "./timeZones";
 
-/** A pair of options where one is always on. */
-function Choice({ label, value, options, onChange }:
-  { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
-  return (
-    <ToggleGroup type="single" variant="outline" aria-label={label} value={value} onValueChange={(v) => v && onChange(v)}>
-      {options.map(([id, text]) => (
-        <ToggleGroupItem key={id} value={id} className="px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-          {text}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-}
-
-export function SettingsPage() {
+export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
   const { api, state } = useHub();
   const run = useAction();
   const [refreshing, setRefreshing] = useState(false);
@@ -41,7 +27,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col p-4 sm:p-6">
-      <PageHeader title="Settings" description="These apply to every screen on every display." />
+      <PageHeader title="Settings" description="Location, units and time apply to every screen on every display." />
       <SettingsRow title="Location" hint="Where the weather comes from.">
         <LocationSearch location={settings.location} onChoose={(location) => save({ location })} />
       </SettingsRow>
@@ -71,6 +57,7 @@ export function SettingsPage() {
         </Button>
         {failed?.state === "error" && <p role="alert" className="text-sm text-destructive">{failed.message}</p>}
       </SettingsRow>
+      {extraRows}
     </div>
   );
 }
