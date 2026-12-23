@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "vite --config dev/vite.config.ts"
   },
   "dependencies": {
     "@display-hub/core": "workspace:*",
@@ -29,10 +30,13 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }
