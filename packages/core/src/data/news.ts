@@ -4,6 +4,7 @@ import type { NewsFeed } from "./types.ts";
 export type ParsedFeed = Pick<NewsFeed, "title" | "items">;
 
 const MAX_ITEMS = 20;
+const MAX_TITLE = 2_000; // before clean-up: feeds are untrusted and the patterns below must stay cheap
 const NOT_A_FEED = "That address is not an RSS or Atom feed";
 
 const parser = new XMLParser({
@@ -34,10 +35,10 @@ function decode(text: string): string {
 function cleanTitle(raw: unknown): string {
   if (typeof raw !== "string") return "";
   // Splitting on CDATA puts its contents at odd indexes; only the rest is XML-escaped.
-  const xml = raw.split(/<!\[CDATA\[([\s\S]*?)\]\]>/).map((part, i) => (i % 2 ? part : decode(part))).join("");
+  const xml = raw.slice(0, MAX_TITLE).split(/<!\[CDATA\[([\s\S]*?)\]\]>/).map((part, i) => (i % 2 ? part : decode(part))).join("");
   const plain = xml
-    .replace(/<\/?(br|p|div|li)\b[^>]*>/gi, " ")
-    .replace(/<\/?[a-z!][^>]*>/gi, "");
+    .replace(/<\/?(br|p|div|li)\b[^<>]*>/gi, " ")
+    .replace(/<\/?[a-z!][^<>]*>/gi, "");
   return decode(plain).replace(/\s+/g, " ").trim();
 }
 

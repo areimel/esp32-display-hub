@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { WebSocket } from "ws";
 import { describe, expect, it } from "vitest";
 import { Client, startDisplay, TOKEN } from "./client.ts";
 
@@ -36,6 +38,26 @@ describe("pairing", () => {
     client.send({ t: "code", code: "004217" });
     expect(await client.next()).toEqual({ t: "denied", reason: "expired" });
     expect(display.token).toBeNull();
+    client.send({ t: "pair" });
+    expect(await client.next()).toEqual({ t: "denied", reason: "busy" });
+  });
+
+  it("counts wrong codes across attempts", async () => {
+    const { client } = await greet();
+    for (let i = 0; i < 3; i++) {
+      client.send({ t: "pair" });
+      expect(await client.next()).toMatchObject({ t: "pairing" });
+      client.send({ t: "code", code: "000000" });
+      expect(await client.next()).toEqual({ t: "denied", reason: "code" });
+    }
+    client.send({ t: "pair" });
+    expect(await client.next()).toEqual({ t: "denied", reason: "busy" });
+  });
+
+  it("refuses web pages", async () => {
+    const display = await startDisplay();
+    const socket = new WebSocket(`ws://127.0.0.1:${display.port}/ws`, { origin: "https://example.com" });
+    await expect(once(socket, "open")).rejects.toThrow("401");
   });
 
   it("expires the code", async () => {

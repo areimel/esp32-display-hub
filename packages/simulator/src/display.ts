@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter, once } from "node:events";
+import type { IncomingMessage } from "node:http";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import {
   encodeMessage, parseAppMessage, PROTOCOL_VERSION, STRIP_HEADER, WS_PATH,
@@ -117,7 +118,9 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
   async start(): Promise<void> {
     if (this.server) return;
     // Oversized strips must reach us to be answered, so ws allows more than maxStrip.
-    const server = new WebSocketServer({ port: this.options.port ?? 0, host: this.options.host, path: WS_PATH, maxPayload: MAX_STRIP * 4 });
+    const server = new WebSocketServer({ port: this.options.port ?? 0, host: this.options.host, path: WS_PATH, maxPayload: MAX_STRIP * 4,
+      verifyClient: ({ req }: { req: IncomingMessage }) => req.headers.origin === undefined, // no web pages
+    });
     await once(server, "listening");
     server.on("connection", (link) => this.accept(link));
     this.server = server;
@@ -200,7 +203,7 @@ export class VirtualDisplay extends EventEmitter<DisplayEvents> {
         return this.send(link, { t: "pong" });
       case "pair":
         if (this.secret !== null) return this.send(link, { t: "denied", reason: "paired" });
-        this.pairing.start(link);
+        if (!this.pairing.start(link)) return this.send(link, { t: "denied", reason: "busy" });
         return this.send(link, { t: "pairing", expires: PAIR_SECONDS });
       case "code": {
         const result = this.pairing.check(link, message.code);

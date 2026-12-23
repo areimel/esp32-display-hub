@@ -16,6 +16,7 @@ const REFUSALS: Partial<Record<DeniedReason, string>> = {
   paired: "This display is paired with another app. Remove it there, or hold its buttons while it starts.",
   expired: "The code expired. Start pairing again.",
   code: "That code is not right.",
+  busy: "Too many wrong codes. Wait 30 seconds, then start pairing again.",
 };
 
 const explain = (error: unknown): string => {

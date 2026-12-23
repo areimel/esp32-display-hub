@@ -34,7 +34,7 @@ export const deviceMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("pairing"), expires: z.number().int() }), // seconds the code stays valid
   z.object({ t: z.literal("paired"), token: z.string().regex(/^[0-9a-f]{32}$/) }),
   z.object({ t: z.literal("ready") }),
-  z.object({ t: z.literal("denied"), reason: z.enum(["token", "code", "paired", "expired", "auth"]) }),
+  z.object({ t: z.literal("denied"), reason: z.enum(["token", "code", "paired", "expired", "auth", "busy"]) }),
   z.object({ t: z.literal("shown"), seq: z.number().int() }),
   z.object({ t: z.literal("button"), i: z.number().int().min(0), g: z.enum(gestures) }),
   z.object({ t: z.literal("status"), battery: z.number().int().min(-1).max(100), charging: z.boolean(), rssi: z.number().int() }),

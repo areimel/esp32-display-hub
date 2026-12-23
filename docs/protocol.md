@@ -9,7 +9,8 @@ Both are tested against `packages/core/protocol-vectors.json`.
 
 The display advertises `_displayhub._tcp` over mDNS on port 7780 with a TXT
 record `id=<mac>`. The endpoint is `ws://<host>:7780/ws`. An address can also be
-typed in. Traffic is not encrypted: use it on a network you trust.
+typed in. Traffic, the pairing token included, is not encrypted: use it on a network you
+trust. Upgrades that carry an `Origin` header are refused, so a web page cannot reach a display.
 
 ## Session
 
@@ -21,7 +22,8 @@ JSON text messages, each with a `t` field. Unknown messages are ignored.
    answers `paired`, and the link is authenticated: `ready` follows.
    Each wrong code is answered with `denied: code`. The third one, or 60 seconds,
    ends the attempt; a code sent after that gets `denied: expired`. Closing the link
-   also ends it. A new `pair` starts over with a new code.
+   also ends it. A new `pair` shows a new code. Wrong codes are counted across attempts
+   and links until one succeeds: after every third, `pair` gets `denied: busy` for 30 seconds.
 3. A known app sends `auth` with its token and gets `ready`, or `denied: token`.
 4. A paired display refuses `pair` with `denied: paired`. To pair again, remove the
    display in the app, or hold its buttons while it starts.
