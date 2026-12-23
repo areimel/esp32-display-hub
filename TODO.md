@@ -6,9 +6,9 @@ OTA or battery. The only observations so far are recorded under
 [Observed](#observed). Mark an item done only with a date, the board, the
 firmware version and who observed it. Never claim battery life.
 
-Nothing has been checked with the Display Hub client on hardware. The firmware
-hub client (`firmware/lib/hub`) builds and has host tests, but it has not been
-flashed and run against the app. Every "Hub client" item is pending until it is.
+The Display Hub client (`firmware/lib/hub`) has only been seen to start, on one
+NerdMiner Stick without WiFi. It has not run against the app on hardware. Every
+"Hub client" item is pending until it does.
 
 Before any flashing: run `.venv/bin/pio device list` in `firmware/`, confirm the
 chip and flash size match the env, and close serial monitors. Port names are
@@ -96,6 +96,14 @@ them still describe current firmware.
   screens look right, lower = next, upper = previous, holding either runs the
   screen's action, and the last screen and 24 h choice survive a restart. Not
   observed: Improv, OTA, a failed fetch.
+
+- 2026-12-23, same NerdMiner Stick, Display Hub firmware (`nerdstick`, build
+  225abfd), observed by Claude over USB serial: the partition table matched the
+  one already on the device, the upload verified, and the firmware boots, logs
+  `Display Hub 225abfd on NerdMiner Stick (T-Display-S3 pinout) (2 buttons)`,
+  `wifi: no credentials; provision via Improv` and `hub: ... port 7780, not
+  paired`, with 105336 bytes of heap free (largest block 64500). Not observed:
+  the picture, WiFi, pairing, frames, buttons.
 
 Except where an entry above says otherwise, display, pairing, buttons,
 gestures, Improv provisioning, OTA, the hub client and all other boards remain
@@ -290,6 +298,7 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
   restart.
 - [ ] Desk clock: Improv Serial provisioning.
 - [ ] Desk clock: OTA upload in a development build.
+- [x] 2026-12-23: hub firmware boots and starts its server (USB serial, build 225abfd).
 - [ ] Hub client: pairs with the app; a playlist screen fills the 320x170 panel
   upright; both buttons arrive at the app.
 

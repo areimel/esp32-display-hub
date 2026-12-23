@@ -13,7 +13,7 @@ const { devices } = Astro.props;
 {
   devices.map(({ look, isBoard, facts }, i) => (
     <ForDevice id={look.id} active={i === 0}>
-      <Panel tag={isBoard ? "Board in this template" : "Preview only"} title={look.name}>
+      <Panel tag={isBoard ? "Supported board" : "Preview only"} title={look.name}>
         {!facts.found && <p class="note">models/{look.id}/model.yaml could not be read, so only the look data is shown.</p>}
         <KeyValue
           items={[
