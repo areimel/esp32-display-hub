@@ -11,3 +11,4 @@ export * from "./data/sources.ts";
 export * from "./protocol/codec.ts";
 export * from "./protocol/frame.ts";
 export * from "./protocol/link.ts";
+export { Hub } from "./engine/hub.ts";
