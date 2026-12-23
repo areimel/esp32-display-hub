@@ -55,5 +55,7 @@ class HubApp : public hub::Port, public hub::Sink {
   bool paused_ = false, firstFrame_ = false, owesShown_ = false;
   uint16_t owedSeq_ = 0;
   uint32_t identifyUntil_ = 0;  // 0: not identifying
+  uint32_t restoreBy_ = 0;      // identify covered the picture: the app sends it again by then
+  bool canvasMissing_ = false;  // logged once
 };
 #endif  // FEATURE_HUB

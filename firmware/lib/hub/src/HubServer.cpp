@@ -19,7 +19,8 @@ namespace {
 constexpr uint8_t kSockets = 4;
 constexpr uint32_t kBufferWaitMs = 4000;   // longer than an e-ink refresh
 constexpr uint32_t kUpgradeMs = 5000;      // to send the whole upgrade request
-constexpr uint32_t kMessageMs = 10000;     // to send one whole message
+constexpr uint32_t kMessageMs = 10000;     // for the app to send one whole message
+constexpr uint32_t kStrangerMs = 2000;     // for anyone else: a stall here holds up the app too
 constexpr char kAuthDenied[] = "{\"t\":\"denied\",\"reason\":\"auth\"}";
 constexpr char kTooBig[] = "{\"t\":\"error\",\"msg\":\"strip: bad size\"}";
 
@@ -61,9 +62,9 @@ Peer* peerFor(int fd) {
   return nullptr;
 }
 
-bool post(Kind kind, Link link, uint32_t len = 0) {
+bool post(Kind kind, Link link, uint32_t len = 0, TickType_t wait = pdMS_TO_TICKS(200)) {
   const Event e{kind, link, len};
-  return xQueueSend(events, &e, pdMS_TO_TICKS(200)) == pdTRUE;
+  return xQueueSend(events, &e, wait) == pdTRUE;
 }
 
 int sockError() {
@@ -90,7 +91,7 @@ int transmit(httpd_handle_t, int fd, const char* data, size_t len, int flags) {
   if (p && !p->upgraded && len >= 12 && memcmp(data, "HTTP/1.1 101", 12) == 0) {
     p->upgraded = true;
     p->deadline = 0;
-    post(Kind::Open, p->link);  // queued before the client can answer
+    if (!post(Kind::Open, p->link)) return HTTPD_SOCK_ERR_FAIL;  // queued before the client can answer
   }
   const int n = send(fd, data, len, flags);
   return n < 0 ? sockError() : n;
@@ -100,7 +101,8 @@ void forgetSocket(void* context) {
   const Link link = Link(reinterpret_cast<uintptr_t>(context));
   for (Peer& p : peers) {
     if (p.link != link) continue;
-    if (p.upgraded) post(Kind::Close, link);
+    // Never dropped: the session would keep the slot for ever. The loop does not wait for this task.
+    if (p.upgraded) post(Kind::Close, link, 0, portMAX_DELAY);
     p = Peer{};
   }
 }
@@ -134,6 +136,8 @@ esp_err_t onMessage(httpd_req_t* req) {
   if (req->method == HTTP_GET) return ESP_FAIL;  // a plain request, not an upgrade
   Peer* p = peerFor(httpd_req_to_sockfd(req));
   if (!p) return ESP_FAIL;
+  const uint32_t patience = p->link == appLink.load() ? kMessageMs : kStrangerMs;
+  p->deadline = (millis() + patience) | 1;
   httpd_ws_frame_t frame{};
   if (httpd_ws_recv_frame(req, &frame, 0) != ESP_OK || !frame.final) return ESP_FAIL;
   const bool binary = frame.type == HTTPD_WS_TYPE_BINARY;
@@ -142,7 +146,7 @@ esp_err_t onMessage(httpd_req_t* req) {
   if (binary && frame.len > bufferSize) return refuse(req, kTooBig);
   if (!binary && frame.len > kMaxText) return ESP_FAIL;
   if (xSemaphoreTake(bufferFree, pdMS_TO_TICKS(kBufferWaitMs)) != pdTRUE) return ESP_FAIL;
-  p->deadline = (millis() + kMessageMs) | 1;
+  p->deadline = (millis() + patience) | 1;  // waiting for the buffer does not count
   frame.payload = buffer;
   esp_err_t result = frame.len ? httpd_ws_recv_frame(req, &frame, bufferSize) : ESP_OK;
   p->deadline = 0;

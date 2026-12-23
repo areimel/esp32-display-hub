@@ -299,6 +299,9 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 - [ ] Desk clock: Improv Serial provisioning.
 - [ ] Desk clock: OTA upload in a development build.
 - [x] 2026-12-23: hub firmware boots and starts its server (USB serial, build 225abfd).
+- [ ] Hub client: after a picture was shown, unpairing and pairing again still shows
+  the code (the canvas must fit in memory again; the log says `heap too low for a
+  screen` if not). Check this on a CYD too, which has the least room.
 - [ ] Hub client: pairs with the app; a playlist screen fills the 320x170 panel
   upright; both buttons arrive at the app.
 

@@ -69,6 +69,7 @@ void Display::begin(display::Screen& screen, uint8_t brightness) {
       ok = canvas_.createSprite(screen.width, screen.height);
     }
   }
+  canvasDepth_ = uint8_t(canvas_.getColorDepth() & 0xFF);
   if (!ok) LOG_E("display: cannot allocate %dx%d canvas", screen.width, screen.height);
   clearAll();
   flush();
@@ -80,18 +81,17 @@ void Display::suspend() {
   if (suspended_) return;
   suspendedW_ = int16_t(canvas_.width());
   suspendedH_ = int16_t(canvas_.height());
-  suspendedDepth_ = uint8_t(canvas_.getColorDepth() & 0xFF);
-  canvas_.deleteSprite();  // keeps the colour depth and PSRAM choice for resume()
+  canvas_.deleteSprite();  // keeps the PSRAM choice for resume()
   suspended_ = true;
   pending_ = false;
 }
 
 bool Display::resume() {
   if (!suspended_) return true;
-  canvas_.setColorDepth(suspendedDepth_);
+  canvas_.setColorDepth(canvasDepth_);
   if (!canvas_.createSprite(suspendedW_, suspendedH_)) {
     // A fragmented heap may still hold the half-size 8-bit canvas; otherwise try again later.
-    if (suspendedDepth_ != 16) return false;
+    if (canvasDepth_ != 16) return false;
     canvas_.setColorDepth(8);
     if (!canvas_.createSprite(suspendedW_, suspendedH_)) return false;
   }
@@ -108,6 +108,7 @@ bool Display::writeRows(int16_t y, int16_t rows, const uint8_t* pixels) {
   }
   uint8_t* buffer = static_cast<uint8_t*>(canvas_.getBuffer());
   if (!buffer || y < 0 || rows < 0 || y + rows > screen_->height) return false;
+  pending_ = false;  // a waiting refresh would show half of this picture
   const size_t stride = (size_t(screen_->width) + 7) / 8;  // MSB first, 1 = white, as on the wire
   memcpy(buffer + size_t(y) * stride, pixels, size_t(rows) * stride);
   return true;

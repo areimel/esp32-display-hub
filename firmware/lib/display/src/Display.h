@@ -67,7 +67,7 @@ class Display {
   uint32_t lastShown_ = 0;
   bool shownOnce_ = false, pending_ = false, suspended_ = false;
   int16_t suspendedW_ = 0, suspendedH_ = 0;
-  uint8_t suspendedDepth_ = 16;
+  uint8_t canvasDepth_ = 16;  // as begin() chose it; one resume() may have to settle for less
   uint8_t holdState_ = 0;  // mono: 0 none, 1 prompt, 2 done
 };
 #endif  // FEATURE_DISPLAY

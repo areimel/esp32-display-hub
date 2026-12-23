@@ -13,6 +13,7 @@
 namespace {
 constexpr size_t kMaxStrip = 8192;  // one buffer, allocated once; fits the boards without PSRAM
 constexpr uint32_t kIdentifyMs = 2500;
+constexpr uint32_t kRestoreMs = 10000;
 constexpr char kTokenKey[] = "token";
 
 void logHeap(const char* when) {
@@ -70,7 +71,7 @@ hub::Drawn HubApp::strip(const hub::Strip& s) {
   if (paused_ || !display_->writeRows(int16_t(s.y), int16_t(s.rows), s.pixels))
     return hub::Drawn::Failed;
   picture_ = true;
-  identifyUntil_ = 0;
+  identifyUntil_ = restoreBy_ = 0;
   drawn_ = HubModel{};
   if (!s.last) return hub::Drawn::Now;
   if (firstFrame_) logHeap("after the first frame");
@@ -84,7 +85,10 @@ hub::Drawn HubApp::strip(const hub::Strip& s) {
 
 void HubApp::brightness(uint8_t value) { board::screen().setBrightness(value); }
 
-void HubApp::identify() { identifyUntil_ = (millis() + kIdentifyMs) | 1; }
+void HubApp::identify() {
+  identifyUntil_ = (millis() + kIdentifyMs) | 1;
+  restoreBy_ = (millis() + kIdentifyMs + kRestoreMs) | 1;
+}
 
 hub::Status HubApp::status() {
   return {battery_, charging_, WiFi.status() == WL_CONNECTED ? int(WiFi.RSSI()) : 0};
@@ -119,13 +123,22 @@ HubModel HubApp::model(uint32_t now) {
 void HubApp::refresh(uint32_t now) {
   // Drawing over a mono frame that still waits for its refresh would lose it.
   if (paused_ || owesShown_) return;
+  if (restoreBy_ && int32_t(now - restoreBy_) >= 0) {
+    restoreBy_ = 0;
+    picture_ = false;  // the app went away before sending it again
+  }
   const HubModel next = model(now);
   if (next.screen == HubScreen::None) {
     drawn_ = next;  // the app's picture stays
     return;
   }
   if (next == drawn_) return;
-  if (!display_->resume()) return;  // no memory for the canvas right now; try again next loop
+  if (!display_->resume()) {  // no memory for the canvas right now; try again next loop
+    if (!canvasMissing_) logHeap("too low for a screen");
+    canvasMissing_ = true;
+    return;
+  }
+  canvasMissing_ = false;
   drawHub(*display_, drawn_ = next);
   // After identify the app sends the whole picture again; the other screens replace it.
   if (next.screen != HubScreen::Identify) picture_ = false;
