@@ -10,7 +10,8 @@
   "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "typecheck": "tsc --noEmit",
+    "cli": "node dist-electron/cli.cjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cli",
     "test": "vitest run",
     "build": "vite build && node scripts/build-electron.mjs",
     "test:e2e": "pnpm build && playwright test",
