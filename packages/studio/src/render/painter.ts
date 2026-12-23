@@ -25,7 +25,9 @@ export class Painter {
   constructor(readonly ctx: Ctx, readonly palette: Palette, readonly mono: boolean) {}
 
   private setFont(s: TextStyle): void {
-    this.ctx.font = `${s.weight ?? 500} ${s.size}px "${s.font ?? DISPLAY_FONT}", sans-serif`;
+    // Thin strokes break up when a frame is reduced to one bit, so mono panels never go under semibold.
+    const weight = this.mono ? Math.max(600, s.weight ?? 500) : (s.weight ?? 500);
+    this.ctx.font = `${weight} ${s.size}px "${s.font ?? DISPLAY_FONT}", sans-serif`;
   }
   /** Cap height of the bundled fonts, as a share of the font size. */
   capHeight(size: number): number { return size * 0.7; }
@@ -47,6 +49,10 @@ export class Painter {
     this.ctx.textAlign = style.align ?? "left";
     this.ctx.textBaseline = "alphabetic";
     this.ctx.fillText(text, Math.round(x), Math.round(y + this.capHeight(style.size)));
+  }
+  /** One line, cut with an ellipsis when it is wider than `maxW`. */
+  ellipsize(text: string, maxW: number, style: TextStyle): string {
+    return this.wrap(text.replace(/\s+/g, " "), maxW, 1, style)[0] ?? "";
   }
   /** Word-wrap to `maxLines`, ending with an ellipsis when text is cut. Keeps explicit newlines. */
   wrap(text: string, maxW: number, maxLines: number, style: TextStyle): string[] {
