@@ -14,5 +14,7 @@ bool staConfigured();
 // auto-reconnect re-applies the STA config (esp_wifi_set_config) on every reconnect.
 void setStaStorageFlash(bool flash);
 bool staStorageFlash();
+// Keeps the credentials in use now for the next boot. False if they could not be written.
+bool saveCredentials();
 }  // namespace net
 #endif

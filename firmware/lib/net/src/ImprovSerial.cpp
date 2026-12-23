@@ -73,11 +73,8 @@ void startProvisioning(const uint8_t* rpc, uint8_t len) {
 void finishProvisioning(bool ok) {
   connecting = false;
   if (ok) {
-    wifi_config_t now;
-    WiFi.persistent(true);
-    net::setStaStorageFlash(true);  // provisioned credentials replace stored (and in-RAM dev) ones
-    if (esp_wifi_get_config(WIFI_IF_STA, &now) == ESP_OK) esp_wifi_set_config(WIFI_IF_STA, &now);  // persist now
-    LOG_I("improv: connected, credentials saved");
+    if (net::saveCredentials()) LOG_I("improv: connected, credentials saved");
+    else LOG_E("improv: connected, but the credentials could not be saved");
     sendState(ImprovState::Provisioned);
     sendProvisionedResult();
     return;
