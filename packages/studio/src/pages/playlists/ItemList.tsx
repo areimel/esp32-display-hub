@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
-import type { Panel, PlaylistItem, Screen } from "@display-hub/core";
+import { moveItem, type Panel, type PlaylistItem, type Screen } from "@display-hub/core";
 import { ScreenPreview } from "@/components/ScreenPreview";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/utils";
 import { DurationControl } from "./DurationControl";
-import { moveItem } from "./logic";
 
 /** The screens of a playlist in order: drag a row, or use its arrow buttons. */
 export function ItemList({ items, screens, panel, onChange }:

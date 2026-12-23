@@ -1,4 +1,6 @@
-import type { Device, Playlist, PlaylistItem } from "@display-hub/core";
+import type { Device, Playlist, PlaylistItem } from "./library.ts";
+
+// Pure edits of one playlist, shared by the studio and the command line.
 
 export const MIN_SECONDS = 5;
 export const MAX_SECONDS = 86_400;
@@ -24,12 +26,12 @@ export function formatDuration(seconds: number): string {
   return [h && `${h} h`, m && `${m} min`, (s || !seconds) && `${s} s`].filter(Boolean).join(" ");
 }
 
-export type Unit = "seconds" | "minutes";
-export const splitDuration = (seconds: number): { value: number; unit: Unit } =>
+export type DurationUnit = "seconds" | "minutes";
+export const splitDuration = (seconds: number): { value: number; unit: DurationUnit } =>
   seconds >= 60 && seconds % 60 === 0 ? { value: seconds / 60, unit: "minutes" } : { value: seconds, unit: "seconds" };
 
 /** A typed custom time in seconds, or null when it is not a number. */
-export function parseDuration(text: string, unit: Unit): number | null {
+export function parseDuration(text: string, unit: DurationUnit): number | null {
   const value = Number(text);
   if (!text.trim() || !Number.isFinite(value)) return null;
   return clampSeconds(value * (unit === "minutes" ? 60 : 1));

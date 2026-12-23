@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { ListVideo, Plus } from "lucide-react";
+import { devicesPlaying, formatDuration, loopSeconds, uniqueName } from "@display-hub/core";
 import { useAction, useHub } from "@/app/hub";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/utils";
-import { uniqueName } from "../screens/draft";
-import { devicesPlaying, formatDuration, loopSeconds } from "./logic";
 import { PlaylistEditor } from "./PlaylistEditor";
 
 export function PlaylistsPage() {

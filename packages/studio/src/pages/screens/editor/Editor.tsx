@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { screenSchema, type LayoutId, type Screen } from "@display-hub/core";
+import { relayout, sameValue, screenProblems, screenSchema, type LayoutId, type Screen } from "@display-hub/core";
 import { useAction, useHub } from "@/app/hub";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { previewPanels } from "@/components/panels";
 import { cellBoxes } from "@/render";
 import { Button } from "@/ui/button";
 import { cellNames } from "../cells";
-import { relayout, sameValue, screenProblems } from "../draft";
 import { setSession, type EditSession } from "../session";
 import { CellPanel } from "./CellPanel";
 import { Stage } from "./Stage";
