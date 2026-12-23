@@ -140,7 +140,8 @@ there.
 Pending, and recorded in [TODO.md](../../TODO.md#nerdminer-stick-nerdstick):
 
 - Single, double and long presses.
-- Improv Serial provisioning, OTA and the web installer flow.
+- WiFi details surviving a restart after setup from the app, OTA and the web
+  installer flow.
 - GPIO 0 held during reset entering download mode.
 - Writing the flash backup back.
 - A genuine LilyGO T-Display-S3 with this build.

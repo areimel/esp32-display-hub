@@ -75,13 +75,14 @@ Flash and RAM figures are not listed, because the old numbers were measured befo
 
 These statuses are copied from [TODO.md](../TODO.md). The Bluetooth and bond
 observations in that file were made on the removed firmware, so they are not
-repeated here. Everything about the Display Hub client on hardware is pending.
+repeated here. The Display Hub client has been used on the
+`nerdstick` only; on every other board it is pending.
 
 | Env | Status |
 |---|---|
 | `sticks3` | Compiles. One boot observed over USB serial on 2026-11-23, on an earlier build (see [TODO.md](../TODO.md#observed)). Display, buttons, WiFi and everything else pending |
 | `stopwatch`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4` | Compiles only. Nothing has run on hardware: panel, colours, touch, buttons, SD and power are all pending |
-| `nerdstick` | Compiles. On one unit (2026-12-23) the screen, colours and both buttons were seen working, and WiFi connected with dev credentials. Improv, OTA and the web installer flow are pending |
+| `nerdstick` | Compiles. On one unit (2026-12-23) the screen, colours and both buttons were seen working, and WiFi connected with dev credentials. The hub client was set up and paired from the app and passed the user's initial testing. WiFi details surviving a restart, OTA and the web installer flow are pending |
 | `nerdstick-clock` | Compiles. On one unit (2026-12-23) the seven screens, both buttons, WiFi, NTP and weather were seen working, and the last screen and 12/24 h choice survived a restart. Improv and OTA are pending |
 | `nmtv` | Compiles. On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and weather were seen working, and the default app booted. Improv, OTA and the web installer flow are pending |
 | `nmtv-clock` | Compiles. On one unit (2026-12-21) the desk clock faces, colours, touch pad, WiFi, NTP and weather were seen working. The remembered last screen and 12/24 h choice, Improv and OTA are pending |

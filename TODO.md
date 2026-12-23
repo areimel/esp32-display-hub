@@ -1,14 +1,14 @@
 # Remaining physical checks
 
-Every checklist item below is pending. The firmware compiles for every env and
+Every unticked item below is pending. The firmware compiles for every env and
 the host tests pass, which says nothing about pairing, display, buttons, WiFi,
 OTA or battery. The only observations so far are recorded under
 [Observed](#observed). Mark an item done only with a date, the board, the
 firmware version and who observed it. Never claim battery life.
 
-The Display Hub client (`firmware/lib/hub`) has only been seen to start, on one
-NerdMiner Stick without WiFi. It has not run against the app on hardware. Every
-"Hub client" item is pending until it does.
+The Display Hub client (`firmware/lib/hub`) has been paired and used with the
+app on one NerdMiner Stick, in initial testing. On every other board it is
+pending.
 
 Before any flashing: run `.venv/bin/pio device list` in `firmware/`, confirm the
 chip and flash size match the env, and close serial monitors. Port names are
@@ -104,6 +104,18 @@ them still describe current firmware.
   `wifi: no credentials; provision via Improv` and `hub: ... port 7780, not
   paired`, with 105336 bytes of heap free (largest block 64500). Not observed:
   the picture, WiFi, pairing, frames, buttons.
+
+- 2026-12-23, same NerdMiner Stick, Display Hub firmware (`nerdstick`, build
+  a682664): the user paired it with the desktop app and reported after initial
+  testing that it "looks and works good". The app's library holds it as a
+  320x170 colour display with a three-item playlist. The build has no dev
+  credentials, so its WiFi came from Improv setup over USB. Not reported
+  separately: each button and gesture, brightness, long running.
+- 2026-12-23, same device and build, observed by Claude over USB serial: after a
+  restart the pairing was kept but the log said `wifi: no credentials`. The
+  WiFi details had not been saved, although the firmware logs that they are.
+  Build f2bb1b2 keeps them in the firmware's own settings; it boots and is still
+  paired. That WiFi now survives a restart is not yet observed.
 
 Except where an entry above says otherwise, display, pairing, buttons,
 gestures, Improv provisioning, OTA, the hub client and all other boards remain
@@ -302,12 +314,16 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 - [ ] Hub client: after a picture was shown, unpairing and pairing again still shows
   the code (the canvas must fit in memory again; the log says `heap too low for a
   screen` if not). Check this on a CYD too, which has the least room.
-- [ ] Hub client: pairs with the app; a playlist screen fills the 320x170 panel
-  upright; both buttons arrive at the app.
+- [x] 2026-12-23: hub client: WiFi set up over USB, paired with the app, and a
+  playlist looks and works well in initial testing (user, build a682664).
+- [ ] Hub client: WiFi details survive a restart (lost in a682664, fixed in
+  f2bb1b2; set WiFi up once more, then unplug the stick and plug it in again).
+- [ ] Hub client: single and double press on each button do what the app says,
+  checked one by one.
 
 ## Desktop app and hub client (software, not hardware)
 
-- [ ] Pairing a real display with the app, on hardware.
+- [x] 2026-12-23: a real display pairs with the app (NerdMiner Stick, user).
 - [ ] Set up a new display over USB (Improv Serial) from the app's Devices page,
   on each board that has the default firmware.
 - [ ] The packaged Linux `.deb` (`pnpm dist`) installs and starts on a clean machine.
@@ -335,8 +351,6 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
   but `packages/core/src` uses neither. Tighten it so the boundary is enforced.
 - Repository: `packages/simulator/src/presets.ts` copies panel geometry from
   `firmware/boards/boards.yaml` by hand. Generate it, or keep a test that compares them.
-- Repository: `firmware/lib/hub` is uncommitted work in progress. Commit it with
-  its host tests and the protocol vectors once reviewed.
 - Interactive SDL sim window (needs `libsdl2-dev`); see
   [docs/hardware/simulation.md](docs/hardware/simulation.md).
 - Wokwi whole-firmware simulation (needs an account; deferred).

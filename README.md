@@ -55,15 +55,15 @@ Then, with the board on USB:
 
 The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
 in `firmware/config.yaml` and only builds on boards with WiFi and a display.
-Its host tests cover the protocol, pairing and sessions. Pairing with a real
-board has not been observed yet. [docs/getting-started.md](docs/getting-started.md)
-has the steps.
+Its host tests cover the protocol, pairing and sessions, and one NerdMiner Stick
+has been paired and used with the app.
+[docs/getting-started.md](docs/getting-started.md) has the steps.
 
 ## Supported displays
 
 These are the firmware envs and what has been seen on real hardware. The
-checks are in [TODO.md](TODO.md). Nothing has been checked with the hub client
-on hardware.
+checks are in [TODO.md](TODO.md). The hub client has been used on one
+board so far, the NerdMiner Stick.
 
 | Env | Board | Panel | Seen on hardware |
 |---|---|---|---|
@@ -74,7 +74,7 @@ on hardware.
 | `cydusbc` | CYD USB-C | 320x240 touch | Compiles only. |
 | `jc2432w328` | Guition JC2432W328 | 320x240 touch | Compiles only. |
 | `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Screen, touch, WiFi, time and weather seen (desk clock build). Read the backup steps before flashing: the web installer erases the stock firmware. |
-| `nerdstick` | NerdMiner Stick | 320x170 colour, 2 buttons | Screen, buttons and WiFi seen (default app). Read its page before flashing. |
+| `nerdstick` | NerdMiner Stick | 320x170 colour, 2 buttons | Set up, paired and playing from the app: first tests look and work well. Screen, buttons and WiFi also seen with earlier firmware. Read its page before flashing. |
 | `x4` | XTEINK X4 | 800x480 e-ink | Build only. Not in the web installer. Never flash with `pio run -e x4 -t upload`. |
 
 The `nmtv-clock` and `nerdstick-clock` envs build the desk clock example in
@@ -136,7 +136,7 @@ checks (`node` job).
 - **Android is a preview.** The mobile app shows sample data and does not
   control displays yet.
 - **The X4 is build-only.** CI builds it. It has not been seen running.
-- **Hub client on hardware is unobserved.** Pairing, frames and buttons on a real board are pending.
+- **One real display so far.** The hub client has had initial testing on a NerdMiner Stick. Every other board is pending.
 - **Not in the MVP:** free-form layouts, sleeping battery displays, flashing
   from the app, and firmware that draws widgets itself.
 

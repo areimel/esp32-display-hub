@@ -131,8 +131,9 @@
   observed, and record the observation in `TODO.md` with a date, the board, the
   build and who saw it. A simulated PNG is not display rendering. Compiling is
   not hardware evidence. Make no battery life claims.
-- **Hub on hardware:** nothing about the hub client on a real display is
-  observed yet. Keep every such claim pending.
+- **Hub on hardware:** the hub client has only had initial testing, on one
+  NerdMiner Stick (`TODO.md`). Keep every claim beyond that entry, and every
+  other board, pending.
 
 ## Firmware
 
@@ -161,8 +162,8 @@ Firmware lives in `firmware/`. Run its commands from that folder.
 - `lib/improv`: pure Improv Serial codec, host-tested.
 - `lib/net`: WiFi, the Improv Serial handler and ArduinoOTA. Improv is
   non-blocking and advanced by `net::updateImprov()`: 15 s connection timeout,
-  credentials persisted only after success, previous credentials restored on
-  failure. `FEATURE_WIFI`, `FEATURE_OTA`.
+  credentials saved only after success (through `Settings`, not the driver's
+  flash storage), previous credentials restored on failure. `FEATURE_WIFI`, `FEATURE_OTA`.
 - `lib/display` (`Display.h`, `Screen.h`, pure `Layout.h`, `Theme.h`, shared
   `Draw.h`/`Draw.cpp` helpers) and `src/StatusView.{h,cpp}`: render a plain
   model on any panel size; no input logic. Mono screens draw only through

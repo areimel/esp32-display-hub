@@ -4,9 +4,8 @@ Display Hub is a desktop studio for screens on small ESP32 displays. You can
 try the whole app without hardware: the simulator runs virtual displays that
 speak the same protocol as a real one. The steps for a board follow.
 
-Hardware status is in [../TODO.md](../TODO.md). Pairing from the app to a real
-board is pending: the firmware's hub client is built but has not been checked on
-hardware.
+Hardware status is in [../TODO.md](../TODO.md). One NerdMiner Stick has been
+paired and used with the app; other boards are pending.
 
 ## Without hardware
 

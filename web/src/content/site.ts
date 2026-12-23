@@ -24,7 +24,7 @@ export const site = {
   otaNote,
   /** Update this when more boards or behaviors have been observed on hardware. */
   hardwareNote:
-    "Three boards have been seen running earlier versions of this firmware. The M5Stack Stick-S3 has only been seen to boot. On one NM-TV-154 the screen, touch pad and WiFi worked, and on one NerdMiner Stick the screen, buttons and WiFi worked. The Display Hub client has so far only been seen to start on the NerdMiner Stick. Nothing has been observed on any other board.",
+    "Three boards have been seen running earlier versions of this firmware. The M5Stack Stick-S3 has only been seen to boot. On one NM-TV-154 the screen, touch pad and WiFi worked, and on one NerdMiner Stick the screen, buttons and WiFi worked. The Display Hub client has had initial testing with the app on that NerdMiner Stick only. Nothing has been observed on any other board.",
   settingsNote:
     "The installer never writes the NVS settings partition, so the layout is meant to keep stored settings across a reflash unless you choose to erase. This has not been observed.",
   /**
