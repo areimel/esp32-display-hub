@@ -9,14 +9,17 @@ export interface Cipher {
   decrypt(data: Buffer): string;
 }
 
-const tokensSchema = z.record(z.string(), z.string());
+const secretsSchema = z.record(z.string(), z.string());
 const fileSchema = z.discriminatedUnion("encrypted", [
   z.object({ encrypted: z.literal(true), data: z.string() }),
-  z.object({ encrypted: z.literal(false), data: tokensSchema }),
+  z.object({ encrypted: z.literal(false), data: secretsSchema }),
 ]);
 
-/** Device tokens, apart from the library: encrypted by the OS when it can, private to the user either way. */
-export function createTokenStore(path: string, cipher: Cipher, log: (message: string) => void) {
+/**
+ * Secrets by name (device tokens, WiFi passwords), apart from the library: encrypted by the OS when
+ * it can, private to the user either way. `what` names them in the log; a secret is never logged.
+ */
+export function createSecretStore(path: string, what: string, cipher: Cipher, log: (message: string) => void) {
   let warned = false;
   return {
     async load(): Promise<Record<string, string>> {
@@ -24,21 +27,21 @@ export function createTokenStore(path: string, cipher: Cipher, log: (message: st
       if (!file) return {};
       if (!file.encrypted) return file.data;
       try {
-        return tokensSchema.parse(JSON.parse(cipher.decrypt(Buffer.from(file.data, "base64"))));
+        return secretsSchema.parse(JSON.parse(cipher.decrypt(Buffer.from(file.data, "base64"))));
       } catch {
         // Often only a locked keyring: the file stays for the next start, and a copy survives a save before then.
         await copyFile(path, `${path}.locked`);
-        log("The saved pairing keys could not be unlocked. Unlock the system keyring and restart the app.");
+        log(`The saved ${what} could not be unlocked. Unlock the system keyring and restart the app.`);
         return {};
       }
     },
-    async save(tokens: Record<string, string>): Promise<void> {
+    async save(secrets: Record<string, string>): Promise<void> {
       const encrypted = cipher.available();
       if (!encrypted && !warned) {
         warned = true;
-        log("Warning: no OS keyring is available, so device tokens are stored in plain text.");
+        log(`Warning: no OS keyring is available, so ${what} are stored in plain text.`);
       }
-      const data = encrypted ? cipher.encrypt(JSON.stringify(tokens)).toString("base64") : tokens;
+      const data = encrypted ? cipher.encrypt(JSON.stringify(secrets)).toString("base64") : secrets;
       await writeAtomic(path, JSON.stringify({ encrypted, data }), 0o600);
       await chmod(path, 0o600);
     },

@@ -6,7 +6,7 @@ const root = dirname(import.meta.dirname);
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const options = {
   absWorkingDir: root,
-  entryPoints: { main: "electron/main.ts", preload: "electron/preload.ts", framePreload: "electron/framePreload.ts", cli: "cli/main.ts" },
+  entryPoints: { main: "electron/main.ts", preload: "electron/preload.ts", framePreload: "electron/framePreload.ts", setupPreload: "electron/setupPreload.ts", cli: "cli/main.ts" },
   outdir: join(root, "dist-electron"),
   outExtension: { ".js": ".cjs" }, // the package is "type": "module"
   bundle: true,

@@ -5,9 +5,9 @@ import { discover } from "./discovery.ts";
 import { createFetchText } from "./fetchText.ts";
 import { readJson, writeAtomic } from "./files.ts";
 import { connectSocket } from "./socket.ts";
-import { createTokenStore, type Cipher } from "./tokenStore.ts";
+import { createSecretStore, type Cipher } from "./secretStore.ts";
 
-const osCipher: Cipher = {
+export const osCipher: Cipher = {
   // Linux without a keyring "encrypts" with a key built into Chromium: that is plain text.
   available: () =>
     safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
@@ -18,7 +18,7 @@ const osCipher: Cipher = {
 export function createPlatform(render: RenderFrame, log: (message: string) => void): Platform {
   const dir = app.getPath("userData");
   const libraryPath = join(dir, "library.json");
-  const tokens = createTokenStore(join(dir, "tokens.json"), osCipher, log);
+  const tokens = createSecretStore(join(dir, "tokens.json"), "pairing keys", osCipher, log);
   return {
     loadLibrary: () => readJson(libraryPath, (value) => librarySchema.parse(value), log),
     saveLibrary: (library) => writeAtomic(libraryPath, JSON.stringify(library, null, 2)),
