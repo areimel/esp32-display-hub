@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./render": "./src/render/index.ts",
+    "./pictures": "./src/pages/screens/imageSize.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

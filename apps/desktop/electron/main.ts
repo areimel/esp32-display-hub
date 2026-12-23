@@ -2,6 +2,7 @@ import { Hub } from "@display-hub/core";
 import { starterLibrary } from "@display-hub/studio/render";
 import { app, BrowserWindow, type Tray } from "electron";
 import { resolve } from "node:path";
+import { createCli } from "./cli/index.ts";
 import { registerHubBridge } from "./ipc/bridge.ts";
 import { createLog } from "./log.ts";
 import { createPlatform } from "./platform/index.ts";
@@ -49,10 +50,14 @@ function main(): void {
     quit.watch(studio);
   };
 
+  const cli = createCli({ dir: app.getPath("userData"), version: app.getVersion(), hub, render: frames.render, open, log });
+  void cli.start();
+
   app.on("second-instance", open);
   app.on("activate", open);
   const quit = createQuit(current, async () => {
     unbridge();
+    await cli.stop();
     try {
       await hub.stop();
     } catch (error) {
