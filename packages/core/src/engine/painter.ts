@@ -67,6 +67,7 @@ export class Painter {
     } catch {
       this.platform.log("A screen could not be drawn");
       this.failed("Could not draw the screen");
+      this.retry();
     } finally {
       this.rendering = false;
       if (this.again) {
@@ -76,12 +77,16 @@ export class Painter {
     }
   }
 
+  private retry(): void {
+    if (!this.link.closed && this.resends++ < MAX_RESENDS) this.request(RESEND_MS);
+  }
+
   /** Not awaited: the link keeps only the newest frame waiting behind the one in flight. */
   private send(rgba: Uint8ClampedArray): void {
     this.link.sendFrame(rgba).then(
       (result) => {
         if (result === "shown" || result === "unchanged") this.resends = 0;
-        else if (result === "failed" && !this.link.closed && this.resends++ < MAX_RESENDS) this.request(RESEND_MS);
+        else if (result === "failed") this.retry();
       },
       () => this.failed("The picture does not fit the display"),
     );

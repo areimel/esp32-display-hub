@@ -1,0 +1,35 @@
+appId: com.areimel.displayhub
+productName: Display Hub
+copyright: Copyright © Alec Reimel. MIT licence.
+directories:
+  output: release
+  buildResources: build
+# Everything is bundled into dist-electron and dist-renderer: no node_modules are shipped.
+files:
+  - dist-electron/**
+  - dist-renderer/**
+  - build/tray*.png
+  - build/icons/256x256.png
+  - package.json
+  - "!node_modules"
+  - "!**/*.map"
+linux:
+  target:
+    - target: deb
+      arch: x64
+  category: Utility
+  executableName: display-hub
+  icon: build/icons
+  maintainer: Alec Reimel <areimel@users.noreply.github.com>
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+artifactName: display-hub_${version}_${arch}.${ext}
