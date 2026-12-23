@@ -60,7 +60,7 @@ export function SettingsPage() {
           onChange={(e) => save({ timeZone: e.target.value || null })}
           className="h-9 w-full max-w-md rounded-md border border-input bg-popover px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          <option value="">Same as this computer</option>
+          <option value="">Same as this device</option>
           {zones.map((zone) => <option key={zone} value={zone}>{zoneLabel(zone)}</option>)}
         </select>
       </SettingsRow>
