@@ -37,6 +37,7 @@ export class FakeDisplay {
   host: string;
   token: string | null = TOKEN;
   buttons = 2;
+  battery: number | null = null;
   down = false;
   frames = 0;
   brightness: number[] = [];
@@ -77,6 +78,7 @@ export class FakeDisplay {
           const proof = (who: "app" | "display") => linkProof(this.token ?? "", who, NONCE, msg.nonce);
           authed = this.token !== null && msg.proof === proof("app");
           reply(authed ? { t: "ready", proof: proof("display") } : { t: "denied", reason: "token" });
+          if (authed && this.battery !== null) reply({ t: "status", battery: this.battery, charging: false, rssi: -50 });
         } else if (msg.t === "pair") {
           this.wrong = 0;
           reply(this.token ? { t: "denied", reason: "paired" } : { t: "pairing", expires: 60 });

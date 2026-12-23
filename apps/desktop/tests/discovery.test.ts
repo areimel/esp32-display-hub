@@ -33,6 +33,19 @@ describe("discovery mapping", () => {
     registry.down(record());
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  it("forgets a display only after several silent rounds", () => {
+    const onChange = vi.fn();
+    const registry = createRegistry(onChange);
+    registry.up(record());
+    for (let i = 0; i < 3; i++) registry.nextRound();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    registry.up(record());
+    registry.nextRound();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 3; i++) registry.nextRound();
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
 });
 
 it("dials only plain hosts", () => {

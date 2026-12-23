@@ -66,4 +66,17 @@ describe("token store", () => {
     expect((await stat(path)).mode & 0o777).toBe(0o600);
     expect(log).toHaveBeenCalledOnce();
   });
+
+  it("keeps the file when the keyring is locked, even through a save", async () => {
+    const path = join(dir, "tokens.json");
+    await createTokenStore(path, cipher(true), vi.fn()).save(tokens);
+    const before = await readFile(path, "utf8");
+    const locked: Cipher = { ...cipher(true), decrypt: () => { throw new Error("locked"); } };
+    const store = createTokenStore(path, locked, vi.fn());
+    expect(await store.load()).toEqual({});
+    expect(await readFile(path, "utf8")).toBe(before);
+    expect(await createTokenStore(path, cipher(true), vi.fn()).load()).toEqual(tokens);
+    await store.save({});
+    expect(await readFile(`${path}.locked`, "utf8")).toBe(before);
+  });
 });

@@ -27,9 +27,14 @@ export function toFound(record: ServiceRecord): FoundService | null {
   return { id: id.toLowerCase(), host, port: record.port };
 }
 
+/** Rounds of silence before a display is dropped: one may miss a query or two. */
+const MISSED_ROUNDS = 3;
+
 /** Keeps the current list from up and down events, and reports it only when it changes. */
 export function createRegistry(onChange: (services: FoundService[]) => void) {
   const records = new Map<string, FoundService>();
+  const heard = new Map<string, number>(); // the round each one last answered in
+  let round = 0;
   let last = "[]";
   const publish = (): void => {
     const list = [...new Map([...records.values()].map((s) => [s.id, s])).values()].sort((a, b) => a.id.localeCompare(b.id));
@@ -41,11 +46,20 @@ export function createRegistry(onChange: (services: FoundService[]) => void) {
   return {
     up(record: ServiceRecord): void {
       const found = toFound(record);
-      if (found) records.set(record.fqdn, found);
+      if (found) {
+        records.set(record.fqdn, found);
+        heard.set(record.fqdn, round);
+      }
       publish();
     },
     down(record: ServiceRecord): void {
       records.delete(record.fqdn);
+      publish();
+    },
+    /** Call before asking the network again: forgets displays that went quiet without a goodbye. */
+    nextRound(): void {
+      round++;
+      for (const name of [...records.keys()]) if (round - (heard.get(name) ?? 0) > MISSED_ROUNDS) records.delete(name);
       publish();
     },
   };

@@ -75,7 +75,9 @@ export function DeviceTile({ device, status, onPairAgain }:
         open={dialog === "remove"}
         onOpenChange={(open) => !open && setDialog(null)}
         title={`Remove ${device.name}?`}
-        description="It stops playing and forgets this app. You can pair it again later."
+        description={link === "online"
+          ? "It stops playing and forgets this app. You can pair it again later."
+          : "This display is not connected, so it cannot be told. To pair it again later, hold its buttons while it starts."}
         confirmLabel="Remove display"
         onConfirm={() => void run(() => api.removeDevice(device.id), `Removed ${device.name}`)}
       />

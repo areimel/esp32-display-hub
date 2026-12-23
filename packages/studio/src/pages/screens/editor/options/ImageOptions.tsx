@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Segmented } from "../../Segmented";
@@ -9,15 +9,21 @@ export function ImageOptions({ widget, onChange, problems }: OptionsProps<"image
   const input = useRef<HTMLInputElement>(null);
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
-  const latest = useRef(widget);
-  latest.current = widget;
+  // Reading takes a moment: write to the draft as it is then, and nowhere if the editor has gone.
+  const latest = useRef<{ widget: typeof widget; onChange: typeof onChange } | null>(null);
+  useEffect(() => {
+    latest.current = { widget, onChange };
+    return () => {
+      latest.current = null;
+    };
+  });
 
   const load = async (file: File) => {
     setBusy(true);
     setFailure("");
     try {
       const src = await pictureToDataUrl(file);
-      onChange({ ...latest.current, src });
+      latest.current?.onChange({ ...latest.current.widget, src });
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "That picture could not be read.");
     } finally {

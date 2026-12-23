@@ -92,6 +92,13 @@ describe("playing", () => {
     expect(display.frames).toBeGreaterThan(0);
   });
 
+  it("keeps the status sent right behind the answer to auth", async () => {
+    const platform = new FakePlatform();
+    platform.add("d1").battery = 87;
+    const hub = await startHub(platform, library([device("d1")]));
+    expect((await hub.getState()).status.d1).toMatchObject({ link: "online", battery: 87, rssi: -50 });
+  });
+
   it("redraws after identify", async () => {
     const { display, hub } = await one();
     await hub.identifyDevice("d1");

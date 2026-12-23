@@ -25,7 +25,8 @@ const at = ({ item, index }: Entry, since: number): PlayerState => ({ itemId: it
 export function sync(state: PlayerState | null, playlist: Playlist | undefined, screens: ReadonlySet<string>, now: number): PlayerState | null {
   const entries = playable(playlist, screens);
   const same = state && entries.find((e) => e.item.id === state.itemId);
-  if (same) return at(same, state.since);
+  // The clock may have been set back; an item must not outlive its time because of that.
+  if (same) return at(same, Math.min(state.since, now));
   const next = entries.find((e) => e.index >= (state?.index ?? 0)) ?? entries[0];
   return next ? at(next, now) : null;
 }

@@ -9,12 +9,22 @@ export function discover(onChange: (services: FoundService[]) => void, log: (mes
   try {
     const bonjour = new Bonjour(undefined, (error: Error) => log(`mDNS: ${error.message}`));
     const registry = createRegistry(onChange);
-    const browser = bonjour.find({ type: SERVICE_TYPE });
-    browser.on("up", (service) => registry.up(service));
-    browser.on("txt-update", (service) => registry.up(service));
-    browser.on("down", (service) => registry.down(service));
-    // A display that joined while the network was busy answers the next query.
-    const timer = setInterval(() => browser.update(), REQUERY_MS);
+    const browse = () => {
+      const next = bonjour.find({ type: SERVICE_TYPE });
+      next.on("up", (service) => registry.up(service));
+      next.on("txt-update", (service) => registry.up(service));
+      next.on("srv-update", (service) => registry.up(service));
+      next.on("down", (service) => registry.down(service));
+      return next;
+    };
+    let browser = browse();
+    // A browser reports each display once and says nothing when only its address changes, so
+    // every round starts a new one, which reports them all afresh.
+    const timer = setInterval(() => {
+      browser.stop();
+      registry.nextRound();
+      browser = browse();
+    }, REQUERY_MS);
     return () => {
       clearInterval(timer);
       browser.stop();

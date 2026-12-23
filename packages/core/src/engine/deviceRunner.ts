@@ -2,7 +2,7 @@ import type { DeviceStatus } from "../api.ts";
 import type { WidgetData } from "../data/types.ts";
 import type { Device, Library } from "../model/library.ts";
 import type { FoundService, Platform } from "../ports.ts";
-import { DeniedError, type ButtonMessage, type DeviceLink } from "../protocol/link.ts";
+import { DeniedError, type ButtonMessage, type DeviceLink, type DeviceStatusMessage } from "../protocol/link.ts";
 import type { DeviceHello } from "../protocol/messages.ts";
 import { frameInputs, sameInputs } from "./frameInputs.ts";
 import { Painter, type Job } from "./painter.ts";
@@ -150,6 +150,10 @@ export class DeviceRunner {
     if (by !== null) this.step(by);
   }
 
+  private health({ battery, charging, rssi }: DeviceStatusMessage): void {
+    this.set({ battery: battery < 0 ? null : battery, charging, rssi });
+  }
+
   /** Lets go of the current link, if any, and returns it. */
   private drop(): DeviceLink | null {
     const link = this.link;
@@ -174,6 +178,8 @@ export class DeviceRunner {
     try {
       link = await openLink(this.host.platform, host, port);
       const hello = await link.waitHello();
+      // The first status comes right behind the answer to auth, before we get to run again.
+      link.onStatus = (msg) => this.health(msg);
       if (hello.id !== this.id) throw new Error("A different display answered at that address");
       if (attempt !== this.attempt) return link.close();
       await link.auth(token);
@@ -196,7 +202,6 @@ export class DeviceRunner {
       this.lost("The connection to the display was lost");
     };
     link.onButton = (msg) => this.press(msg);
-    link.onStatus = ({ battery, charging, rssi }) => this.set({ battery: battery < 0 ? null : battery, charging, rssi });
     this.host.seen(this.id, at, hello);
     const { w, h, round, mono } = hello;
     this.painter = new Painter(this.host.platform, link, { w, h, round, mono }, () => this.job(), (error) => this.set({ error }));

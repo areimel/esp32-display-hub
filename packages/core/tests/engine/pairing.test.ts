@@ -30,6 +30,17 @@ describe("pairing", () => {
     expect((await hub.getState()).found).toMatchObject([{ id: "d1", model: "fake", paired: false, panel: { w: 32 } }]);
   });
 
+  it("notices when a display paired elsewhere has been reset", async () => {
+    const { platform, display, hub } = await fresh();
+    display.token = "f".repeat(32);
+    platform.announce([display]);
+    await wait();
+    expect((await hub.getState()).found).toMatchObject([{ id: "d1", paired: true }]);
+    display.token = null;
+    await wait(31_000);
+    expect((await hub.getState()).found).toMatchObject([{ id: "d1", paired: false }]);
+  });
+
   it("adds the display, saves its token and starts playing", async () => {
     const { platform, display, hub, start } = await fresh();
     platform.announce([display]);

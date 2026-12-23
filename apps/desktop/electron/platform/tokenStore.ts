@@ -1,4 +1,4 @@
-import { chmod } from "node:fs/promises";
+import { chmod, copyFile } from "node:fs/promises";
 import { z } from "zod";
 import { readJson, writeAtomic } from "./files.ts";
 
@@ -20,11 +20,17 @@ export function createTokenStore(path: string, cipher: Cipher, log: (message: st
   let warned = false;
   return {
     async load(): Promise<Record<string, string>> {
-      const tokens = await readJson(path, (value) => {
-        const file = fileSchema.parse(value);
-        return file.encrypted ? tokensSchema.parse(JSON.parse(cipher.decrypt(Buffer.from(file.data, "base64")))) : file.data;
-      }, log);
-      return tokens ?? {};
+      const file = await readJson(path, (value) => fileSchema.parse(value), log);
+      if (!file) return {};
+      if (!file.encrypted) return file.data;
+      try {
+        return tokensSchema.parse(JSON.parse(cipher.decrypt(Buffer.from(file.data, "base64"))));
+      } catch {
+        // Often only a locked keyring: the file stays for the next start, and a copy survives a save before then.
+        await copyFile(path, `${path}.locked`);
+        log("The saved pairing keys could not be unlocked. Unlock the system keyring and restart the app.");
+        return {};
+      }
     },
     async save(tokens: Record<string, string>): Promise<void> {
       const encrypted = cipher.available();

@@ -76,9 +76,15 @@ export class Finder {
     this.changed(moved);
   }
 
-  private async probe({ id, host, port }: FoundService): Promise<void> {
+  /** Like forget(), but the display stays listed while it is asked. */
+  private async refresh(id: string): Promise<void> {
+    const service = this.services.get(id);
+    if (service && !this.isPaired(id)) await this.probe(service, this.probes.get(id)?.device);
+  }
+
+  private async probe({ id, host, port }: FoundService, known?: FoundDevice): Promise<void> {
     this.drop(id);
-    const probe: Probe = { address: `${host}:${port}` };
+    const probe: Probe = { address: `${host}:${port}`, device: known };
     this.probes.set(id, probe);
     let link: DeviceLink | null = null;
     try {
@@ -88,6 +94,8 @@ export class Finder {
       if (this.probes.get(id) !== probe) return;
       const { model, w, h, round, mono, paired } = hello;
       probe.device = { id, name: model || id, model, host, port, panel: { w, h, round, mono }, paired };
+      // Its TXT record does not say when it is reset, so ask again until it can be paired.
+      if (paired) probe.retry = setTimeout(() => void this.refresh(id), REPROBE_MS);
       this.changed([]);
     } catch {
       if (this.probes.get(id) !== probe) return;

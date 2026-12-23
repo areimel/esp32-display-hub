@@ -25,6 +25,8 @@ export function createStudioWindow(url: string, onClose: (event: Electron.Event,
   };
   window.on("close", (event) => { save(); onClose(event, window); });
   window.once("ready-to-show", () => window.show());
+  // A dead page cannot be shown again; without this the tray would keep reopening a blank window.
+  window.webContents.on("render-process-gone", () => window.destroy());
   window.webContents.once("did-fail-load", () => window.show());
   window.loadURL(url).catch(() => undefined);
   return window;

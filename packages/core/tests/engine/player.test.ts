@@ -23,6 +23,12 @@ describe("player", () => {
     expect(sync(state, without, all, 9)).toMatchObject({ screenId: "c", index: 1, since: 9 });
   });
 
+  it("does not freeze when the clock is set back", () => {
+    const state = advance(sync(null, list, all, 3_600_000), list, all, 1_000);
+    expect(state).toMatchObject({ screenId: "a", since: 1_000 });
+    expect(advance(state, list, all, 11_000)?.screenId).toBe("b");
+  });
+
   it("skips missing screens", () => {
     const some = new Set(["a", "c"]);
     expect(step(sync(null, list, some, 0), list, some, 1, 1)).toMatchObject({ screenId: "c", index: 2 });
