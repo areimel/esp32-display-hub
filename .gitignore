@@ -33,6 +33,14 @@ web/.astro/
 web/dist/
 web/public/firmware/
 
+# Node and desktop app build outputs
+node_modules/
+dist/
+dist-electron/
+dist-renderer/
+release/
+*.tsbuildinfo
+
 # Local secrets and overrides (never commit)
 secrets.yaml
 platformio_override.ini

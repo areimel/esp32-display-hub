@@ -1,6 +1,6 @@
 import type { ImageMetadata } from "astro";
 
-/** Simulated status screens, rendered by scripts/sim.py and shared with the docs. */
+/** Simulated status screens, rendered by firmware/scripts/sim.py and shared with the docs. */
 const files = import.meta.glob<{ default: ImageMetadata }>(
   "../../../docs/hardware/screens/*-status.png",
   { eager: true },

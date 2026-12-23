@@ -28,7 +28,7 @@ export interface ModelFacts {
 
 export interface LabDevice {
   look: DeviceLook;
-  /** In boards/boards.yaml, so a real board of this template; else a preview-only model. */
+  /** In firmware/boards/boards.yaml, so a real board of this firmware; else a preview-only model. */
   isBoard: boolean;
   screenUrl?: string;
   facts: ModelFacts;
@@ -42,9 +42,9 @@ const read = (path: string) => {
   }
 };
 
-/** Board ids from boards/boards.yaml (one level up from web/). */
+/** Board ids from firmware/boards/boards.yaml (beside web/). */
 function boardIds(): Set<string> {
-  const text = read(resolve(WEB, "../boards/boards.yaml"));
+  const text = read(resolve(WEB, "../firmware/boards/boards.yaml"));
   return new Set(Object.keys((text && parse(text)) || {}));
 }
 

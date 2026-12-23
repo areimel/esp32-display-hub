@@ -89,7 +89,7 @@ openings).
   writes plain quantized buffers, which other tools may read more easily. The GLB is
   still deterministic.
 - `screen: {pixels: [w, h], round?, mono?}` is the display in pixels. The pipeline
-  only validates it; the site reads it. Match `boards/boards.yaml`.
+  only validates it; the site reads it. Match `firmware/boards/boards.yaml`.
 
 ## Formats
 

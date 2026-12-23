@@ -1,0 +1,40 @@
+# Display Hub firmware configuration. Edit this file, then rebuild.
+# Invalid entries fail the build with the path of the problem.
+#
+# WARNING: this file is embedded in the firmware and published with releases.
+# Never put passwords, tokens or other secrets here. OTA and dev WiFi
+# credentials go in the gitignored secrets.yaml (see secrets.example.yaml).
+#
+# Sections:
+#   project   name (1-32 chars), tagline and description for the UI and web installer
+#   wifi      enabled, hostname (RFC 1123 label, 1-32); provision via Improv Serial
+#   ota       enabled; needs wifi.enabled: true and ota_password in secrets.yaml,
+#             otherwise it is left out of the build with a warning
+#   display   enabled, brightness (1-255); ignored on boards without a display
+#   sd        enabled; microSD storage, ignored on boards without an SD slot
+#   gestures  debounce_ms < double_click_ms < long_press_ms
+#   schema    optional path to a .py module that adds project-specific sections
+
+project:
+  name: Display Hub
+  tagline: Small screens driven by the Display Hub app
+  description: Firmware for ESP32 boards with a display, showing screens sent by the Display Hub app.
+
+wifi:
+  enabled: true
+  hostname: display-hub
+
+ota:
+  enabled: true
+
+display:
+  enabled: true
+  brightness: 64
+
+sd:
+  enabled: false # set true on boards with an SD slot
+
+gestures:
+  debounce_ms: 25
+  double_click_ms: 250
+  long_press_ms: 650
