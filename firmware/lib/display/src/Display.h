@@ -32,6 +32,12 @@ class Display {
   void tick(uint32_t now);
   void pushNow() { if (pending_) flush(); }  // send a pending mono frame now, ignoring the rate limit
 
+  // A picture drawn elsewhere (see Display Hub): rows go straight to a colour panel, freeing the
+  // canvas first, or into the 1-bit canvas of a mono one, which push() then shows. False if
+  // nothing could be written.
+  bool writeRows(int16_t y, int16_t rows, const uint8_t* pixels);
+  bool pending() const { return pending_; }  // a mono frame is still waiting for its refresh
+
   // Free the canvas so a large one-off allocation fits (a TLS handshake on a board without
   // PSRAM); the panel keeps showing the last frame. Nothing may draw until resume() returns
   // true, which re-creates the canvas at the same size and depth and clears it.
@@ -61,6 +67,7 @@ class Display {
   uint32_t lastShown_ = 0;
   bool shownOnce_ = false, pending_ = false, suspended_ = false;
   int16_t suspendedW_ = 0, suspendedH_ = 0;
+  uint8_t suspendedDepth_ = 16;
   uint8_t holdState_ = 0;  // mono: 0 none, 1 prompt, 2 done
 };
 #endif  // FEATURE_DISPLAY

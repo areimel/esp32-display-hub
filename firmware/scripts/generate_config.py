@@ -33,6 +33,9 @@ def render(data, ctx, base=Path(".")):
     if features.get("FEATURE_OTA") and not features.get("FEATURE_WIFI"):
         features["FEATURE_OTA"] = False
         ctx.warnings.append("OTA disabled: wifi.enabled is false")
+    if features.get("FEATURE_HUB") and not (features.get("FEATURE_WIFI") and features.get("FEATURE_DISPLAY")):
+        features["FEATURE_HUB"] = False
+        ctx.warnings.append("Display Hub disabled: it needs wifi.enabled and a display")
     ctx.features = features
     includes = sorted({inc for m, _ in validated for inc in getattr(m, "INCLUDES", ())})
     lines = [HEADER, "#pragma once", *[f"#include {inc}" for inc in includes], "",

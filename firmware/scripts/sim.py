@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from config.boards import load_boards  # noqa: E402
 
-SCREENS = ("status", "splash", "hold", "fatal")
+SCREENS = ("status", "setup", "connecting", "pairing", "identify", "updating", "splash", "hold", "fatal")
 MODELS_DIR = REPO / "web/models"
 SCREENS_DIR = REPO / "docs/hardware/screens"
 MODEL_BUILD_BOARD = "sticks3"  # generic 240x135 build; geometry and flags are program arguments

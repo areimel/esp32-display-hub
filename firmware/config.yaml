@@ -11,6 +11,8 @@
 #   ota       enabled; needs wifi.enabled: true and ota_password in secrets.yaml,
 #             otherwise it is left out of the build with a warning
 #   display   enabled, brightness (1-255); ignored on boards without a display
+#   hub       enabled, port (1-65535); the Display Hub server (docs/protocol.md),
+#             needs wifi.enabled and a display
 #   sd        enabled; microSD storage, ignored on boards without an SD slot
 #   gestures  debounce_ms < double_click_ms < long_press_ms
 #   schema    optional path to a .py module that adds project-specific sections
@@ -30,6 +32,10 @@ ota:
 display:
   enabled: true
   brightness: 64
+
+hub:
+  enabled: true
+  port: 7780
 
 sd:
   enabled: false # set true on boards with an SD slot

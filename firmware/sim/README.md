@@ -1,8 +1,9 @@
 # sim: host screenshots of the display code
 
-Compiles the unmodified `lib/display` and `src/StatusView.cpp` on the host
+Compiles the unmodified `lib/display` and `src/HubView.cpp` on the host
 against M5GFX's software renderer (no SDL, no window, no device) and writes PNGs
-of the status, splash, hold and fatal screens. Layout only: it says nothing about
+of the hub screens (`status` is the ready, waiting screen; setup, connecting, pairing, identify,
+updating) plus splash, hold and fatal. Layout only: it says nothing about
 panel colours, brightness, refresh or touch.
 
     .venv/bin/python scripts/sim.py [board-id ...]   # PNGs land in .pio/sim/

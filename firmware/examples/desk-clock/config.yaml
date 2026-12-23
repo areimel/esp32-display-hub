@@ -35,6 +35,9 @@ display:
 sd:
   enabled: false
 
+hub: # the clock draws its own screens
+  enabled: false
+
 gestures: # touch pads need a little more room than buttons
   debounce_ms: 25
   double_click_ms: 300

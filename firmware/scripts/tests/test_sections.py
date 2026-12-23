@@ -60,6 +60,21 @@ class SectionTests(unittest.TestCase):
         del self.data["sd"]
         self.assertFalse(render(self.data, make_ctx("cyd2usb"))[1]["FEATURE_SD"])
 
+    def test_hub_needs_wifi_and_a_display(self):
+        header, features = render(self.data, make_ctx("nerdstick"))
+        self.assertTrue(features["FEATURE_HUB"])
+        self.assertIn("HUB_PORT = 7780;", header)
+        self.rejected("hub", "port", 0)
+        self.rejected("hub", "port", 65536)
+        self.data["wifi"]["enabled"] = False
+        self.assertFalse(render(self.data, make_ctx("nerdstick"))[1]["FEATURE_HUB"])
+        self.data["wifi"]["enabled"] = True
+        ctx = make_ctx("nerdstick")
+        ctx.board = {**ctx.board, "display": False}
+        self.assertFalse(render(self.data, ctx)[1]["FEATURE_HUB"])
+        del self.data["hub"]
+        self.assertFalse(render(self.data, make_ctx("nerdstick"))[1]["FEATURE_HUB"])
+
     def test_sd_rejects_unknown_key(self):
         self.rejected("sd", "speed", 1)
 

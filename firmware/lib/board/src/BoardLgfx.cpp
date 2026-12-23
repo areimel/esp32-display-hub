@@ -253,6 +253,12 @@ display::Screen& screen() {
   static struct LgfxScreen : display::Screen {
     void show(M5Canvas& canvas) override { canvas.pushSprite(&lcd, 0, 0); }
     void setBrightness(uint8_t b) override { lcd.setBrightness(b); }
+    bool writeRows(int16_t y, int16_t rows, const uint8_t* pixels) override {
+      // swap565_t is RGB565 high byte first, the order on the wire.
+      lcd.pushImage(0, y, width, rows, reinterpret_cast<const lgfx::swap565_t*>(pixels));
+      lcd.waitDMA();  // the caller reuses the buffer
+      return true;
+    }
   } s;
   s.width = int16_t(lcd.width());  // after setRotation in begin()
   s.height = int16_t(lcd.height());
