@@ -1,5 +1,7 @@
+import { visible } from "./safe.ts";
 import type { HubApi } from "@display-hub/core";
 import { connect } from "node:net";
+import type { BoardSetup } from "../electron/setup/types.ts";
 import { MAX_REQUEST, type HostApi, type Line } from "../electron/cli/wire.ts";
 
 /** The app cannot be reached: exit code 3. */
@@ -15,6 +17,8 @@ export interface Client {
   call(method: string, args?: unknown[], onEvent?: (event: unknown) => void): Promise<unknown>;
   hub: RemoteHub;
   host: HostApi;
+  /** The long ones (backup, flash, wifi) report progress: use `call` for those. */
+  setup: BoardSetup;
 }
 
 export function createClient(path: string): Client {
@@ -33,7 +37,7 @@ export function createClient(path: string): Client {
     const read = (text: string): void => {
       const line = JSON.parse(text) as Line;
       if ("event" in line) onEvent?.(line.event);
-      else settle(() => (line.ok ? resolve(line.value) : reject(new Error(line.message))));
+      else settle(() => (line.ok ? resolve(line.value) : reject(new Error(visible(line.message)))));
     };
     socket.setEncoding("utf8");
     socket.on("data", (chunk: string) => {
@@ -57,5 +61,5 @@ export function createClient(path: string): Client {
   });
   const remote = <T>(): T =>
     new Proxy({}, { get: (_, method: string) => (...args: unknown[]) => call(method, args) }) as T;
-  return { call, hub: remote<RemoteHub>(), host: remote<HostApi>() };
+  return { call, hub: remote<RemoteHub>(), host: remote<HostApi>(), setup: remote<BoardSetup>() };
 }

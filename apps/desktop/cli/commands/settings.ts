@@ -1,3 +1,4 @@
+import { visible } from "../safe.ts";
 import type { Place, Settings } from "@display-hub/core";
 import { UsageError, type Context, type Group } from "../command.ts";
 
@@ -15,7 +16,7 @@ async function findPlace(context: Context, query: string): Promise<Settings["loc
   const pool = exact.length ? exact : near;
   const first = pool[0];
   if (!first) throw new Error(`No place found for "${query}".`);
-  const choices = [...new Set(pool.map(label))];
+  const choices = [...new Set(pool.map(label))].map(visible);
   if (choices.length > 1) {
     throw new Error(`Several places match "${query}". Pick one as location="Name, Region":\n${choices.map((c) => `  ${c}`).join("\n")}`);
   }
@@ -40,10 +41,10 @@ async function change(context: Context, settings: Settings, pair: string): Promi
 }
 
 const describe = (s: Settings): string => [
-  `location: ${s.location ? `${s.location.name} (${s.location.lat}, ${s.location.lon})` : "none"}`,
+  `location: ${s.location ? `${visible(s.location.name)} (${s.location.lat}, ${s.location.lon})` : "none"}`,
   `units: ${s.units}`,
   `clock: ${s.hour24 ? "24" : "12"}`,
-  `timezone: ${s.timeZone ?? "the computer's"}`,
+  `timezone: ${visible(s.timeZone ?? "the computer's")}`,
 ].join("\n");
 
 export const settings: Group = {

@@ -13,6 +13,14 @@ export interface Io {
   cwd: string;
   env: NodeJS.ProcessEnv;
   stdin(): Promise<string>;
+  /** Whether a person is at each end: stdin to type into, stderr to redraw a line on. */
+  tty: { stdin: boolean; stderr: boolean };
+  /** Asks on the terminal without showing what is typed. Only for when stdin is a terminal. */
+  secret(question: string): Promise<string>;
+  /** Text for stderr as it is, with no line end added. */
+  write(text: string): void;
+  /** Runs the listener on Ctrl-C, before the command line ends. Returns a way to stop listening. */
+  onInterrupt(listener: () => void): () => void;
   /** Starts the app. null when there is no app to start, as when run from the repository. */
   launch: (() => void) | null;
 }

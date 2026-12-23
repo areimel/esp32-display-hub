@@ -1,3 +1,4 @@
+import { visible } from "../safe.ts";
 import { panelSchema, type HubState, type Panel } from "@display-hub/core";
 import { writeFile } from "node:fs/promises";
 import { UsageError, type Command, type Context } from "../command.ts";
@@ -30,6 +31,6 @@ export const preview: Command = {
     const panel = panelFor(context, state);
     const file = context.path(out);
     await writeFile(file, Buffer.from(await context.client.host.preview(screen, panel), "base64"));
-    return { json: { file, ...panel }, text: `Wrote ${file} (${panel.w}x${panel.h}).` };
+    return { json: { file, ...panel }, text: `Wrote ${visible(file)} (${panel.w}x${panel.h}).` };
   },
 };

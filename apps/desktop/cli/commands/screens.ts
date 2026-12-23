@@ -1,3 +1,4 @@
+import { visible } from "../safe.ts";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
@@ -46,7 +47,7 @@ async function setCommand(context: Context): Promise<Output> {
       widget = { ...widget, src: await context.client.host.importPicture(picture.toString("base64")) };
     }
     return setCell(screen, index, widget);
-  }, (screen) => `Saved ${screen.name}: ${cellWords(screen)}.`);
+  }, (screen) => `Saved ${visible(screen.name)}: ${cellWords(screen)}.`);
 }
 
 async function saveFile(context: Context): Promise<Output> {
@@ -64,7 +65,7 @@ async function saveFile(context: Context): Promise<Output> {
   if (parsed.data.cells.some((c) => c?.type === "image" && c.src.includes(SHORTENED))) {
     throw new Error("A picture in that file is shortened. Get the whole screen with: dhub screens show <screen> --json");
   }
-  return save(context, parsed.data, `Saved ${parsed.data.name}.`);
+  return save(context, parsed.data, `Saved ${visible(parsed.data.name)}.`);
 }
 
 export const screens: Group = {
@@ -93,7 +94,7 @@ export const screens: Group = {
         const layout = layoutId(context.text("layout") ?? "full");
         const taken = names(await context.client.hub.getState());
         const screen = { ...newScreen(randomUUID(), layout, taken), name: uniqueName(context.arg(0).trim(), taken) };
-        return save(context, screen, `Created ${screen.name} (${LAYOUTS[layout].label}, ${screen.cells.length} cells). Id ${screen.id}`);
+        return save(context, screen, `Created ${visible(screen.name)} (${LAYOUTS[layout].label}, ${screen.cells.length} cells). Id ${screen.id}`);
       },
     },
     {
@@ -115,26 +116,26 @@ export const screens: Group = {
           const next = relayout(screen, [], layout);
           dropped = next.spare.flatMap((cell) => (cell ? [cell.type] : []));
           return next.screen;
-        }, (screen) => `${screen.name} is now ${LAYOUTS[layout].label}.${dropped.length ? ` Dropped: ${dropped.join(", ")}.` : ""}`);
+        }, (screen) => `${visible(screen.name)} is now ${LAYOUTS[layout].label}.${dropped.length ? ` Dropped: ${dropped.join(", ")}.` : ""}`);
       },
     },
     {
       name: "screens rename", args: "<screen> <name>", summary: "Rename a screen",
-      run: (context) => edit(context, (screen) => ({ ...screen, name: context.arg(1).trim() }), (screen) => `Renamed to ${screen.name}.`),
+      run: (context) => edit(context, (screen) => ({ ...screen, name: context.arg(1).trim() }), (screen) => `Renamed to ${visible(screen.name)}.`),
     },
     {
       name: "screens theme", args: `<screen> <${themeIds.join("|")}>`, summary: "Dark or light",
       run(context) {
         const theme = context.arg(1) as ThemeId;
         if (!themeIds.includes(theme)) throw new UsageError(`Choose ${themeIds.join(" or ")}.`);
-        return edit(context, (screen) => ({ ...screen, theme }), (screen) => `${screen.name} is now ${theme}.`);
+        return edit(context, (screen) => ({ ...screen, theme }), (screen) => `${visible(screen.name)} is now ${theme}.`);
       },
     },
     {
       name: "screens swap", args: "<screen> <cell> <cell>", summary: "Swap two cells",
       run: (context) => edit(context,
         (screen) => swapCells(screen, cellIndex(screen, context.arg(1)), cellIndex(screen, context.arg(2))),
-        (screen) => `Saved ${screen.name}: ${cellWords(screen)}.`),
+        (screen) => `Saved ${visible(screen.name)}: ${cellWords(screen)}.`),
     },
     {
       name: "screens duplicate", args: "<screen>", flags: "[--name <name>]", summary: "Copy a screen",
@@ -144,7 +145,7 @@ export const screens: Group = {
         const copy = copyScreen(screen, randomUUID(), names(state));
         const name = context.text("name");
         if (name !== undefined) copy.name = uniqueName(name.trim(), names(state));
-        return save(context, copy, `Created ${copy.name}. Id ${copy.id}`);
+        return save(context, copy, `Created ${visible(copy.name)}. Id ${copy.id}`);
       },
     },
     {
@@ -152,10 +153,10 @@ export const screens: Group = {
       options: { yes: { type: "boolean" } },
       async run(context) {
         const [screen, state] = await withTarget(context, findScreen);
-        const using = playlistsUsing(state.library.playlists, screen.id).map((p) => p.name);
-        requireYes(context, `This deletes the screen ${screen.name}${using.length ? ` and removes it from these playlists: ${using.join(", ")}` : ""}.`);
+        const using = playlistsUsing(state.library.playlists, screen.id).map((p) => visible(p.name));
+        requireYes(context, `This deletes the screen ${visible(screen.name)}${using.length ? ` and removes it from these playlists: ${using.join(", ")}` : ""}.`);
         await context.client.hub.deleteScreen(screen.id);
-        return { json: { deleted: screen.id }, text: `Deleted ${screen.name}.` };
+        return { json: { deleted: screen.id }, text: `Deleted ${visible(screen.name)}.` };
       },
     },
     preview,

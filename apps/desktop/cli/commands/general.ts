@@ -1,3 +1,4 @@
+import { visible } from "../safe.ts";
 import { playlistSchema, screenSchema, settingsSchema, type HubState } from "@display-hub/core";
 import { z } from "zod";
 import { Unreachable } from "../client.ts";
@@ -12,7 +13,7 @@ const summaryLine = (state: HubState): string => {
   const { library } = state;
   const displays = library.devices.map((device) => {
     const report = displayReport(state, device);
-    return `${report.name}: ${report.link}${report.screen ? `, showing ${report.screen.name}` : ""}`;
+    return `${visible(report.name)}: ${report.link}${report.screen ? `, showing ${visible(report.screen.name)}` : ""}`;
   });
   return [...displays, `${library.screens.length} screens`, `${library.playlists.length} playlists`].join("; ");
 };
@@ -72,7 +73,7 @@ export const general: Group = {
         const places = await context.client.hub.searchPlaces(context.arg(0));
         return {
           json: places,
-          text: places.length ? places.map((p) => `${p.name}, ${p.region} (${p.lat}, ${p.lon})`).join("\n") : "No places found.",
+          text: places.length ? places.map((p) => visible(`${p.name}, ${p.region} (${p.lat}, ${p.lon})`)).join("\n") : "No places found.",
         };
       },
     },

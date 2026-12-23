@@ -1,3 +1,4 @@
+import { visible } from "../safe.ts";
 import { randomUUID } from "node:crypto";
 import {
   addScreens, copyPlaylist, devicesPlaying, formatDuration, loopSeconds, MAX_ITEMS, MAX_SECONDS, MIN_SECONDS, moveItem,
@@ -15,7 +16,7 @@ const secondsFrom = (text: string): number => wholeNumber(text, "The time in sec
 const position = (playlist: Playlist, text: string): number => wholeNumber(text, "The position", 1, playlist.items.length) - 1;
 
 function describe(state: HubState, playlist: Playlist): string {
-  const head = `${playlist.name} (${formatDuration(loopSeconds(playlist))} per loop). Id ${playlist.id}`;
+  const head = `${visible(playlist.name)} (${formatDuration(loopSeconds(playlist))} per loop). Id ${playlist.id}`;
   const rows = playlist.items.map((item, i) => [String(i + 1), screenName(state, item.screenId), formatDuration(item.seconds)]);
   return `${head}\n${rows.length ? table(rows) : "No screens yet."}`;
 }
@@ -116,10 +117,10 @@ export const playlists: Group = {
       options: { yes: { type: "boolean" } },
       async run(context) {
         const [playlist, state] = await withTarget(context, findPlaylist);
-        const playing = devicesPlaying(state.library.devices, playlist.id).map((d) => d.name);
-        requireYes(context, `This deletes the playlist ${playlist.name}${playing.length ? ` and leaves these displays without one: ${playing.join(", ")}` : ""}.`);
+        const playing = devicesPlaying(state.library.devices, playlist.id).map((d) => visible(d.name));
+        requireYes(context, `This deletes the playlist ${visible(playlist.name)}${playing.length ? ` and leaves these displays without one: ${playing.join(", ")}` : ""}.`);
         await context.client.hub.deletePlaylist(playlist.id);
-        return { json: { deleted: playlist.id }, text: `Deleted ${playlist.name}.` };
+        return { json: { deleted: playlist.id }, text: `Deleted ${visible(playlist.name)}.` };
       },
     },
   ],

@@ -1,5 +1,8 @@
-/** Columns padded to line up; the last one is left as it is. */
-export function table(rows: string[][]): string {
+import { safeJson, visible } from "./safe.ts";
+
+/** Columns padded to line up; the last one is left as it is. Every cell is made safe to print. */
+export function table(cells: string[][]): string {
+  const rows = cells.map((row) => row.map(visible));
   const widths = rows[0]?.map((_, column) => Math.max(...rows.map((row) => row[column]!.length))) ?? [];
   return rows.map((row) => row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i]!))).join("  ").trimEnd()).join("\n");
 }
@@ -18,4 +21,4 @@ export function shorten(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, shorten(inner)]));
 }
 
-export const pretty = (value: unknown): string => JSON.stringify(shorten(value), null, 2);
+export const pretty = (value: unknown): string => safeJson(JSON.stringify(shorten(value), null, 2));

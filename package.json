@@ -8,7 +8,7 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "pnpm --filter @display-hub/desktop dev",
-    "cli": "node apps/desktop/dist-electron/cli.cjs",
+    "cli": "apps/desktop/packaging/dhub",
     "sim": "pnpm --filter @display-hub/simulator start",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

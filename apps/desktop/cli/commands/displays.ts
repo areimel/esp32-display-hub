@@ -1,8 +1,10 @@
+import { isIP } from "node:net";
 import { DEFAULT_PORT, type FoundDevice, type HubState } from "@display-hub/core";
 import { parseTarget } from "@display-hub/studio/devices";
 import { requireYes, UsageError, wholeNumber, type Context, type Group, type Output } from "../command.ts";
 import { find, findDisplay, findPlaylist, withTarget } from "../find.ts";
 import { table } from "../output.ts";
+import { visible } from "../safe.ts";
 import { displayLines, displayReport } from "./displayReport.ts";
 
 const playlistId = (state: HubState, ref: string): string | null =>
@@ -12,17 +14,25 @@ const playlistId = (state: HubState, ref: string): string | null =>
 async function after(context: Context, id: string, text: (name: string) => string): Promise<Output> {
   const state = await context.client.hub.getState();
   const device = findDisplay(state, id);
-  return { json: displayReport(state, device), text: text(device.name) };
+  return { json: displayReport(state, device), text: text(visible(device.name)) };
 }
 
-/** A display seen on the network, by name or id; otherwise what was typed is an address. */
+/**
+ * An IP address, host:port or dotted name is what it says, and is never looked up among found
+ * displays: any device can announce itself under a name that looks like an address. Anything else
+ * may be the name or id of a found display, or else a plain host name.
+ */
 function target(found: FoundDevice[], typed: string): { host: string; port: number } {
+  const bracketed = /^\[(.+)\](?::(\d+))?$/.exec(typed);
+  if (bracketed) return { host: bracketed[1]!, port: wholeNumber(bracketed[2] ?? String(DEFAULT_PORT), "The port", 1, 65_535) };
+  const hasPort = /^([a-z]+:\/\/)?[^:/]+:\d+(\/.*)?$/i.test(typed);
+  const explicit = hasPort || isIP(typed) !== 0 || typed.includes(".") || typed.includes("://");
   const wanted = typed.toLowerCase();
-  if (found.some((f) => f.id === typed || f.name.toLowerCase() === wanted)) {
+  if (!explicit && found.some((f) => f.id === typed || f.name.toLowerCase() === wanted)) {
     const { host, port } = find(found, typed, "display on the network");
     return { host, port };
   }
-  const parsed = parseTarget(typed, /:\d+\/?$/.test(typed) ? "" : String(DEFAULT_PORT));
+  const parsed = parseTarget(typed, hasPort ? "" : String(DEFAULT_PORT));
   if ("error" in parsed) throw new UsageError(parsed.error);
   return parsed;
 }
@@ -42,10 +52,10 @@ async function pair(context: Context): Promise<Output> {
     const state = await hub.getState();
     const where = target(state.found, typed);
     const started = await hub.startPairing(where);
-    if (!started.ok) throw new Error(started.message);
+    if (!started.ok) throw new Error(`${visible(`${where.host}:${where.port}`)}: ${visible(started.message)}`);
     return {
       json: { ...where, expires: started.expires },
-      text: `The display now shows a 6 digit code. Read it there, then within ${started.expires} seconds run:\n  dhub displays pair --code 123456`,
+      text: `The display at ${visible(where.host)}:${where.port} now shows a 6 digit code. Read it there, then within ${started.expires} seconds run:\n  dhub displays pair --code 123456`,
     };
   }
   if (!/^\d{6}$/.test(code!)) throw new UsageError("The code is 6 digits.");
@@ -57,7 +67,7 @@ async function pair(context: Context): Promise<Output> {
     ...(playlist !== undefined && { playlistId: playlistId(state, playlist) }),
   };
   const finished = await hub.finishPairing(code!);
-  if (!finished.ok) throw new Error(finished.retry ? `${finished.message} Try the code again.` : finished.message);
+  if (!finished.ok) throw new Error(finished.retry ? `${visible(finished.message)} Try the code again.` : visible(finished.message));
   if (Object.keys(patch).length) await hub.updateDevice(finished.device.id, patch);
   return after(context, finished.device.id, (name) => `Paired ${name}.`);
 }
@@ -98,7 +108,7 @@ export const displays: Group = {
       async run(context) {
         const [device] = await withTarget(context, findDisplay);
         await context.client.hub.updateDevice(device.id, { name: context.arg(1) });
-        return after(context, device.id, (name) => `Renamed ${device.name} to ${name}.`);
+        return after(context, device.id, (name) => `Renamed ${visible(device.name)} to ${name}.`);
       },
     },
     {
@@ -116,7 +126,7 @@ export const displays: Group = {
         const [device, state] = await withTarget(context, findDisplay);
         const id = playlistId(state, context.arg(1));
         await context.client.hub.updateDevice(device.id, { playlistId: id });
-        const playing = state.library.playlists.find((p) => p.id === id)?.name;
+        const playing = visible(state.library.playlists.find((p) => p.id === id)?.name ?? "");
         return after(context, device.id, (name) => (playing ? `${name} now plays ${playing}.` : `${name} has no playlist now.`));
       },
     },
@@ -127,7 +137,7 @@ export const displays: Group = {
       async run(context) {
         const [device] = await withTarget(context, findDisplay);
         await context.client.hub.identifyDevice(device.id);
-        return { json: { identified: device.id }, text: `${device.name} is showing its name.` };
+        return { json: { identified: device.id }, text: `${visible(device.name)} is showing its name.` };
       },
     },
     {
@@ -136,9 +146,9 @@ export const displays: Group = {
       async run(context) {
         const [device, state] = await withTarget(context, findDisplay);
         const playlist = state.library.playlists.find((p) => p.id === device.playlistId);
-        requireYes(context, `This unpairs and forgets ${device.name}${playlist ? `, which is playing ${playlist.name}` : ""}.`);
+        requireYes(context, `This unpairs and forgets ${visible(device.name)}${playlist ? `, which is playing ${visible(playlist.name)}` : ""}.`);
         await context.client.hub.removeDevice(device.id);
-        return { json: { removed: device.id }, text: `Removed ${device.name}.` };
+        return { json: { removed: device.id }, text: `Removed ${visible(device.name)}.` };
       },
     },
   ],
