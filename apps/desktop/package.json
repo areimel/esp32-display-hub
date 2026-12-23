@@ -1,0 +1,43 @@
+{
+  "name": "@display-hub/desktop",
+  "productName": "Display Hub",
+  "version": "0.1.0",
+  "description": "Studio for building screens and playlists for ESP32 displays",
+  "author": "Alec Reimel",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build && node scripts/build-electron.mjs",
+    "test:e2e": "pnpm build && playwright test",
+    "dist": "pnpm build && electron-builder --linux deb --x64 --publish never"
+  },
+  "devDependencies": {
+    "@display-hub/core": "workspace:*",
+    "@display-hub/simulator": "workspace:*",
+    "@display-hub/studio": "workspace:*",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/ws": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "bonjour-service": "^1.4.4",
+    "electron": "^45.3.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
+    "@improv-wifi/serial-sdk": "^3.1.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "ws": "catalog:"
+  }
+}

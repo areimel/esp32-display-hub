@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/400.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+/* Tailwind scans the studio wherever an app mounts it. */
+@source "./";
+
+@custom-variant dark (&:is(.dark *));
+
+/* One dark theme for now: the displays' own palette (src/render/painter.ts). */
+:root {
+  --radius: 0.375rem;
+  --background: #141310;
+  --foreground: #efebe0;
+  --card: #1c1b17;
+  --card-foreground: #efebe0;
+  --popover: #22211c;
+  --popover-foreground: #efebe0;
+  --primary: #ff5b1a;
+  --primary-foreground: #1a0a03;
+  --secondary: #2a2822;
+  --secondary-foreground: #efebe0;
+  --muted: #22211c;
+  --muted-foreground: #a39e90;
+  --accent: #2a2822;
+  --accent-foreground: #efebe0;
+  --destructive: #ef4a3f;
+  --border: #39372f;
+  --input: #45423a;
+  --ring: #ff5b1a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Barlow", sans-serif;
+  --font-display: "Barlow Condensed", sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@display-hub/simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "start": "tsx src/cli.ts", "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": { "@display-hub/core": "workspace:*", "bonjour-service": "^1.4.4", "ws": "catalog:" },
+  "devDependencies": { "@types/node": "catalog:", "@types/ws": "catalog:", "tsx": "^4.23.16", "typescript": "catalog:", "vitest": "catalog:" }
+}

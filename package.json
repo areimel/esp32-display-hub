@@ -1,0 +1,19 @@
+{
+  "name": "esp32-display-hub",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @display-hub/desktop dev",
+    "sim": "pnpm --filter @display-hub/simulator start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @display-hub/desktop build",
+    "test:e2e": "pnpm --filter @display-hub/desktop test:e2e",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "firmware:check": "bash firmware/scripts/check.sh"
+  }
+}

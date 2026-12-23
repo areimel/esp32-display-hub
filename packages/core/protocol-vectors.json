@@ -1,0 +1,229 @@
+{
+ "_comment": "Shared by packages/core/tests and firmware/test/test_hub_protocol. See docs/protocol.md.",
+ "deviceMessages": [
+  {
+   "t": "hello",
+   "v": 1,
+   "id": "94a990c00708",
+   "model": "NerdMiner Stick",
+   "fw": "v0.1.0",
+   "w": 320,
+   "h": 170,
+   "round": false,
+   "mono": false,
+   "buttons": 2,
+   "paired": false,
+   "maxStrip": 8192
+  },
+  {
+   "t": "pairing",
+   "expires": 60
+  },
+  {
+   "t": "paired",
+   "token": "00112233445566778899aabbccddeeff"
+  },
+  {
+   "t": "ready"
+  },
+  {
+   "t": "denied",
+   "reason": "token"
+  },
+  {
+   "t": "shown",
+   "seq": 65535
+  },
+  {
+   "t": "button",
+   "i": 1,
+   "g": "long"
+  },
+  {
+   "t": "status",
+   "battery": -1,
+   "charging": false,
+   "rssi": -61
+  },
+  {
+   "t": "pong"
+  },
+  {
+   "t": "error",
+   "msg": "strip: bad size"
+  }
+ ],
+ "appMessages": [
+  {
+   "t": "pair"
+  },
+  {
+   "t": "code",
+   "code": "004217"
+  },
+  {
+   "t": "auth",
+   "token": "00112233445566778899aabbccddeeff"
+  },
+  {
+   "t": "brightness",
+   "value": 128
+  },
+  {
+   "t": "identify"
+  },
+  {
+   "t": "unpair"
+  },
+  {
+   "t": "ping"
+  }
+ ],
+ "badAppMessages": [
+  "",
+  "{",
+  "[]",
+  "{\"t\":\"code\",\"code\":\"12\"}",
+  "{\"t\":\"code\",\"code\":\"12a456\"}",
+  "{\"t\":\"code\"}",
+  "{\"t\":\"auth\"}",
+  "{\"t\":\"brightness\",\"value\":0}",
+  "{\"t\":\"brightness\",\"value\":256}",
+  "{\"t\":\"nope\"}"
+ ],
+ "rgb565": [
+  {
+   "rgb": [
+    255,
+    0,
+    0
+   ],
+   "hex": "f800"
+  },
+  {
+   "rgb": [
+    0,
+    255,
+    0
+   ],
+   "hex": "07e0"
+  },
+  {
+   "rgb": [
+    0,
+    0,
+    255
+   ],
+   "hex": "001f"
+  },
+  {
+   "rgb": [
+    255,
+    91,
+    26
+   ],
+   "hex": "fac3"
+  },
+  {
+   "rgb": [
+    20,
+    19,
+    16
+   ],
+   "hex": "1082"
+  }
+ ],
+ "mono1": [
+  {
+   "width": 10,
+   "white": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    1
+   ],
+   "hex": "aac0"
+  }
+ ],
+ "strips": [
+  {
+   "name": "last strip, 2x2 rgb565",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "seq": 258,
+   "y": 2,
+   "rows": 2,
+   "last": true,
+   "hex": "0101020102000200f80007e0001ffac3"
+  },
+  {
+   "name": "middle strip, 10x1 mono1",
+   "w": 10,
+   "h": 3,
+   "format": "mono1",
+   "seq": 1,
+   "y": 0,
+   "rows": 1,
+   "last": false,
+   "hex": "0100010000000100aac0"
+  }
+ ],
+ "badStrips": [
+  {
+   "name": "too short for a header",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "01000100"
+  },
+  {
+   "name": "unknown type",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "020101000000010000000000"
+  },
+  {
+   "name": "pixels missing",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "010101000000020000000000"
+  },
+  {
+   "name": "pixels left over",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "0101010000000100000000000000"
+  },
+  {
+   "name": "rows past the bottom",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "01010100030002000000000000000000"
+  },
+  {
+   "name": "y wraps past 65535",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "01010100ffff010000000000"
+  },
+  {
+   "name": "no rows",
+   "w": 2,
+   "h": 4,
+   "format": "rgb565",
+   "hex": "0101010000000000"
+  }
+ ]
+}

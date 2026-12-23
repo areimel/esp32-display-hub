@@ -1,0 +1,45 @@
+# Display protocol v1
+
+The display is a WebSocket server; the Display Hub app is the client. The app
+draws every picture and the display only shows pixels. Message shapes live in
+`packages/core/src/protocol/messages.ts`; the C++ side is `firmware/lib/hub`.
+Both are tested against `packages/core/protocol-vectors.json`.
+
+## Finding a display
+
+The display advertises `_displayhub._tcp` over mDNS on port 7780 with a TXT
+record `id=<mac>`. The endpoint is `ws://<host>:7780/ws`. An address can also be
+typed in. Traffic is not encrypted: use it on a network you trust.
+
+## Session
+
+JSON text messages, each with a `t` field. Unknown messages are ignored.
+
+1. On connect the display sends `hello` (id, panel, buttons, `paired`, `maxStrip`).
+2. A new app sends `pair`. The display shows a random 6-digit code and answers
+   `pairing`. The app sends `code`; the display stores a new random 128-bit token,
+   answers `paired`, and the link is authenticated: `ready` follows.
+   Three wrong codes or 60 seconds end the attempt (`denied`: `code`, `expired`).
+3. A known app sends `auth` with its token and gets `ready`, or `denied: token`.
+4. A paired display refuses `pair` with `denied: paired`. To pair again, remove the
+   display in the app, or hold its buttons while it starts.
+5. One authenticated app at a time: the newest one wins and the older link is closed.
+   Anything but `pair`, `code`, `auth` and `ping` on an unauthenticated link gets
+   `denied: auth`.
+
+The app sends `ping` every 10 seconds and drops the link after 25 seconds of
+silence. The display sends `status` on `ready` and every 30 seconds, and `button`
+for each gesture.
+
+## Frames
+
+Binary messages carry strips of full-width rows: an 8-byte little-endian header
+(`type`=1, `flags` bit 0 = last strip, `seq` u16, `y` u16, `rows` u16) and pixels in
+`rgb565` (big-endian) or, on e-ink, `mono1` (MSB first, 1 = white). A message never
+exceeds `maxStrip`, so a display without PSRAM needs no full frame in memory.
+Rows that did not change may be left out; after a (re)connect the first frame is
+complete. The display answers `shown` once the last strip is on the panel, and the
+app sends no other frame before that. A strip with a wrong size or out-of-range
+rows is dropped and answered with `error`.
+
+The display keeps its last picture when the app goes away.
