@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 3,
+  "version": "v1.2.3",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "configSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "project": {
+    "name": "Fixture Starter",
+    "tagline": "A fixture tagline.",
+    "description": "A fixture description for tests."
+  },
+  "config": { "project": { "name": "Fixture Starter" } },
+  "boards": [
+    {
+      "id": "sticks3",
+      "label": "M5Stack Stick-S3",
+      "chip": "ESP32-S3",
+      "buttons": 2,
+      "touchZones": 0,
+      "touch": false,
+      "display": { "width": 240, "height": 135, "round": false, "mono": false },
+      "sd": false,
+      "battery": true,
+      "features": ["ble_hid", "wifi"],
+      "manifest": "sticks3/manifest.json",
+      "parts": [
+        { "path": "sticks3/bootloader.bin", "offset": 0, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" },
+        { "path": "sticks3/firmware.bin", "offset": 65536, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" }
+      ]
+    },
+    {
+      "id": "esp32",
+      "label": "ESP32 DevKit (classic)",
+      "chip": "ESP32",
+      "buttons": 1,
+      "touchZones": 0,
+      "touch": false,
+      "display": false,
+      "sd": false,
+      "battery": false,
+      "features": ["wifi"],
+      "manifest": "esp32/manifest.json",
+      "parts": [
+        { "path": "esp32/bootloader.bin", "offset": 4096, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" },
+        { "path": "esp32/firmware.bin", "offset": 65536, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" }
+      ]
+    },
+    {
+      "id": "cyd",
+      "label": "CYD ESP32-2432S028R (ILI9341)",
+      "chip": "ESP32",
+      "buttons": 2,
+      "touchZones": 2,
+      "touch": true,
+      "display": { "width": 320, "height": 240, "round": false, "mono": false },
+      "sd": true,
+      "battery": false,
+      "features": ["wifi"],
+      "manifest": "cyd/manifest.json",
+      "parts": [
+        { "path": "cyd/bootloader.bin", "offset": 4096, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" },
+        { "path": "cyd/firmware.bin", "offset": 65536, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" }
+      ]
+    },
+    {
+      "id": "stopwatch",
+      "label": "M5Stack StopWatch",
+      "chip": "ESP32-S3",
+      "buttons": 2,
+      "touchZones": 0,
+      "touch": true,
+      "display": { "width": 466, "height": 466, "round": true, "mono": false },
+      "sd": false,
+      "battery": true,
+      "features": ["wifi"],
+      "manifest": "stopwatch/manifest.json",
+      "parts": [
+        { "path": "stopwatch/bootloader.bin", "offset": 0, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" },
+        { "path": "stopwatch/firmware.bin", "offset": 65536, "size": 4, "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a" }
+      ]
+    }
+  ]
+}

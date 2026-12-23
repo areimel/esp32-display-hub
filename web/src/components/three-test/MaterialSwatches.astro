@@ -1,0 +1,36 @@
+---
+/* Classes: swatches, swatch, swatch-chip, swatch-name, swatch-meta, muted */
+import ForDevice from "./ForDevice.astro";
+import type { LabDevice } from "./facts";
+interface Props {
+  devices: LabDevice[];
+}
+const { devices } = Astro.props;
+---
+
+{
+  devices.map(({ look }, i) => (
+    <ForDevice id={look.id} active={i === 0}>
+      <ul class="swatches" aria-label={`Materials of ${look.name}`}>
+        {Object.entries(look.materials).map(([slot, m]) => (
+          <li class="swatch">
+            <span class="swatch-chip" aria-hidden="true">
+              <span style={`background:${m.color};opacity:${m.additive ? 1 : m.opacity}`} />
+            </span>
+            <div>
+              <p class="swatch-name">{slot}</p>
+              <p class="swatch-meta">
+                {m.color} · roughness {m.roughness}
+                {m.metalness > 0 && ` · metalness ${m.metalness}`}
+                {m.opacity < 1 && ` · opacity ${m.opacity}`}
+                {m.additive && " · added over the screen"}
+                {look.glassSlots?.includes(slot) && " · glass slot"}
+              </p>
+              <p class="muted">{m.note}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </ForDevice>
+  ))
+}

@@ -1,0 +1,56 @@
+---
+/* Classes: lab-cols, panel (via Panel), kv (via KeyValue), views-table, muted */
+import Panel from "../Panel.astro";
+import KeyValue from "../KeyValue.astro";
+import ForDevice from "./ForDevice.astro";
+import { camera, lighting, motion, VIEW_NAMES } from "../../lib/device3d/look";
+import type { LabDevice } from "./facts";
+interface Props {
+  devices: LabDevice[];
+}
+const { devices } = Astro.props;
+const vec = (v: readonly number[]) => v.join(", ");
+const { environment: env, key, rim } = lighting;
+---
+
+<div class="lab-cols">
+  <Panel tag="Shared" title="Lights">
+    <KeyValue
+      items={[
+        { label: "Environment", value: `${env.source}, intensity ${env.intensity}, blur ${env.blur}` },
+        { label: "Softbox", value: `${env.softbox.color}, strength ${env.softbox.strength}, size ${vec(env.softbox.size)}, at ${vec(env.softbox.position)}` },
+        { label: "Key", value: `${key.color}, intensity ${key.intensity}, at ${vec(key.position)}. ${key.note}` },
+        { label: "Rim", value: `${rim.color}, intensity ${rim.intensity}, at ${vec(rim.position)}. ${rim.note}` },
+        { label: "Tone mapping", value: `${lighting.toneMapping}, exposure ${lighting.exposure}` },
+      ]}
+    />
+  </Panel>
+  <Panel tag="Shared" title="Camera and motion">
+    <KeyValue
+      items={[
+        { label: "Lens", value: `field of view ${camera.fov}°, near ${camera.near} m, far ${camera.far} m` },
+        { label: "Entrance", value: `from yaw ${motion.entrance.fromYaw}° over ${motion.entrance.ms} ms` },
+        { label: "Idle sway", value: `±${motion.sway.yaw}° yaw, ±${motion.sway.pitch}° pitch, ${motion.sway.periodS} s period` },
+        { label: "Drag", value: `up to ${motion.drag.maxYaw}° yaw, ${motion.drag.maxPitch}° pitch, ${motion.drag.degPerPx}° per px; arrow keys ${motion.drag.keyDegPerS}°/s` },
+        { label: "Spring back", value: `half-life ${motion.halfLifeS.settle} s settling, ${motion.halfLifeS.release} s on release, ${motion.halfLifeS.view} s between views` },
+      ]}
+    />
+  </Panel>
+  {
+    devices.map(({ look }, i) => (
+      <ForDevice id={look.id} active={i === 0}>
+        <Panel tag="This device" title={`Viewpoints: ${look.name}`}>
+          <KeyValue
+            items={[
+              ...VIEW_NAMES.filter((n) => look.views[n]).map((n) => {
+                const v = look.views[n];
+                return { label: n, value: `yaw ${v.yaw}°, pitch ${v.pitch}°, ${v.distance} m. ${v.note}` };
+              }),
+              { label: "Shadow", value: `floor y ${look.shadow.y} m, size ${look.shadow.size} m, opacity ${look.shadow.opacity}` },
+            ]}
+          />
+        </Panel>
+      </ForDevice>
+    ))
+  }
+</div>

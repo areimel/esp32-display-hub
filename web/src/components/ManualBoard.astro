@@ -1,0 +1,33 @@
+---
+/* Classes: manual-board, manual-board-screen, board-family, board-meta, board-status, btn, btn-ghost.
+   A board that is built from source and never offered by the installer. */
+import DeviceScreen from "./DeviceScreen.astro";
+import { boardStatus, site } from "../content/site";
+import { boardSpecs } from "../lib/project";
+interface Props {
+  board: (typeof site.manualBoards)[number];
+}
+const { board } = Astro.props;
+---
+
+<section class="board-family" aria-labelledby={`manual-${board.id}`}>
+  <h3 id={`manual-${board.id}`}>{board.label}: build it yourself</h3>
+  <div class="manual-board">
+    <div class="manual-board-screen"><DeviceScreen id={board.id} /></div>
+    <div class="board-card-text">
+      <p class="board-meta">{boardSpecs(board).join(", ")}</p>
+      <p class="board-status">{boardStatus(board.id)}</p>
+      <p>{board.reason}</p>
+      <p>{board.warning}</p>
+      {
+        site.repository ? (
+          <a class="btn btn-ghost" href={`${site.repository}/blob/main/${board.guide}`}>
+            Read the {board.label} guide
+          </a>
+        ) : (
+          <p class="board-meta">Full steps are in {board.guide.split("#")[0]}.</p>
+        )
+      }
+    </div>
+  </div>
+</section>

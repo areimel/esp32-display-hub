@@ -1,0 +1,121 @@
+# M5Stack StackChan (K151): a desktop robot. A CoreS3 is its face; behind it the head
+# shell tilts on a servo body that pans on a base. Preview only: not a board in this
+# template. Keys are explained in ../stopwatch/model.yaml. Source units are millimetres.
+name: M5Stack StackChan (K151)
+
+# The ten StackChan STLs do NOT share one assembly frame: M5Stack laid the groups out
+# side by side for the drawing. The ServoBody group (ServoBody, ServoSideCover) is the
+# frame used here; every other file is moved into it:
+# - Base: only shifted in x (its servo hub sits on the pan axis x=229.73, y=-320.56, and
+#   the body's skirt rests on its ring), so offset [123, 0, 0].
+# - MainBody (head shell): x to the pan axis; z unchanged (its centre z=9.3 is the tilt
+#   axis of the body's bearing peg); y +12.2 so the tilt-arm pocket inside each side wall
+#   (pivot 17.5 mm behind the shell's front edge) sits on that peg. Its front (CoreS3 end)
+#   is -y, like the base's front notch.
+# - BaseCover: dropped into the base's open bottom, flush with it, notch to notch.
+# - LightGuideBar-A/B: turned 45 degrees into the diagonal slots on the head's two top edges.
+# The CoreS3 itself is not in the StackChan set; its front frame comes from M5Stack's
+# CoreS3 STL (an assembled copy plus an exploded one; keep selects the exploded front
+# frame). Its glass and LCD are not modelled anywhere, so the face is screen, mask and
+# glass rects in the frame's opening. Left out: ServoArm, BearingFixture and ServoCover
+# sit inside the head and are not seen from outside.
+sources:
+  - name: body
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-ServoBody.stl
+    sha256: c21e35ad812b71aa44933055d3873090ae8c184479edf8e66e1fe595df598e1b
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+  - name: battery-cover
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-ServoSideCover.stl
+    sha256: b4e7906d2f4c5b4d5950c9421b8eadc9ba74b6073f5cee0a67835207d55135ce
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+  - name: base
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-Base.stl
+    sha256: 46990c8941eca02082eca9b11b7dfdefd03d435142c52daee3dc95e1196271c8
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+    offset: [123, 0, 0]
+  - name: base-cover
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-BaseCover.stl
+    sha256: 938ff6547f93ae7f20b26e253e0ee6221d9418c4ce2ea07bce52f8cee0a61495
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+    offset: [229.73, -338.45, 10.19]
+  - name: head
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-MainBody.stl
+    sha256: 5495cd313847c2c135fa0309ee64747b93794e3d464a08e76d518b73b13a3107
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+    offset: [-246, 12.2, 0]
+  - name: light-a
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-LightGuideBar-A.stl
+    sha256: 05313220a4c3734dd0c412a9de04349e4f9b55024ff3a382ea0d85c1d297d2a3
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+    rotate: [0, -135, 0]
+    offset: [208.66, -320.0, 30.29]
+  - name: light-b
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K151_StackChan/Structures/StackChan-LightGuideBar-B.stl
+    sha256: ba640a41fde8b197a20579814fd8ca94eba44e7b4cbcae3096d6a1e556dd7db2
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan
+    rotate: [0, -45, 0]
+    offset: [250.80, -320.0, 30.29]
+  # CoreS3 front frame: turned 180 degrees about x (its front is +y, its top -z in the file).
+  - name: cores3
+    url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K128_CoreS3/Structures/CoreS3.stl
+    sha256: e113f76db8d829b8737cfcc79c1835fa98274a9fc828ef5df5173b1c9c58e585
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K128_CoreS3
+    rotate: [180, 0, 0]
+    offset: [-18.66, -362.01, 9.3]
+
+units: 0.001
+
+# The face is -y, up is +z (output right is then +x).
+orient:
+  front: -y
+  up: +z
+
+# The assembled robot spans x 205..255; the CoreS3 file's other copies lie outside.
+keep:
+  x: [200, 260]
+
+parts:
+  - { name: head, material: shell, pick: largest, file: head }
+  - { name: face-frame, material: frame, pick: largest, file: cores3 }
+  - { name: body, material: body, pick: largest, file: body }
+  - { name: battery-cover, material: cover, pick: largest, file: battery-cover }
+  - { name: base, material: base, pick: largest, file: base }
+  - { name: base-cover, material: base-cover, pick: largest, file: base-cover }
+  - { name: light-a, material: light, pick: largest, file: light-a }
+  - { name: light-b, material: light, pick: largest, file: light-b }
+
+# Front to back in the CoreS3 frame's 51 x 51 opening (frame front face y=-355.31, glass
+# ledge y=-353.8): glass, screen, then the opaque black print around the panel. The panel
+# is 2.0 in, 320 x 240, about 40.8 x 30.6 mm, centred across and about 1 mm above centre
+# (from M5Stack's product photo). interior is a dark wall just behind the CoreS3 frame,
+# facing back: the head shell is open at the back, where the real unit shows its PCB.
+rects:
+  - { name: glass, material: glass, center: [229.73, -355.25, 9.3], width: 51.0, height: 51.0, radius: 2, facing: front, uv: true }
+  - { name: screen, material: screen, center: [229.73, -355.0, 10.3], width: 40.8, height: 30.6, facing: front, uv: true }
+  - { name: mask, material: mask, center: [229.73, -354.8, 9.3], width: 51.0, height: 51.0, radius: 2, facing: front, uv: false }
+  - { name: interior, material: interior, center: [229.73, -339.0, 9.3], width: 50.5, height: 50.5, facing: back, uv: false }
+
+smooth: 35
+
+simplify: { ratio: 0.5, error: 0.001 }
+
+maxKiB: 400
+
+# docs.m5stack.com/en/StackChan: 2.0 inch IPS LCD, 320 x 240.
+screen: { pixels: [320, 240] }

@@ -1,0 +1,35 @@
+name: M5Stack PaperMono (C153)
+sources:
+  - url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/C153_PaperMono/Structures/PaperMono.stl
+    sha256: 23201352f9c4074e0cb610311b585e8e5080df99884701607039ff7fe06784f5
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/C153_PaperMono
+units: 0.001
+orient: { front: +z, up: -x }
+keep:
+  x: [-2, 62]
+parts:
+  - { name: body, material: body, pick: largest }
+  - { name: key-a, material: key-a, pick: { near: { y: 88.65 } } }
+  - { name: key-b, material: key-b, pick: { near: { y: 76.65 } } }
+  - { name: power, material: power, pick: { near: { y: 44.65 } } }
+# Source axes (z is the thickness, -8..0): the STL is one shell with an open +z side (the
+# pocket where the e-paper module sits), a closed -z back plate with an open lower part
+# (the NFC pad, seen in M5Stack's photo as a black pad on the back) and three buttons on the
+# left edge (x about 0) when held upright, as in M5Stack's C153 product pictures. The
+# firmware's status screen is laid out for landscape panels (portrait 480x800 clips it), so
+# the model lies on its side: front +z, up -x puts the buttons along the top edge, key A on
+# the right. Which landscape way round real firmware would use is not observed.
+# The file also holds a second copy of the shell and a second set of buttons at x > 90
+# (exploded view): dropped by keep.
+# screen: the 480x800 panel turned to 800x480, at 5:3; sits at the front with a pale frame (mask) behind it.
+rects:
+  - { name: screen, material: screen, center: [31.3, 55.0, -0.5], width: 88.0, height: 52.8, facing: front, uv: true }
+  - { name: mask, material: mask, center: [31.3, 50.5, -0.7], width: 97.5, height: 57.5, radius: 1.5, facing: front, uv: false }
+  - { name: nfc, material: nfc, center: [31.3, 18.0, -7.4], width: 34.0, height: 57.0, radius: 1.5, facing: back, uv: false }
+
+smooth: 35
+# 3.97" 4-level grey e-paper, SSD1677, 480 x 800 native portrait
+# (https://docs.m5stack.com/en/core/PaperMono); used here in landscape.
+screen: { pixels: [800, 480], mono: true }

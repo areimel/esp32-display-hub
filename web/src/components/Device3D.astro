@@ -1,0 +1,53 @@
+---
+/* Classes: device3d (and -hero, -small), device3d-fallback, device3d-host, device3d-canvas.
+   A device as a 3D model on a turntable with its simulated screen on the
+   display. The 2D DeviceScreen sits inside as the fallback (no JS, no WebGL,
+   a load error) and fades out once the first 3D frame has drawn. Data
+   attributes on the root: data-device3d, data-device (id in
+   lib/device3d/devices), data-view, data-glb, data-screen (image URL; absent =
+   panel off), data-label, data-state (loading | ready | fallback). The look
+   data is imported client-side by id. The viewer's API: lib/device3d/registry.ts. */
+import "../styles/device3d.css";
+import { deviceFor } from "../lib/device3d/devices";
+import type { ViewName } from "../lib/device3d/look";
+import { withBase } from "../lib/project";
+import { screenFor } from "../lib/screens";
+import DeviceScreen from "./DeviceScreen.astro";
+
+interface Props {
+  /** Id of a device in lib/device3d/devices. */
+  device: string;
+  /** The screen image; defaults to the board's simulated status screen. */
+  screen?: ImageMetadata | string;
+  view?: ViewName;
+  size?: "hero" | "small";
+  /** Box width / height; defaults to the device's own aspect. */
+  aspect?: number;
+  /** What the screen shows, spoken as part of the model's description. */
+  alt?: string;
+}
+const { device, screen = screenFor(device), view = "hero", size = "hero", alt, aspect } = Astro.props;
+const look = deviceFor(device);
+const screenUrl = typeof screen === "string" ? screen : screen?.src;
+const label = look.label(alt ?? (screenUrl ? "its simulated status screen" : undefined));
+---
+
+<div
+  class:list={["device3d", `device3d-${size}`]}
+  style={`--device3d-aspect:${aspect ?? look.aspect}`}
+  data-device3d
+  data-state="loading"
+  data-device={device}
+  data-view={view}
+  data-glb={withBase(look.glb)}
+  data-screen={screenUrl}
+  data-label={label}
+>
+  <div class="device3d-fallback"><DeviceScreen id={device} round={look.screen.round} /></div>
+  <div class="device3d-host" data-device3d-host></div>
+</div>
+
+<script>
+  import { mountDevices } from "../lib/device3d/mount";
+  mountDevices();
+</script>

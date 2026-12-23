@@ -1,0 +1,121 @@
+---
+/* Classes: flat, flat-canvas, flat-side, lab-group, btn, btn-ghost, note, muted, code.
+   The live screen canvas mirrored 1:1, and the custom-screen hook demo. */
+import { screenHookCode } from "./code";
+---
+
+<div class="flat">
+  <canvas class="flat-canvas" id="flat-canvas" aria-label="The screen the 3D model shows, drawn flat and unscaled."></canvas>
+  <div class="flat-side">
+    <p id="flat-size" class="muted" role="status">Waiting for the viewer.</p>
+    <div class="lab-row">
+      <span class="lab-label" id="feed-label">Screen source</span>
+      <div class="lab-group" role="group" aria-labelledby="feed-label">
+        <button type="button" class="btn btn-ghost" data-feed="image" aria-pressed="true">Simulated PNG</button>
+        <button type="button" class="btn btn-ghost" data-feed="custom" aria-pressed="false">Custom screen</button>
+      </div>
+    </div>
+    <p class="muted">
+      The custom screen is a small clock and counter drawn in the browser with this site's colours, at the panel's
+      pixel size. It stands in for a firmware UI that a future project draws itself.
+    </p>
+    <pre class="code" tabindex="0"><code>{screenHookCode}</code></pre>
+    <p class="note">
+      The simulated PNG comes from <code>scripts/sim.py</code>. It shows what the firmware's display code draws on the
+      host, not a photo of a real screen. Round devices show only the circle inside this rectangle.
+    </p>
+  </div>
+</div>
+
+<script>
+  import { canvasFeed, imageFeed, offFeed } from "../../lib/device3d/screenFeed";
+  import type { Device3DViewer } from "../../lib/device3d/types";
+  import { onLabViewer, type LabDeviceData } from "./lab";
+
+  const canvas = document.getElementById("flat-canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d")!;
+  const size = document.getElementById("flat-size")!;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-feed]")];
+  let viewer: Device3DViewer | null = null;
+  let device: LabDeviceData | null = null;
+  let stop = () => {};
+
+  const press = (name: string) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.feed === name)));
+
+  /** A clock and counter in the site's colours; one unit is one panel pixel. */
+  function customFeed(d: LabDeviceData) {
+    const css = getComputedStyle(document.documentElement);
+    const color = (name: string) => css.getPropertyValue(name).trim();
+    const [w, h] = d.pixels;
+    const unit = Math.min(w, h);
+    let start: number | undefined;
+    let last = -1;
+    return canvasFeed(d.pixels, d.scale, (g, now) => {
+      start ??= now;
+      const tenths = Math.floor((now - start) / 100);
+      if (tenths === last) return false;
+      last = tenths;
+      const seconds = Math.floor(tenths / 10);
+      const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map((n) => String(n).padStart(2, "0"))
+        .join(":");
+      g.fillStyle = color("--bg");
+      g.fillRect(0, 0, w, h);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = color("--ink");
+      g.font = `${Math.round(unit * 0.16)}px ${color("--mono")}`;
+      g.fillText(clock, w / 2, h * 0.42);
+      g.fillStyle = color("--dim");
+      g.font = `${Math.round(unit * 0.07)}px ${color("--mono")}`;
+      g.fillText(`count ${tenths}`, w / 2, h * 0.58);
+      const bar = unit * 0.5;
+      g.strokeStyle = color("--line");
+      g.strokeRect(w / 2 - bar / 2, h * 0.7, bar, unit * 0.04);
+      g.fillStyle = color("--accent");
+      g.fillRect(w / 2 - bar / 2, h * 0.7, (bar * (tenths % 10)) / 9, unit * 0.04);
+    });
+  }
+
+  async function show(name: string) {
+    if (!viewer || !device) return;
+    const d = device;
+    const feed =
+      name === "custom"
+        ? customFeed(d)
+        : d.screen
+          ? await imageFeed(d.screen, d.pixels, d.scale)
+          : offFeed(d.pixels, d.scale);
+    if (viewer === null || device !== d) return;
+    viewer.setScreen(feed);
+    press(name);
+  }
+
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.feed!)));
+
+  onLabViewer((v, d) => {
+    stop();
+    viewer = v;
+    device = d;
+    press("image");
+    buttons.forEach((b) => (b.disabled = !v));
+    if (!v) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      size.textContent = "No live screen: the 3D viewer is loading or unavailable.";
+      return;
+    }
+    const [w, h] = d.pixels;
+    stop = v.onScreen((source) => {
+      if (canvas.width !== source.width || canvas.height !== source.height) {
+        canvas.width = source.width;
+        canvas.height = source.height;
+        canvas.style.setProperty("--flat-w", `${source.width}px`);
+      }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(source, 0, 0);
+    });
+    size.textContent = `${d.name}: panel ${w} × ${h} px, canvas ${w * d.scale} × ${h * d.scale} px${
+      d.screen ? ", simulated status screen." : ". No simulated screen yet, so the panel is off."
+    }`;
+  });
+</script>

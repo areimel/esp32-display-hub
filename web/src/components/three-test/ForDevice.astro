@@ -1,0 +1,12 @@
+---
+/* Classes: (none). Content that belongs to one device: shown only while that
+   device is selected in the workbench (the script toggles `hidden`). */
+interface Props {
+  id: string;
+  /** True for the device selected on first render. */
+  active: boolean;
+}
+const { id, active } = Astro.props;
+---
+
+<div data-for-device={id} hidden={!active}><slot /></div>

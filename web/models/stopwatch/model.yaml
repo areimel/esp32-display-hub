@@ -1,0 +1,110 @@
+# Model config for the M5Stack StopWatch (C152). Read by scripts/models/build-model.ts,
+# which writes public/models/<folder name>.glb. Every key is validated; an unknown key
+# is an error reported with its path. Lengths are in the units of the source file
+# ("units" scales them to metres). Coordinates marked "source" are in the STL's own axes.
+
+# Display name, for reports only.
+name: M5Stack StopWatch (C152)
+
+# The mesh files, a non-empty list; the parts below are picked from all of them together.
+# Each entry:
+#   name      optional; how parts refer to the file (`file:`). Defaults to the file name
+#             without its extension. Names are unique.
+#   url|path  exactly one. url is downloaded into models/.cache/ when missing; path is a
+#             file relative to this folder. Only .stl is read (see README for other formats).
+#   sha256    required for both; a file with another hash is refused.
+#   licence, author, page   credit; the credit line goes in CREDITS.md at the repo root.
+#   offset    optional [x, y, z] added to every vertex of this file (source units).
+#   rotate    optional [rx, ry, rz] degrees about X, then Y, then Z (before offset). Both let
+#             separate files be assembled into one device. Everything below (keep, near,
+#             disc and rect centres) is in these placed source coordinates.
+sources:
+  - url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/C152_StopWatch/Structures/StopWatch.stl
+    sha256: 48b292c76f929acb75868cba47ccda86800fbff7cfff172161df64ff87f220d5
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/C152_StopWatch
+
+# Metres per source unit (the STL is in millimetres).
+units: 0.001
+
+# Which source axis is the device front (the display side) and which is up. The output
+# has the front facing +Z and up as +Y, so seen from the front +X is to the right.
+# Values: +x -x +y -y +z -z. "up: +y" puts the empty diagonal of the button ring
+# (where the USB-C port is expected) at the bottom right.
+orient:
+  front: +x
+  up: +y
+
+# Which connected components to keep: a bounding-box filter in source coordinates. A
+# component is kept when its whole box lies within every given range ([min, max]).
+# The STL holds the assembled device and an exploded copy; the exploded one is out of range.
+keep:
+  z: [-26, 26]
+
+# Names every kept component. Each part becomes one node and one material slot (the
+# client assigns real materials by the slot name). "pick" is either "largest" (the
+# component with most triangles), "near": the component whose bounding-box centre is
+# nearest to the given source coordinates (any of x, y, z; omitted axes are ignored), or
+# "all": every component still unclaimed, merged into one mesh (for files with many tiny
+# shells). An optional "file: <source name>" limits a part to one source. Every kept
+# component must be named by exactly one part; the error lists the ones that are not,
+# with their boxes and triangle counts.
+parts:
+  - { name: body, material: body, pick: largest }
+  # Seen from the front, clockwise: power (7:30), Key A (10:30), Key B (1:30), then
+  # the USB-C port (4:30), as in M5Stack's product photo.
+  - { name: power, material: power, pick: { near: { y: -17.5, z: 17.5 } } }
+  - { name: key-a, material: key-a, pick: { near: { y: 17.7, z: 17.7 } } }
+  - { name: key-b, material: key-b, pick: { near: { y: 17.8, z: -17.8 } } }
+
+# Generated flat discs (a list; each is one node and one material slot). Fields:
+#   name, material  node name and material slot (all node names must be unique)
+#   center          a source point on the device axis; radius is in source units
+#   facing          front: faces the display side; back: faces the other way
+#   uv              true: UVs map the disc's bounding square to the unit square, as
+#                   seen from the side it faces (u left to right, v bottom to top),
+#                   so a square canvas texture shows its inscribed circle
+#   segments        optional, 64 by default
+# Front-to-back at the display: glass (flush with the front rim; the rim lip is at x=15,
+# the opening ledge at x=14.3, radius 23.7 to 24.5 measured from the mesh), screen (the
+# display), mask (opaque black filling the ring between the screen and the glass, like
+# the printed border under the real glass; 0.2 behind the screen), then the hollow body.
+# interior closes the back: the body's back face is at x=0 with a hole inside radius 8
+# plus slots, and its inner face at x=0.8; the disc sits at x=1.0 just inside it
+# (nothing else lies between it and the openings), so they show dark, not the page.
+discs:
+  - { name: screen, material: screen, center: [14.2, 0, 0], radius: 22, facing: front, uv: true, segments: 64 }
+  - { name: mask, material: mask, center: [14.0, 0, 0], radius: 24.4, facing: front, uv: false }
+  - { name: glass, material: glass, center: [14.9, 0, 0], radius: 24.4, facing: front, uv: true }
+  - { name: interior, material: interior, center: [1.0, 0, 0], radius: 24, facing: back, uv: false }
+
+# Generated flat rectangles, same idea as discs and also optional (none are used here).
+#   name, material, facing, uv   as for discs
+#   center          source point; width runs along the output's right (X) axis, height
+#                   along up (Y), both in source units, as seen from the side it faces
+#   radius          optional corner radius (source units), 0 by default
+#   segments        optional arc steps per rounded corner, 8 by default
+# UVs map the bounding rectangle to 0..1 as seen from the facing side.
+# rects:
+#   - { name: pad, material: pad, center: [14.2, 0, 0], width: 20, height: 10, radius: 2, facing: front, uv: true }
+
+# Normals: edges sharper than this angle (degrees) stay hard, flatter ones are smoothed.
+smooth: 35
+
+# Optional: reduce part triangles (generated discs and rects are never touched). ratio is the
+# share of vertices to keep (above 0, up to 1); error is the most it may deviate, as a
+# fraction of the mesh radius. Normals are computed after it, so hard edges stay hard.
+# simplify: { ratio: 0.5, error: 0.001 }
+
+# Optional: the build fails when the GLB is larger than this many KiB.
+# maxKiB: 400
+
+# Optional: quantize and meshopt-compress the geometry (KHR_mesh_quantization plus
+# EXT_meshopt_compression; the viewer decodes it). true by default; false writes plain
+# quantized buffers. Positions use 14 bits and UVs 14 bits; node and material names are kept.
+# compress: true
+
+# The device's display in pixels. Only validated here; other tools read it. round and mono
+# are optional (false by default). Matches boards/boards.yaml.
+screen: { pixels: [466, 466], round: true }

@@ -1,0 +1,174 @@
+---
+/* Classes: lab, lab-stage, lab-controls, lab-row, lab-label, lab-check, btn, btn-ghost, muted, device3d (via Device3D).
+   The viewer plus its controls. The script owns the selected device: it
+   updates the viewer root's data attributes, re-mounts with mountDevice,
+   swaps the 2D fallback and tells the other sections through lab.ts. */
+import Device3D from "../Device3D.astro";
+import DeviceScreen from "../DeviceScreen.astro";
+import { VIEW_NAMES } from "../../lib/device3d/look";
+import { clientData, type LabDevice } from "./facts";
+interface Props {
+  devices: LabDevice[];
+}
+const { devices } = Astro.props;
+const first = devices[0];
+---
+
+<div class="lab" id="lab">
+  <div class="lab-stage">
+    <Device3D device={first.look.id} />
+    {
+      devices.map(({ look }) => (
+        <template data-lab-fallback={look.id}>
+          <DeviceScreen id={look.id} round={look.screen.round} />
+        </template>
+      ))
+    }
+  </div>
+  <div class="lab-controls">
+    <div class="lab-row">
+      <span class="lab-label" id="lab-device-label">Device</span>
+      <div class="lab-group" role="group" aria-labelledby="lab-device-label">
+        {
+          devices.map(({ look }) => (
+            <button type="button" class="btn btn-ghost" data-lab-device={look.id} aria-pressed={look.id === first.look.id}>
+              {look.id}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="lab-row">
+      <span class="lab-label" id="lab-view-label">Viewpoint</span>
+      <div class="lab-group" role="group" aria-labelledby="lab-view-label">
+        {
+          VIEW_NAMES.map((name) => (
+            <button
+              type="button"
+              class="btn btn-ghost"
+              data-lab-view={name}
+              aria-pressed={name === "hero"}
+              title={first.look.views[name]?.note}
+            >
+              {name}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="lab-row">
+      <label class="lab-check"><input type="checkbox" data-lab-idle checked /> Idle sway</label>
+    </div>
+    <p class="muted" id="lab-status" role="status">Loading the 3D model.</p>
+    <p class="muted">Drag the device to turn it, or focus it and use the arrow keys. It springs back when you let go.</p>
+  </div>
+  <script type="application/json" id="lab-data" set:html={JSON.stringify(clientData(devices)).replace(/</g, "\\u003c")} />
+</div>
+
+<script>
+  import { mountDevice } from "../../lib/device3d/mount";
+  import { viewerFor } from "../../lib/device3d/registry";
+  import type { Device3DViewer } from "../../lib/device3d/types";
+  import { labDevices, setLabViewer, showDevice, type LabDeviceData } from "./lab";
+
+  const data = labDevices();
+  const root = document.querySelector<HTMLElement>("#lab [data-device3d]")!;
+  const host = root.querySelector<HTMLElement>("[data-device3d-host]")!;
+  const fallback = root.querySelector<HTMLElement>(".device3d-fallback")!;
+  const status = document.getElementById("lab-status")!;
+  const idle = document.querySelector<HTMLInputElement>("[data-lab-idle]")!;
+  const deviceButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-lab-device]")];
+  const viewButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-lab-view]")];
+
+  const params = new URLSearchParams(location.search);
+  let device: LabDeviceData = data.find((d) => d.id === params.get("device")) ?? data.find((d) => d.id === root.dataset.device)!;
+  let view = params.get("view") && params.get("view")! in device.views ? params.get("view")! : "hero";
+  let viewer: Device3DViewer | null = null;
+  // Mounts never overlap: while one runs, only the latest request is kept.
+  let busy = true; // the first mount is started by Device3D itself
+  let wanted = false;
+
+  idle.checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Points the viewer root and everything around it at `device` (no mounting). */
+  function apply(): void {
+    const d = root.dataset;
+    d.device = device.id;
+    d.glb = device.glb;
+    d.view = view;
+    d.label = device.label;
+    if (device.screen) d.screen = device.screen;
+    else delete d.screen;
+    root.style.setProperty("--device3d-aspect", String(device.aspect));
+    const template = document.querySelector<HTMLTemplateElement>(`template[data-lab-fallback="${device.id}"]`)!;
+    fallback.replaceChildren(template.content.cloneNode(true));
+    for (const b of deviceButtons) b.setAttribute("aria-pressed", String(b.dataset.labDevice === device.id));
+    for (const b of viewButtons) {
+      b.setAttribute("aria-pressed", String(b.dataset.labView === view));
+      b.title = device.views[b.dataset.labView!] ?? "";
+    }
+    showDevice(device.id);
+    const next = new URLSearchParams({ device: device.id, view });
+    history.replaceState(null, "", `${location.pathname}?${next}`);
+  }
+
+  function ready(v: Device3DViewer): void {
+    viewer = v;
+    v.setIdle(idle.checked);
+    status.textContent = `Showing ${device.name}${device.screen ? ", with its simulated screen" : ", panel off: no simulated screen yet"}.`;
+    setLabViewer(v, device);
+  }
+
+  function failed(): void {
+    viewer = null;
+    status.textContent = "The 3D model could not start (WebGL or the model file); the flat 2D device is shown instead.";
+    setLabViewer(null, device);
+  }
+
+  async function remount(): Promise<void> {
+    wanted = true;
+    if (busy) return;
+    busy = true;
+    while (wanted) {
+      wanted = false;
+      viewer = null;
+      status.textContent = `Loading ${device.name}.`;
+      setLabViewer(null, device);
+      try {
+        ready(await mountDevice(root));
+      } catch {
+        failed();
+      }
+    }
+    busy = false;
+  }
+
+  function choose(id: string): void {
+    if (id === device.id) return;
+    device = data.find((d) => d.id === id)!;
+    if (!(view in device.views)) view = "hero";
+    apply();
+    remount();
+  }
+
+  deviceButtons.forEach((b) => b.addEventListener("click", () => choose(b.dataset.labDevice!)));
+  for (const b of viewButtons) {
+    b.addEventListener("click", () => {
+      view = b.dataset.labView!;
+      root.dataset.view = view;
+      viewer?.setView(view as never);
+      apply();
+    });
+  }
+  idle.addEventListener("change", () => viewer?.setIdle(idle.checked));
+
+  // First mount: Device3D's own observer mounts from the attributes set here.
+  apply();
+  setLabViewer(null, device);
+  viewerFor(host)
+    .then(ready, failed)
+    .finally(() => {
+      busy = false;
+      if (wanted) remount();
+    });
+</script>

@@ -1,0 +1,33 @@
+{
+  "name": "esp32-starter-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "tsx scripts/check-firmware.ts && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "tsx --test tests/*.test.ts",
+    "models": "tsx scripts/models/build-model.ts"
+  },
+  "dependencies": {
+    "astro": "7.3.8",
+    "esp-web-tools": "10.5.2",
+    "three": "0.187.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/node": "22.20.5",
+    "@types/three": "0.187.0",
+    "meshoptimizer": "1.3.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

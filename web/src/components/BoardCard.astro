@@ -1,0 +1,37 @@
+---
+/* Classes: board-card, board-card-screen, board-card-text, board-name, board-status, board-meta */
+import DeviceScreen from "./DeviceScreen.astro";
+import { boardNote, boardStatus } from "../content/site";
+import { boardSpecs, type Board } from "../lib/project";
+interface Props {
+  board: Board;
+}
+const { board } = Astro.props;
+const note = boardNote(board.id);
+const id = `pick-${board.id}`;
+---
+
+<label class="board-card">
+  <input
+    type="radio"
+    name="board"
+    value={board.id}
+    aria-labelledby={`${id}-name`}
+    aria-describedby={`${id}-facts`}
+  />
+  <span class="board-card-text">
+    <span class="board-name" id={`${id}-name`}>{board.label}</span>
+    <span class="board-card-text" id={`${id}-facts`}>
+      {note && <span>{note}</span>}
+      <span class="board-meta">{boardSpecs(board).join(", ")}</span>
+      <span class="board-status">{boardStatus(board.id)}</span>
+    </span>
+  </span>
+  {
+    board.display && (
+      <span class="board-card-screen">
+        <DeviceScreen id={board.id} round={board.display.round} />
+      </span>
+    )
+  }
+</label>

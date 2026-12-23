@@ -1,0 +1,53 @@
+---
+/* Classes: board-family, board-family-note, board-grid, muted */
+import BoardCard from "./BoardCard.astro";
+import InstallCard from "./InstallCard.astro";
+import type { Board } from "../lib/project";
+import { groupBoards } from "../lib/boards";
+import { site } from "../content/site";
+interface Props {
+  boards: Board[];
+  version: string;
+}
+const { boards, version } = Astro.props;
+---
+
+<board-picker>
+  {
+    groupBoards(boards, site.families).map((group) => (
+      <fieldset class="board-family">
+        <legend>
+          <h3>{group.title}</h3>
+        </legend>
+        {group.note && <p class="board-family-note muted">{group.note}</p>}
+        <div class="board-grid">
+          {group.boards.map((board) => (
+            <BoardCard board={board} />
+          ))}
+        </div>
+        {group.boards.map((board) => (
+          <InstallCard board={board} version={version} hidden />
+        ))}
+      </fieldset>
+    ))
+  }
+</board-picker>
+
+<script>
+  class BoardPicker extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", () => this.show(true));
+      // A reload or Back can restore the choice without a change event.
+      this.show(false);
+      window.addEventListener("pageshow", () => this.show(false));
+    }
+    show(reveal: boolean) {
+      const id = this.querySelector<HTMLInputElement>('input[name="board"]:checked')?.value;
+      this.querySelectorAll<HTMLElement>("[data-install-for]").forEach((panel) => {
+        panel.hidden = panel.dataset.installFor !== id;
+        if (reveal && !panel.hidden) panel.scrollIntoView({ block: "nearest" });
+      });
+    }
+  }
+  customElements.define("board-picker", BoardPicker);
+</script>

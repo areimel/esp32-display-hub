@@ -1,0 +1,38 @@
+---
+/* Classes: source-list, panel (via Panel), kv (via KeyValue), note */
+import Panel from "../Panel.astro";
+import KeyValue from "../KeyValue.astro";
+import ForDevice from "./ForDevice.astro";
+import { kib, type LabDevice } from "./facts";
+interface Props {
+  devices: LabDevice[];
+}
+const { devices } = Astro.props;
+---
+
+{
+  devices.map(({ look, isBoard, facts }, i) => (
+    <ForDevice id={look.id} active={i === 0}>
+      <Panel tag={isBoard ? "Board in this template" : "Preview only"} title={look.name}>
+        {!facts.found && <p class="note">models/{look.id}/model.yaml could not be read, so only the look data is shown.</p>}
+        <KeyValue
+          items={[
+            { label: "Model", value: facts.name },
+            { label: "Status", value: isBoard ? "A board with firmware in this template." : "Preview only: not a board in boards/boards.yaml, so no firmware is built for it." },
+            { label: "GLB file", value: facts.glbBytes ? `${look.glb} (${kib(facts.glbBytes)})` : `${look.glb} (missing)` },
+            { label: "Screen", value: `${look.screen.pixels.join(" × ")} px${facts.screenPixels && facts.screenPixels.join() !== look.screen.pixels.join() ? ` (model.yaml says ${facts.screenPixels.join(" × ")})` : ""}${look.screen.mono ? ", mono" : ""}${look.screen.round ? ", round" : ""}` },
+            { label: "Parts", value: facts.parts.join(", ") || "none read" },
+          ]}
+        />
+        <ul class="source-list" aria-label="Mesh sources">
+          {facts.sources.map((s) => (
+            <li>
+              <a href={s.page}>{s.name}</a>
+              <span class="muted"> by {s.author}, {s.licence} licence</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </ForDevice>
+  ))
+}

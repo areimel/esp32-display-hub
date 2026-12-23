@@ -1,0 +1,22 @@
+---
+/* Classes: device-screen, device-screen-round. Renders nothing when the board has no render. */
+import { screenFor } from "../lib/screens";
+interface Props {
+  id: string;
+  round?: boolean;
+  alt?: string;
+}
+const { id, round = false, alt = "" } = Astro.props;
+const image = screenFor(id);
+---
+
+{
+  image && (
+    <span
+      class:list={["device-screen", round && "device-screen-round"]}
+      style={`--w:${image.width};--h:${image.height}`}
+    >
+      <img src={image.src} width={image.width} height={image.height} alt={alt} />
+    </span>
+  )
+}

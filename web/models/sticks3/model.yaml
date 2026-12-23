@@ -1,0 +1,32 @@
+# Model config for the M5Stack StickS3 (K150). See models/stopwatch/model.yaml for every key.
+name: M5Stack StickS3 (K150)
+sources:
+  - url: https://raw.githubusercontent.com/m5stack/M5_Hardware/master/Products/K150_StickS3/Structures/StickS3.stl
+    sha256: cadfa88716cb74a85d0d76dc866d83dbd627d6f5c310b528d43e588dab37ecec
+    licence: MIT
+    author: M5Stack
+    page: https://github.com/m5stack/M5_Hardware/tree/master/Products/K150_StickS3
+units: 0.001
+# Front is +z (screen side). The stick is 24 wide (x) and 48 long (y, the screen end is y 48).
+# up: -x lays it on its side as the firmware uses it (boards.yaml rotation 1 turns the portrait
+# panel clockwise): the 240x135 image reads upright, the USB-C end (y 0) on the left. Which long
+# side is "up" in M5's rotation 1 is not verified on hardware.
+orient: { front: +z, up: -x }
+# The STL has the assembled stick at x 0..24 and three exploded or variant copies further along x.
+keep:
+  x: [-1, 25]
+parts:
+  - { name: body, material: body, pick: largest }
+  - { name: shell, material: shell, pick: { near: { z: -5 } } }
+  - { name: key-a, material: key-a, pick: { near: { z: -2.2 } } }
+# Display opening in the front rim: x 4..20, y 18..44, rim face at z -0.08. glass is flush with the
+# rim, screen sits inside the opening, mask (opaque black) just behind it.
+rects:
+  - { name: screen, material: screen, center: [12, 31, -0.8], width: 25.4, height: 14.3, facing: front, uv: true }
+  - { name: mask, material: mask, center: [12, 31, -0.9], width: 27, height: 17, facing: front, uv: false }
+  - { name: glass, material: glass, center: [12, 31, -0.25], width: 25.8, height: 15.6, radius: 1.5, facing: front, uv: true }
+# interior: a dark wall just behind the mask, seen from the back through the round hole in the
+# back cover and the open end, so they show dark instead of the page.
+  - { name: interior, material: interior, center: [12, 24, -1.2], width: 46, height: 22, facing: back, uv: false }
+smooth: 35
+screen: { pixels: [240, 135] }

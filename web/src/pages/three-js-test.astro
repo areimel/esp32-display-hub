@@ -1,0 +1,63 @@
+---
+/* Classes: hero, eyebrow, lab-cols, code, note, muted (plus those of the components it composes).
+   Internal workbench for the 3D device viewer: not linked, not indexed. */
+import "../styles/three-test.css";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Section from "../components/Section.astro";
+import Device3D from "../components/Device3D.astro";
+import ViewerLab from "../components/three-test/ViewerLab.astro";
+import FlatScreen from "../components/three-test/FlatScreen.astro";
+import MaterialSwatches from "../components/three-test/MaterialSwatches.astro";
+import LightingRig from "../components/three-test/LightingRig.astro";
+import ModelFacts from "../components/three-test/ModelFacts.astro";
+import { addDevice, usageBig, usageSmall } from "../components/three-test/code";
+import { labDevices } from "../components/three-test/facts";
+
+const devices = labDevices();
+---
+
+<SiteLayout name="3D device workbench" description="Internal workbench for the 3D device viewer." noindex>
+  <header class="hero">
+    <p class="eyebrow">Internal</p>
+    <h1>3D device workbench</h1>
+    <p class="muted">
+      The live viewer, the screen texture, materials, lights and how to use them, for every device registered in{" "}
+      <code>src/lib/device3d/devices</code>. Screens here are simulated. Link a state with{" "}
+      <code>?device=&lt;id&gt;&amp;view=&lt;name&gt;</code>. This page is not linked from the site.
+    </p>
+  </header>
+
+  <Section id="viewer" title="The viewer">
+    <ViewerLab devices={devices} />
+  </Section>
+
+  <Section id="screen" title="The screen, flat">
+    <FlatScreen />
+  </Section>
+
+  <Section id="materials" title="Materials">
+    <p class="muted">One entry per material slot of the selected device, from its <code>materials</code> map.</p>
+    <MaterialSwatches devices={devices} />
+  </Section>
+
+  <Section id="lighting" title="Lighting and camera">
+    <LightingRig devices={devices} />
+  </Section>
+
+  <Section id="model" title="The model">
+    <ModelFacts devices={devices} />
+  </Section>
+
+  <Section id="usage" title="Using it">
+    <p class="muted">
+      Put the component where a page shows a device. Until the first 3D frame has drawn, and whenever JavaScript or
+      WebGL is missing, visitors see the flat 2D device instead.
+    </p>
+    <pre class="code" tabindex="0" aria-label="Component usage"><code>{usageBig}</code></pre>
+    <pre class="code" tabindex="0" aria-label="Small variant"><code>{usageSmall}</code></pre>
+    <Device3D device={devices[0].look.id} view="small" size="small" />
+    <p class="muted">Show your own screen with the hook in “The screen, flat” above. To add a device:</p>
+    <pre class="code" tabindex="0" aria-label="Adding a device"><code>{addDevice}</code></pre>
+    <p class="muted">Details and every model.yaml key: <code>web/models/README.md</code>.</p>
+  </Section>
+</SiteLayout>

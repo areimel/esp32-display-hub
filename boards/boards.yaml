@@ -1,0 +1,218 @@
+# Board capability table. A PlatformIO env selects a row with `custom_board = <id>`
+# (default: the env name). Build facts (partitions, flash, memory) live in
+# platformio.ini; this file only describes what the hardware has. Rows are
+# validated strictly by scripts/config/board_schema.py (unknown keys are errors)
+# and compiled into BOARD_* macros by scripts/config/boards.py.
+#
+# Keys: label, chip (ESP32 | ESP32-S3 | ESP32-C3), driver (m5 | gpio | lgfx | xteink),
+#   buttons (physical count, m5/xteink) or button_pins (gpio/lgfx), touch_zones (extra
+#   buttons made from screen thirds), m5_board (M5Unified board enumerator), rotation,
+#   display (false or {width, height, round?, mono?}), battery, led, panel, touch, sd,
+#   installer (false = buildable but left out of web installer manifests and index.json).
+# The gpio boards' only button is BOOT, a strapping pin: held during reset it enters ROM
+# download mode, so boot holds start right after reset (see lib/board/src/BootHold.h).
+# Pin and panel values for the new rows come from docs/hardware/*.md and are
+# UNVERIFIED on hardware unless a comment says otherwise.
+
+sticks3: {label: "M5Stack Stick-S3", chip: ESP32-S3, driver: m5, buttons: 2, m5_board: board_M5StickS3, rotation: 1, display: {width: 240, height: 135}, battery: true}
+esp32s3: {label: "ESP32-S3 DevKitC-1", chip: ESP32-S3, driver: gpio, button_pins: [0], led: {pin: 48, rgb: true}, display: false, battery: false}
+esp32c3: {label: "ESP32-C3 DevKitM-1", chip: ESP32-C3, driver: gpio, button_pins: [9], led: {pin: 8, rgb: true}, display: false, battery: false}
+esp32:   {label: "ESP32 DevKit (classic)", chip: ESP32, driver: gpio, button_pins: [0], led: {pin: 2, rgb: false}, display: false, battery: false}
+
+# Cheap Yellow Display family (ESP32-WROOM-32). BOOT (GPIO0) is not a button here: the
+# two buttons are touch zones (left/right halves). Display on HSPI (host 2), XPT2046
+# touch on its own pins, SD on VSPI. LED pin is the red channel (active low).
+cyd:
+  label: "CYD ESP32-2432S028R (ILI9341)"
+  chip: ESP32
+  driver: lgfx
+  button_pins: []
+  touch_zones: 2
+  rotation: 1
+  display: {width: 320, height: 240}
+  battery: false
+  led: {pin: 4, rgb: false, active_low: true}
+  panel:
+    type: ili9341
+    invert: false
+    bgr: true
+    rotation: 0       # unverified: one source needs 2; rotate until touch matches
+    width: 240        # native portrait size; `rotation` above makes it 320x240
+    height: 320
+    spi: {host: 2, sck: 14, mosi: 13, miso: 12, cs: 15, dc: 2, rst: -1, hz: 40000000}
+    backlight: {pin: 21, active_high: true}
+  touch:
+    type: xpt2046
+    sck: 25
+    mosi: 32
+    miso: 39
+    cs: 33
+    irq: 36
+    calibration: {x_min: 300, x_max: 3900, y_min: 400, y_max: 3900}  # unverified, per-unit
+  sd: {cs: 5, sck: 18, miso: 19, mosi: 23}
+
+cyd2usb:
+  label: "CYD 2-USB (ST7789)"
+  chip: ESP32
+  driver: lgfx
+  button_pins: []
+  touch_zones: 2
+  rotation: 1
+  display: {width: 320, height: 240}
+  battery: false
+  led: {pin: 4, rgb: false, active_low: true}
+  panel:
+    type: st7789
+    invert: true      # unverified: sources disagree; flip if colours look negative
+    bgr: true         # unverified: set false if red and blue are swapped
+    rotation: 0
+    width: 240
+    height: 320
+    spi: {host: 2, sck: 14, mosi: 13, miso: 12, cs: 15, dc: 2, rst: -1, hz: 40000000}  # hz unverified
+    backlight: {pin: 21, active_high: true}
+  touch:
+    type: xpt2046
+    sck: 25
+    mosi: 32
+    miso: 39
+    cs: 33
+    irq: 36
+    calibration: {x_min: 300, x_max: 3900, y_min: 3900, y_max: 300}  # unverified, per-unit
+  sd: {cs: 5, sck: 18, miso: 19, mosi: 23}
+
+# USB-C-only 028 ("Rv2"): same pins as the original. Identity of the owner's USB-C
+# board is unconfirmed (docs/hardware/cyd.md section 1); its init sequence may differ.
+cydusbc:
+  label: "CYD USB-C (ILI9341)"
+  chip: ESP32
+  driver: lgfx
+  button_pins: []
+  touch_zones: 2
+  rotation: 1
+  display: {width: 320, height: 240}
+  battery: false
+  led: {pin: 4, rgb: false, active_low: true}
+  panel:
+    type: ili9341
+    invert: false
+    bgr: true
+    rotation: 0       # unverified: single source says X is mirrored on this board
+    width: 240
+    height: 320
+    spi: {host: 2, sck: 14, mosi: 13, miso: 12, cs: 15, dc: 2, rst: -1, hz: 40000000}  # hz unverified
+    backlight: {pin: 21, active_high: true}
+  touch:
+    type: xpt2046
+    sck: 25
+    mosi: 32
+    miso: 39
+    cs: 33
+    irq: 36
+    calibration: {x_min: 300, x_max: 3900, y_min: 400, y_max: 3900}  # unverified, per-unit
+  sd: {cs: 5, sck: 18, miso: 19, mosi: 23}
+
+# NMTech NM-TV-154 (pins from the vendor schematic; screen and touch confirmed 2026-12-21).
+# ESP32-WROOM-32E-N4: 4 MB flash, no PSRAM. ST7789 240x240 on HSPI, write-only (MISO not
+# wired), reset tied to chip EN. Backlight IO19 and panel power IO21 (TFT_EN) are active low.
+# The only input is one capacitive pad on IO32 (touch T9, reads LOW when touched); BOOT (IO0)
+# is a strapping pin and not used. No battery, LED or SD. The screen and touch were
+# confirmed 2026-12-21; installing replaces the licensed stock NMMiner firmware.
+nmtv:
+  label: "NMTech NM-TV-154 (ST7789)"
+  chip: ESP32
+  driver: lgfx
+  button_pins: []
+  touch_pads: [32]
+  rotation: 0
+  display: {width: 240, height: 240}
+  battery: false
+  installer: true
+  panel:
+    type: st7789
+    invert: true      # observed 2026-12-21: correct (dark background)
+    bgr: true         # observed 2026-12-21: false showed orange as blue
+    rotation: 0
+    width: 240
+    height: 240
+    spi: {host: 2, sck: 14, mosi: 13, miso: -1, cs: 15, dc: 2, rst: -1, hz: 40000000}  # hz unverified
+    backlight: {pin: 19, active_high: false}
+    power: {pin: 21, active_high: false}
+
+# "NerdMiner Stick": looks like an M5Stack Stick-S3 but has the LilyGO T-Display-S3 pinout,
+# with an 8-bit parallel ST7789 (docs/hardware/nerdstick.md). ESP32-S3, 16 MB flash, no PSRAM.
+# Pins were read from firmware that drives this unit's screen; the 170x320 window and offset are
+# the T-Display-S3's published values. GPIO0 is also BOOT. No battery.
+nerdstick:
+  label: "NerdMiner Stick (T-Display-S3 pinout)"
+  chip: ESP32-S3
+  driver: lgfx
+  button_pins: [0, 14]
+  rotation: 1
+  display: {width: 320, height: 170}
+  battery: false
+  installer: true
+  panel:
+    type: st7789
+    invert: true        # observed 2026-12-23: correct (dark background)
+    bgr: true           # observed 2026-12-23: false showed orange as blue
+    rotation: 0
+    width: 170          # visible part of the controller's 240 columns
+    height: 320
+    offset_x: 35
+    memory_width: 240
+    parallel: {data: [39, 40, 41, 42, 45, 46, 47, 48], wr: 8, rd: 9, dc: 7, cs: 6, rst: 5, hz: 16000000}
+    backlight: {pin: 38, active_high: true, offset: 192}  # lifts the dim end; 0 and 96 looked dim
+    power: {pin: 15, active_high: true}
+
+# Guition JC2432W328: USB-C only, not pin-compatible with the 028 (backlight 27, I2C touch).
+jc2432w328:
+  label: "Guition JC2432W328 (ST7789)"
+  chip: ESP32
+  driver: lgfx
+  button_pins: []
+  touch_zones: 2
+  rotation: 1
+  display: {width: 320, height: 240}
+  battery: false
+  led: {pin: 4, rgb: false, active_low: true}
+  panel:
+    type: st7789
+    invert: true      # unverified: atomic14 reports ST7789 needs inversion
+    bgr: true
+    rotation: 0
+    width: 240
+    height: 320
+    spi: {host: 2, sck: 14, mosi: 13, miso: 12, cs: 15, dc: 2, rst: -1, hz: 40000000}  # hz unverified
+    backlight: {pin: 27, active_high: true}
+  touch: {type: cst816s, sda: 33, scl: 32, rst: 25, irq: -1}  # INT not used on this board
+  sd: {cs: 5, sck: 18, miso: 19, mosi: 23}
+
+# M5Stack StopWatch: 1.75" round AMOLED; M5Unified drives display, touch and power.
+stopwatch:
+  label: "M5Stack StopWatch"
+  chip: ESP32-S3
+  driver: m5
+  buttons: 2
+  m5_board: board_M5StopWatch
+  rotation: 0
+  display: {width: 466, height: 466, round: true}
+  battery: true
+  touch: {type: m5}
+  touch_zones: 0
+
+# XTEINK X4 e-paper reader. Button ADC ladders, battery divider and the power latch
+# are named constants in C++, not table entries. No web installer: it needs a vendor
+# unlock first (docs/hardware/xteink-x4.md), so it is built but never packaged.
+x4:
+  label: "XTEINK X4"
+  chip: ESP32-C3
+  driver: xteink
+  buttons: 7
+  display: {width: 800, height: 480, mono: true}
+  battery: true
+  installer: false
+  panel:
+    type: ssd1677
+    spi: {sck: 8, mosi: 10, miso: 7, cs: 21, dc: 4, rst: 5, hz: 16000000}  # 16 MHz start; SDK uses 40
+    busy: 6
+  sd: {cs: 12, shared_spi: true}  # shares the panel SPI bus

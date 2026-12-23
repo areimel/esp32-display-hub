@@ -1,0 +1,65 @@
+/* The 3D device viewer. A fixed box, so nothing shifts while it loads. The 2D
+   device is the fallback inside it. Scene colours live in lib/device3d/look.ts
+   and devices/*.ts, not here. */
+.device3d {
+  position: relative;
+  width: min(100%, var(--device3d-size, 520px));
+  aspect-ratio: var(--device3d-aspect, 1);
+  margin-inline: auto;
+  container-type: size;
+}
+.device3d-hero {
+  --device3d-size: 520px;
+}
+.device3d-small {
+  --device3d-size: 240px;
+}
+
+.device3d-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.4s ease;
+}
+/* The 2D screen at most 68% of the box in each direction, keeping its shape. */
+.device3d-fallback .device-screen {
+  width: min(68cqw, calc(68cqh * var(--w) / var(--h)));
+}
+.device3d[data-state="ready"] .device3d-fallback {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.device3d-host {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.device3d[data-state="ready"] .device3d-host {
+  opacity: 1;
+}
+.device3d-host[data-dragging] {
+  cursor: grabbing;
+}
+.device3d-host:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.device3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .device3d-fallback,
+  .device3d-host {
+    transition: none;
+  }
+}

@@ -1,0 +1,186 @@
+/* Boards: simulated screens, hero line-up, picker cards, manual board. */
+.device-screen {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: var(--w) / var(--h);
+  border: 1px solid var(--line);
+}
+.device-screen-round {
+  border-radius: 50%;
+}
+.device-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The hero line-up: 3D devices and flat screens on one row where there is room,
+   all on the heading's left edge. Flat screens are --w pixels times one --px, so
+   their relative sizes are real. */
+.lineup {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  --live: 22.5rem;
+}
+.lineup-main {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  align-items: end;
+}
+.lineup-live,
+.lineup-flat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+}
+.lineup-live {
+  gap: var(--space-2) var(--space-4);
+}
+.lineup-item {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.lineup-live .lineup-item {
+  flex: 0 1 var(--live);
+  min-width: 0;
+}
+/* The deepest contact shadow sets the baseline; the others drop to meet it. */
+.lineup-live .device3d {
+  --device3d-size: 100%;
+  width: 100%;
+  margin: 0;
+  translate: 0 calc((var(--baseline) - var(--line)) * 50%);
+}
+.lineup-flat {
+  --px: min(0.28px, calc((100cqw - var(--space-5)) / var(--total)));
+}
+.lineup-flat .device-screen {
+  width: calc(var(--w) * var(--px));
+}
+.lineup figcaption {
+  max-width: 48rem;
+  font-size: var(--text-sm);
+}
+/* Only true once a viewer has drawn; hidden, not removed, so the caption does not reflow. */
+.lineup-models {
+  visibility: hidden;
+}
+.lineup:has([data-state="ready"]) .lineup-models {
+  visibility: visible;
+}
+@container (min-width: 60rem) {
+  .lineup-main {
+    grid-template-columns: calc(2 * var(--live) + var(--space-4)) 1fr;
+  }
+  .lineup-flat {
+    --px: min(0.28px, calc((100cqw - 2 * var(--live) - var(--space-4) - var(--space-6) - var(--space-4)) / var(--total)));
+  }
+}
+@container (max-width: 40rem) {
+  .lineup-live .lineup-item {
+    flex-basis: 100%;
+  }
+  /* Stacked, there is no shared baseline to meet. */
+  .lineup-live .device3d {
+    translate: none;
+  }
+}
+
+board-picker {
+  display: grid;
+  gap: var(--space-6);
+}
+.board-family {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board-family legend {
+  padding: 0 0 var(--space-3);
+}
+.board-family-note {
+  max-width: 48rem;
+}
+board-picker ~ .board-family {
+  margin-top: var(--space-5);
+}
+.board-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+}
+
+.board-card {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.board-card:hover {
+  border-color: var(--dim);
+}
+.board-card:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.board-card:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.board-card input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--accent);
+}
+.board-card input:focus-visible {
+  outline: none;
+}
+.board-card-text {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.board-name {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.board-status {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+.board-card-screen {
+  flex: none;
+  width: 7.5rem;
+}
+
+.manual-board {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+}
+@media (max-width: 640px) {
+  .manual-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-card-screen {
+    width: 5.5rem;
+  }
+}

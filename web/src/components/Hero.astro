@@ -1,0 +1,65 @@
+---
+/* Classes: hero, eyebrow, muted, lineup, lineup-main, lineup-live, lineup-flat, lineup-models, lineup-item, board-meta */
+import Device3D from "./Device3D.astro";
+import DeviceScreen from "./DeviceScreen.astro";
+import { site } from "../content/site";
+import { devices } from "../lib/device3d/devices";
+import { camera } from "../lib/device3d/look";
+import { shadowLine, splitLineup } from "../lib/lineup";
+import { screenFor } from "../lib/screens";
+interface Props {
+  name: string;
+  tagline: string;
+  description: string;
+  version?: string;
+}
+const { name, tagline, description, version } = Astro.props;
+const { live, flat } = splitLineup(site.lineup, (id) => id in devices, (id) => !!screenFor(id));
+const flatWidth = flat.reduce((sum, { id }) => sum + (screenFor(id)?.width ?? 0), 0);
+// Where each device's contact shadow lands in its box; the deepest sets the shared baseline.
+const lines = live.map(({ id }) => {
+  const { shadow, views } = devices[id];
+  return shadowLine(shadow.y, views.hero.distance, camera.fov);
+});
+const baseline = Math.max(0, ...lines);
+const note = [site.lineupNote, flat.length > 1 && site.lineupFlatNote].filter(Boolean).join(" ");
+---
+
+<section class="hero" aria-labelledby="page-title">
+  <p class="eyebrow">{version ? `Firmware ${version}` : "Firmware starter"}</p>
+  <h1 id="page-title">{name}</h1>
+  <p>{tagline}</p>
+  <p class="muted">{description}</p>
+</section>
+{
+  live.length + flat.length > 0 && (
+    <figure class="lineup">
+      <div class="lineup-main">
+      {live.length > 0 && (
+        <div class="lineup-live">
+          {live.map(({ id, label }, i) => (
+            <div class="lineup-item" style={`--line:${lines[i]};--baseline:${baseline}`}>
+              <Device3D device={id} aspect={1.35} />
+              <span class="board-meta">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {flat.length > 0 && (
+        <div class="lineup-flat" style={`--total:${flatWidth}`}>
+          {flat.map(({ id, label, round }) => (
+            <div class="lineup-item">
+              <DeviceScreen id={id} round={round} alt={`Simulated status screen on the ${label}`} />
+              <span class="board-meta">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      </div>
+      <figcaption class="muted">
+        {note}{" "}
+        {live.length > 0 && <span class="lineup-models">{site.lineupModelNote}</span>}
+      </figcaption>
+    </figure>
+  )
+}

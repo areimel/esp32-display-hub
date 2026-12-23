@@ -1,0 +1,145 @@
+/* The /three-js-test workbench: controls, flat screen, swatches, code. Tokens only. */
+.lab {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (min-width: 60rem) {
+  .lab {
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  }
+}
+.lab-stage {
+  min-width: 0;
+}
+.lab-controls {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lab-row {
+  display: grid;
+  gap: var(--space-1);
+}
+.lab-label {
+  color: var(--dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--track-wide);
+}
+.lab-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.lab .btn,
+.flat .btn {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.lab .btn[aria-pressed="true"],
+.flat .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.flat .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lab-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.lab-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.flat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+.flat-canvas {
+  flex: none;
+  width: min(100%, var(--flat-w, 480px));
+  height: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  image-rendering: pixelated;
+}
+.flat-side {
+  flex: 1 1 18rem;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.swatch {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  font-size: var(--text-sm);
+}
+.swatch-chip {
+  display: block;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  /* A checker behind see-through materials shows their opacity. */
+  background: repeating-conic-gradient(var(--line) 0 25%, var(--panel) 0 50%) 0 0 / 10px 10px;
+}
+.swatch-chip > span {
+  display: block;
+  height: 100%;
+}
+.swatch-name {
+  color: var(--ink);
+}
+.swatch-meta {
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.lab-cols {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+.source-list {
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.code {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  tab-size: 2;
+}
+@media (max-width: 480px) {
+  .lab .btn,
+  .flat .btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
