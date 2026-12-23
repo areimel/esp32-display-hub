@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop app's display glyph (apps/desktop/build/icon.png), inside the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.1458" android:scaleY="0.1458" android:translateX="16.67" android:translateY="15.5">
+        <path android:fillColor="#ff5b1a" android:fillType="evenOdd"
+            android:pathData="M112,96H400a48,48 0,0 1,48 48V320a48,48 0,0 1,-48 48H112a48,48 0,0 1,-48 -48V144a48,48 0,0 1,48 -48Z M128,144a16,16 0,0 0,-16 16V304a16,16 0,0 0,16 16H384a16,16 0,0 0,16 -16V160a16,16 0,0 0,-16 -16Z" />
+        <path android:fillColor="#ff5b1a"
+            android:pathData="M144,176H272V240H144Z M144,272H368V288H144Z M208,368H304V400H336a16,16 0,0 1,0 32H176a16,16 0,0 1,0 -32H208Z" />
+    </group>
+</vector>

@@ -158,20 +158,21 @@ platform 55.03.311.
 Partitions (`partitions.csv`): nvs 0x9000/0x5000, otadata 0xE000/0x2000, app0 0x10000/0x640000 (6.25
 MB), app1 0x650000/0x640000, spiffs 0xC90000/0x360000, coredump 0xFF0000/0x10000.
 
-Template fit: a new env needs `board_build.flash_size = 16MB` and a table compatible with the one
-above (the default 4 MB layout would not match the flash or the stock map). A BLE + WiFi + display
-image should fit a 6.25 MB slot (not built here). Flash only the app at `0x10000` as CrossPoint's
-`esptool` command does, leaving bootloader, partition table and NVS alone. The template packager
-(`scripts/firmware_images.py`) emits bootloader, partitions and boot_app0 parts, so an X4 env needs
-a decision there before a web installer is offered.
+Fit: the `x4` env sets `board_build.flash_size = 16MB` and uses
+`firmware/boards/partitions/xteink_x4.csv`, which mirrors the table above (the default 4 MB layout
+would not match the flash or the stock map). A WiFi + display image should fit a 6.25 MB slot (not
+built here). Flash only the app at `0x10000` as CrossPoint's `esptool` command does, leaving
+bootloader, partition table and NVS alone. The packager (`firmware/scripts/firmware_images.py`)
+emits bootloader, partitions and boot_app0 parts, but the `x4` row has `installer: false`, so no
+web installer manifest is written for it.
 
 ## RAM budget (no PSRAM)
 
 ~380 KB usable SRAM. A 1-bit 800x480 sprite is 48 KB contiguous; `EInkDisplay` adds 48 KB (single
-buffer) or 96 KB (dual); M5GFX `Panel_SSD1677` 96 KB. NimBLE + WiFi + lwIP not measured here.
-CrossPoint strips WiFi IRAM options, shrinks task stacks and caches to SD to fit, so BLE HID + WiFi
+buffer) or 96 KB (dual); M5GFX `Panel_SSD1677` 96 KB. WiFi + lwIP not measured here.
+CrossPoint strips WiFi IRAM options, shrinks task stacks and caches to SD to fit, so WiFi
 + a 48 KB sprite is plausible but **tight and unverified**. The display module must allocate the
-sprite once at boot (before WiFi/BLE fragment the heap), use **no second full framebuffer**, and
+sprite once at boot (before WiFi fragments the heap), use **no second full framebuffer**, and
 stream chunks to the controller.
 
 ## Library options
@@ -179,7 +180,7 @@ stream chunks to the controller.
 * **(a) GxEPD2** `GxEPD2_426_GDEQ0426T82` (v1.6.9, `src/gdeq/`): exists; the raw
   class (`writeImage`, `refresh`, `hibernate`) needs no framebuffer, paged
   `GxEPD2_BW` needs Adafruit_GFX. **GPL-3.0**: would cover released firmware
-  binaries; this template is MIT.
+  binaries; this project is MIT.
 * **(b) open-x4 `EInkDisplay`** (MIT, `libs/display/EInkDisplay`, has
   `library.json`, usable by git URL): exact X4 pins, grayscale, proven; private
   fixed buffer (+48 KB with `EINK_DISPLAY_SINGLE_BUFFER_MODE`, +96 KB default);
@@ -214,7 +215,7 @@ Rotation: keep the sprite at the **native 800x480**; for portrait use the sprite
 CrossPoint maps logical to panel pixels: Portrait `phyX = y, phyY = 479 - x`; PortraitInverted `phyX
 = 799 - y, phyY = x`; landscape identity.
 
-## SD library notes (`lib/storage`)
+## SD library notes (`firmware/lib/storage`)
 
 Arduino `SD` (SPI): bundled, FAT16/32, `SD.begin(cs, SPIClass&, freq)`, simple.
 `SD_MMC`: SDMMC peripheral on fixed pins; unusable here (X4 and CYD wire the
@@ -231,7 +232,7 @@ the USB-Serial-JTAG port. **USB-locked** units (some third-party sellers) block 
 community report says Xteink burned an eFuse so the chip refuses serial download mode "regardless of
 TX, RX or boot pins". CrossPoint's OTA "Xteink Unlocker" and SD `update.bin` route support **only
 CrossPoint and CrossInk**; CrossPoint warns any other firmware "may permanently brick the device or
-leave it permanently stuck on that firmware with no recovery path". This template has no known
+leave it permanently stuck on that firmware with no recovery path". This firmware has no known
 unlock path.
 
 **Before the first flash (mandatory):**
@@ -266,7 +267,7 @@ wire, hold reset, clip a CH341A onto the external SPI flash, read twice and comp
 **Bricking risks:** non-CrossPoint firmware on a locked unit; erasing NVS or the
 partition table; firmware for another model (X4 Pro/Classic are ESP32-S3); holding GPIO13 low at
 boot (battery power-off); a hang before USB CDC is up on a locked unit. Keep the first test firmware
-tiny: display clear, button echo, SD list, no WiFi/BLE.
+tiny: display clear, button echo, SD list, no WiFi.
 
 ## Not verified on hardware
 
@@ -274,7 +275,7 @@ Nothing here has been run on a device by this project. Log on the first test (an
 `TODO.md`): controller (SSD1677 vs UC8179/UC8279) and lock status; display + SD on one bus (clocks,
 MISO handling); raw ADC per button, battery formula, USB-detect polarity, whether GPIO13 must be
 driven; refresh timings, fast-refresh ghosting and full-refresh cadence; sprite polarity and
-portrait rotation index; heap headroom with BLE HID + WiFi + 48 KB sprite; download-mode procedure
+portrait rotation index; heap headroom with WiFi + 48 KB sprite; download-mode procedure
 and stock restore. Siblings (X3, X4 Pro, X4 Classic) are not covered.
 
 ## Sources
@@ -296,4 +297,4 @@ and stock restore. Siblings (X3, X4 Pro, X4 Classic) are not covered.
 * Adafruit https://learn.adafruit.com/circuitpython-on-the-xteink-x4-ereader ;
   USB-lock thread https://upd.dev/daveallie/crosspoint-reader/issues/2622 ;
   secondary https://pocketink.io/blog/flash-crosspoint-xteink-x3-x4
-* Local pinned M5GFX: `lgfx/v1/panel/Panel_SSD1677.{hpp,inl}`, `.pio/libdeps/sticks3/M5GFX/src/lgfx/v1/LGFX_Sprite.{hpp,inl}`
+* Local pinned M5GFX: `lgfx/v1/panel/Panel_SSD1677.{hpp,inl}`, `firmware/.pio/libdeps/sticks3/M5GFX/src/lgfx/v1/LGFX_Sprite.{hpp,inl}`

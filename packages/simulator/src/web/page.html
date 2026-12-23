@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual displays</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9e7e2; color: #1c1b19; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 16px; }
+  main { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  section { max-width: min-content; }
+  h2 { font-size: 14px; margin: 0 0 4px; white-space: nowrap; }
+  .link { color: #66625a; margin: 0 0 8px; white-space: nowrap; }
+  .bezel { position: relative; width: max-content; padding: 16px; border-radius: 18px; background: #26241f; }
+  canvas { display: block; background: #000; image-rendering: pixelated; }
+  .round .bezel, .round canvas { border-radius: 50%; }
+  .identify .bezel { background: #e5601f; }
+  .code { position: absolute; inset: 0; display: grid; place-content: center; color: #fff; font: 600 36px ui-monospace, monospace; letter-spacing: 4px; text-shadow: 0 0 8px #000, 0 0 2px #000; }
+  .controls { display: grid; gap: 4px; margin-top: 8px; }
+  .controls div { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+  button { font: inherit; padding: 2px 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Virtual displays</h1>
+<main></main>
+<script src="page.js"></script>
+</body>
+</html>

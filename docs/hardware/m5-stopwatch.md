@@ -1,7 +1,7 @@
 # M5Stack StopWatch (round AMOLED) and round-display notes
 
 Research date 2026-12-17. Sources: M5Stack docs page, the pinned library sources in
-`.pio/libdeps/sticks3/`, and GitHub release notes (URLs at the end). Everything here is
+`firmware/.pio/libdeps/sticks3/`, and GitHub release notes (URLs at the end). Everything here is
 documentation or source reading only; see "Not verified on hardware".
 
 ## Identification
@@ -103,13 +103,13 @@ Verbatim intent of the docs env (platform `espressif32 @ 6.12.0`, board `esp32s3
 Equivalent for this repo's pioarduino platform (suggested, not yet built): `board = esp32-s3-devkitc-1`,
 `board_build.arduino.partitions = default_16MB.csv` (the file exists in the Arduino-ESP32 package),
 `board_build.arduino.memory_type = qio_opi`, `board_upload.flash_size = 16MB`, plus
-`-DBOARD_HAS_PSRAM -DARDUINO_USB_CDC_ON_BOOT=1 -DARDUINO_USB_MODE=1`. Keep `CORE_DEBUG_LEVEL` out of the template default.
+`-DBOARD_HAS_PSRAM -DARDUINO_USB_CDC_ON_BOOT=1 -DARDUINO_USB_MODE=1`. Keep `CORE_DEBUG_LEVEL` out of the default build flags, which do not set it.
 M5GFX warns at boot if OPI PSRAM is off: without it the CO5300 draws without a frame buffer and can render wrongly
 at odd origins. So PSRAM is effectively required for correct output.
 
 ## Pinned library support (checked in local source)
 
-Pins in `platformio.ini`: M5Unified 0.2.29, M5GFX 0.2.36.
+Pins in `firmware/platformio.ini`: M5Unified 0.2.29, M5GFX 0.2.36.
 
 | Question | Answer |
 |---|---|
@@ -119,7 +119,7 @@ Pins in `platformio.ini`: M5Unified 0.2.29, M5GFX 0.2.36.
 | Newer than the pins | M5GFX 0.3.0 adds the CST9217 touch driver (new hardware) and "confirm by own device" detection; 0.3.1 fixes USB data lines on that revision (G1 routing) |
 | Risk of the pins | A unit with the **CST9217** touch controller is not recognised by 0.2.36 (autodetect looks for CST820 at 0x15 and expects no NFC), so `getBoard()` would not report StopWatch. Check the owner's sticker/version first |
 | Risk of moving to 0.3.x | M5Unified 0.3.0 must be paired with M5GFX 0.3.0, rebuilt together; **rotation 0 becomes upright on every board and absolute `setRotation(n)` values shift by one** on many boards, which affects `board::begin()` (`setRotation(1)` for the Stick-S3). Do not bump without building every env (AGENTS.md) |
-| Library dir note | `.pio/libdeps/sticks3/` holds both `M5GFX` (0.3.0, pulled by M5Unified's `>=0.2.35`) and `M5GFX@0.2.36`. The build links `M5GFX@0.2.36` (`.pio/build/sticks3/lib60d`), so the pin is honoured; the 0.3.0 copy is unused |
+| Library dir note | `firmware/.pio/libdeps/sticks3/` holds both `M5GFX` (0.3.0, pulled by M5Unified's `>=0.2.35`) and `M5GFX@0.2.36`. The build links `M5GFX@0.2.36` (`firmware/.pio/build/sticks3/lib60d`), so the pin is honoured; the 0.3.0 copy is unused |
 
 ### What the pinned autodetect does (M5GFX 0.2.36)
 
@@ -204,9 +204,8 @@ Everything above is from documentation and source reading. Pending physical chec
 | KEYA/KEYB map to `BtnA`/`BtnB` as read from source; power key behaviour with `M5.BtnPWR` | Button identity |
 | `getBatteryLevel()` and `isCharging()` values | Battery claims; make no battery-life claims |
 | USB CDC console, download-mode entry, and Improv Serial over native USB | Web installer flow |
-| BLE availability and HID pairing | Not listed on M5Stack's spec sheet |
 | Touch coordinate range and gestures | Raw coordinates are exposed as an option |
-| Speaker, mic, vibration, IMU, RTC | Not needed by the template core |
+| Speaker, mic, vibration, IMU, RTC | Not needed by the firmware core |
 | Wokwi or other simulator support | Out of scope per the owner; note for later only |
 
 ## Open questions
@@ -227,5 +226,5 @@ Everything above is from documentation and source reading. Pending physical chec
 - https://www.cnx-software.com/2026/05/22/m5stack-stopwatch-esp32-s3-devkit-offers-1-75-inch-touch-amoled-microphone-speaker-and-gpio-expansion/
 - https://www.hackster.io/news/m5stack-s-stopwatch-dev-kit-delivers-an-espressif-esp32-s3r8-in-a-multi-function-watch-form-factor-df2a4b7d2f34
 - https://www.mouser.com/en/new/m5stack/m5stack-c152-stopwatch-dev-kit/
-- Local: `.pio/libdeps/sticks3/M5GFX@0.2.36/src/M5GFX.cpp`, `.../lgfx/boards.hpp`,
-  `.pio/libdeps/sticks3/M5Unified/src/M5Unified.inl`, `utility/Power_Class.inl`, `utility/RTC_Class.inl`
+- Local: `firmware/.pio/libdeps/sticks3/M5GFX@0.2.36/src/M5GFX.cpp`, `.../lgfx/boards.hpp`,
+  `firmware/.pio/libdeps/sticks3/M5Unified/src/M5Unified.inl`, `utility/Power_Class.inl`, `utility/RTC_Class.inl`

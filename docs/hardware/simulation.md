@@ -8,7 +8,7 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
 
 1. **Built: headless software rendering with M5GFX** (`LGFX_Sprite`/`M5Canvas`
    compiled on the host, no SDL, no window, PNG out), as `env:sim` and
-   `scripts/sim.py`. It is dependency-free and works in CI. This is the only
+   `firmware/scripts/sim.py`. It is dependency-free and works in CI. This is the only
    option implemented.
 2. **Optional, for humans: the M5GFX SDL backend** for an interactive window
    with keyboard-as-buttons. Needs SDL2 dev headers; **not** tested here.
@@ -31,7 +31,7 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
 
 ### Findings
 
-- Local source: `.pio/libdeps/sticks3/M5GFX/` (0.2.36). Its `library.json` lists
+- Local source: `firmware/.pio/libdeps/sticks3/M5GFX/` (0.2.36). Its `library.json` lists
   `"platforms": ["espressif32", "native"]`. [read]
 - `src/lgfx/v1/platforms/common.hpp` picks the desktop back end: SDL if
   `<SDL2/SDL.h>` or `<SDL.h>` is found (or `-DLGFX_SDL`), OpenCV if present,
@@ -44,10 +44,11 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
   the same SHA-256 (`fb6a1dcd...f971b82`), so output is deterministic.
 - `createPng(&len)` with default arguments returns `nullptr`; pass the size:
   `createPng(&len, 0, 0, c.width(), c.height())`. [ran]
-- **The real project code renders on the host** [ran]: `lib/display/src/Display.cpp`
-  and `Draw.cpp` compiled unchanged with `-DFEATURE_DISPLAY=1`, `-Itest/stubs`
-  (the existing Arduino stub), `-Ilib/display/src` and `-Ilib/core/src`.
-  `Display::header("Template","BLE ok",87,true)` on a 240x135 canvas produced a
+- **The real project code renders on the host** [ran]: `firmware/lib/display/src/Display.cpp`
+  and `Draw.cpp` compiled unchanged with `-DFEATURE_DISPLAY=1`, `-Ifirmware/test/stubs`
+  (the existing Arduino stub), `-Ifirmware/lib/display/src` and `-Ifirmware/lib/core/src`.
+  `Display::header("Template","BLE ok",87,true)` (a run of the former ESP32 Starter code) on a
+  240x135 canvas produced a
   correct PNG (marker, title, status, `CHG`, `87%`, battery icon).
 - Limit: `Display::begin(M5GFX&, ...)` needs a real `M5GFX` panel object, which
   needs `M5GFX.cpp`, which needs SDL. The proof used the canvas directly
@@ -68,8 +69,8 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
   `-DM5GFX_BOARD=board_X`, `-DM5GFX_SHOW_FRAME`, `-DM5GFX_BACK_COLOR`; link
   `-lSDL2`. Keys: `Panel_sdl::addKeyCodeMapping(SDLK_x, gpio)` maps a key to an
   emulated GPIO (arrows map to GPIO 36-39 by default); `Ctrl`+`R`/`L` rotates
-  the frame, `Ctrl`+`1..6` scales. Buttons in this template live in `lib/board`
-  (`BoardGpio.cpp`/`BoardM5.cpp`), so an SDL demo would need a third board
+  the frame, `Ctrl`+`1..6` scales. Buttons in this firmware live in `firmware/lib/board`
+  (`BoardM5.cpp`, `BoardLgfx.cpp`, `BoardXteink.cpp`), so an SDL demo would need a third board
   driver that reads these emulated GPIOs.
 - Headless SDL [read, untested]: `SDL_VIDEODRIVER=dummy` or `offscreen` are
   standard SDL2 settings, and `LGFX` can read pixels back, so snapshots from the
@@ -81,35 +82,35 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
 - M5Unified has `examples/PlatformIO_SDL` too [read]; it is the same recipe plus
   `M5Unified` (`M5.begin()` on SDL maps to `M5GFX` autodetect). Not tried.
 
-### What was built in the template
+### What was built
 
 An earlier scratch recipe (a `lgfx_soft` wrapper library with a symlinked
 `src`, then a plain `g++` line) was replaced by a version that adds nothing to the source tree and uses
 the stock `m5stack/M5GFX` package:
 
-- `[env:sim]` in `platformio.ini`: `platform = native`, `-DLGFX_LINUX_FB`,
-  `lib_deps = m5stack/M5GFX@0.2.36`, sources `sim/main.cpp` and
-  `src/StatusView.cpp`, with `lib/display` compiled unchanged. It is not a
-  firmware env, and `scripts/list_envs.py` skips it. `SIM_BOARD=<id>` picks the
+- `[env:sim]` in `firmware/platformio.ini`: `platform = native`, `-DLGFX_LINUX_FB`,
+  `lib_deps = m5stack/M5GFX@0.2.36`, sources `firmware/sim/main.cpp` and
+  `firmware/src/StatusView.cpp`, with `firmware/lib/display` compiled unchanged. It is not a
+  firmware env, and `firmware/scripts/list_envs.py` skips it. `SIM_BOARD=<id>` picks the
   board table row.
-- `scripts/sim_build.py` (a `pre:` script): a build middleware that drops
+- `firmware/scripts/sim_build.py` (a `pre:` script): a build middleware that drops
   `M5GFX.cpp` from the library (it needs SDL or hardware) and force-includes
-  `sim/include/M5GFX.h`, which supplies only `M5Canvas`.
-- `sim/main.cpp`: implements `display::Screen` by PNG-encoding the canvas
+  `firmware/sim/include/M5GFX.h`, which supplies only `M5Canvas`.
+- `firmware/sim/main.cpp`: implements `display::Screen` by PNG-encoding the canvas
   (`createPng`), draws the status, splash, hold and fatal screens, and masks
   the outside of a round panel in grey.
-- `scripts/sim.py`: builds `env:sim` once per board with a display, runs the
+- `firmware/scripts/sim.py`: builds `env:sim` once per board with a display, runs the
   program and fails unless each PNG has the board's size. `--check-baseline`
-  compares the `sticks3` PNGs to `sim/baseline/` byte for byte.
+  compares the `sticks3` PNGs to `firmware/sim/baseline/` byte for byte.
 
-Output goes to `.pio/sim/<board>-<screen>.png`. Round 466x466, 320x240 and 1-bit
+Output goes to `firmware/.pio/sim/<board>-<screen>.png`. Round 466x466, 320x240 and 1-bit
 800x480 profiles all render this way. Cross-OS and cross-compiler byte
-stability is **unverified**, so `scripts/check.sh` skips the baseline compare
+stability is **unverified**, so `firmware/scripts/check.sh` skips the baseline compare
 when `CI` is set. A snapshot proves layout only: not panel colour order,
 brightness, SPI speed, e-ink refresh or touch. Report those as pending.
 
 Not built: the SDL window, golden-file tests for the new boards, QEMU and
-Wokwi. They stay listed in [../../TODO.md](../../TODO.md#template-follow-ups).
+Wokwi. They stay listed in [../../TODO.md](../../TODO.md#follow-ups).
 
 ## 2. Espressif QEMU
 
@@ -132,9 +133,9 @@ Read only [read]. Source: `github.com/espressif/qemu` (wiki now points to
   PlatformIO has no built-in QEMU launcher; this would be a custom script.
   Note this repo forbids merged images for the *installer*; a merged image for
   QEMU only is a separate throwaway artifact.
-- Fit: this firmware is NimBLE HID plus WiFi/Improv plus an SPI/I2C display via
-  M5GFX. QEMU can boot it to `setup()` and show serial logs, but the BLE
-  controller init would fail and nothing visible would render. **Verdict: skip.**
+- Fit: this firmware is WiFi/Improv plus an SPI/I2C display via
+  M5GFX. QEMU can boot it to `setup()` and show serial logs, but nothing
+  visible would render. **Verdict: skip.**
 
 ## 3. Wokwi (deferred)
 
@@ -145,11 +146,11 @@ See "Later: Wokwi" below.
 - **Renode** [read]: Antmicro's open-source emulator. Changelog 1.15.0 (2024-03)
   mentions Espressif ESP32 translation support; ESP32-S3 appears only as a
   community work-in-progress (`xobs/renode-esp32s3`, last seen 2023) needing the
-  boot ROM; no ESP32-C3 evidence found. No Arduino/NimBLE/display peripherals.
+  boot ROM; no ESP32-C3 evidence found. No Arduino or display peripherals.
   **Verdict: skip.**
 - **PlatformIO `native` + ArduinoFake / our stubs** [read/already in repo]: fine
   for pure logic, which is what `native` does today. Does not render. **Keep as is.**
-- **LVGL simulator**: not applicable, the template does not use LVGL.
+- **LVGL simulator**: not applicable, the firmware does not use LVGL.
 - **M5GFX SDL window** is covered in section 1.
 - **ESP-IDF `linux` target** [read]: runs IDF components on the host, but the
   Arduino-ESP32 core is not supported there. **Skip.**
@@ -180,18 +181,18 @@ Files to add later:
 # wokwi.toml
 [wokwi]
 version = 1
-firmware = '.pio/build/esp32s3/firmware.bin'
-elf = '.pio/build/esp32s3/firmware.elf'
+firmware = '.pio/build/<env>/firmware.bin'
+elf = '.pio/build/<env>/firmware.elf'
 ```
 
 `diagram.json` would hold an `esp32-s3-devkitc-1` part, a `wokwi-ili9341` for
-CYD variants, pushbuttons wired to the board's GPIOs from `boards/boards.yaml`
+CYD variants, pushbuttons wired to the board's GPIOs from `firmware/boards/boards.yaml`
 (generate it from that file, never hand-copy pins), and a `serial` check for
 `wokwi-cli --expect-text`. CI would add a `WOKWI_CLI_TOKEN` repo secret.
 
 ## Sources
 
-- M5GFX 0.2.36 local source: `.pio/libdeps/sticks3/M5GFX/` (`library.json`,
+- M5GFX 0.2.36 local source: `firmware/.pio/libdeps/sticks3/M5GFX/` (`library.json`,
   `src/lgfx/v1/platforms/common.hpp`, `.../sdl/Panel_sdl.inl`,
   `examples/PlatformIO_SDL/`)
 - https://github.com/m5stack/M5GFX

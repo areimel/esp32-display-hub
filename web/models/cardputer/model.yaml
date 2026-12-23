@@ -1,4 +1,4 @@
-# M5Stack Cardputer-Adv (K132-Adv), preview only (not a board in this template).
+# M5Stack Cardputer-Adv (K132-Adv), preview only (not a supported board).
 # Source axes: long side = y, thickness = z, front (keys, screen) = +z, top edge = -x.
 name: M5Stack Cardputer-Adv (K132-Adv)
 sources:

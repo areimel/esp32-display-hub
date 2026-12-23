@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Display Hub</string>
+    <string name="title_activity_main">Display Hub</string>
+    <string name="package_name">com.areimel.displayhub</string>
+    <string name="custom_url_scheme">com.areimel.displayhub</string>
+</resources>

@@ -13,12 +13,12 @@ const { devices } = Astro.props;
 {
   devices.map(({ look, isBoard, facts }, i) => (
     <ForDevice id={look.id} active={i === 0}>
-      <Panel tag={isBoard ? "Board in this template" : "Preview only"} title={look.name}>
+      <Panel tag={isBoard ? "Supported board" : "Preview only"} title={look.name}>
         {!facts.found && <p class="note">models/{look.id}/model.yaml could not be read, so only the look data is shown.</p>}
         <KeyValue
           items={[
             { label: "Model", value: facts.name },
-            { label: "Status", value: isBoard ? "A board with firmware in this template." : "Preview only: not a board in boards/boards.yaml, so no firmware is built for it." },
+            { label: "Status", value: isBoard ? "A board this firmware is built for." : "Preview only: not a board in firmware/boards/boards.yaml, so no firmware is built for it." },
             { label: "GLB file", value: facts.glbBytes ? `${look.glb} (${kib(facts.glbBytes)})` : `${look.glb} (missing)` },
             { label: "Screen", value: `${look.screen.pixels.join(" × ")} px${facts.screenPixels && facts.screenPixels.join() !== look.screen.pixels.join() ? ` (model.yaml says ${facts.screenPixels.join(" × ")})` : ""}${look.screen.mono ? ", mono" : ""}${look.screen.round ? ", round" : ""}` },
             { label: "Parts", value: facts.parts.join(", ") || "none read" },

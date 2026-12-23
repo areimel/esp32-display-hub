@@ -5,13 +5,13 @@ import type { BoardFacts } from "../lib/project";
 const otaNote =
   "Release builds have OTA disabled. OTA is for local development builds, enabled by an ota_password in your own secrets.yaml.";
 
-/** Generic template copy. Project identity from firmware/index.json overrides `project`. */
+/** Site copy. Project identity from firmware/index.json overrides `project`. */
 export const site = {
   project: {
-    name: "ESP32 Starter",
-    tagline: "A small, dependable starting point for ESP32 firmware.",
+    name: "Display Hub",
+    tagline: "Small screens driven by the Display Hub app.",
     description:
-      "A PlatformIO and Arduino template for ESP32 boards with optional Bluetooth HID, WiFi, OTA, display and SD card modules, configured from a single YAML file and installable from the browser.",
+      "Firmware for ESP32 boards with a display, configured from a single YAML file and installable from the browser.",
   },
   /** Source link for forks: REPO_URL, else GitHub Actions' repository, else none. */
   repository:
@@ -24,7 +24,7 @@ export const site = {
   otaNote,
   /** Update this when more boards or behaviors have been observed on hardware. */
   hardwareNote:
-    "Only three boards have been seen running this firmware. The M5Stack Stick-S3 has only been seen to boot. On one NM-TV-154 the screen, touch pad and WiFi worked, and on one NerdMiner Stick the screen, buttons, Bluetooth pairing and WiFi worked. Nothing has been observed on any other board.",
+    "Three boards have been seen running earlier versions of this firmware. The M5Stack Stick-S3 has only been seen to boot. On one NM-TV-154 the screen, touch pad and WiFi worked, and on one NerdMiner Stick the screen, buttons and WiFi worked. The Display Hub client has had initial testing with the app on that NerdMiner Stick only. Nothing has been observed on any other board.",
   settingsNote:
     "The installer never writes the NVS settings partition, so the layout is meant to keep stored settings across a reflash unless you choose to erase. This has not been observed.",
   /**
@@ -58,7 +58,6 @@ export const site = {
       note: "Devices sold as NerdMiners differ inside. Match the model before you install.",
       ids: ["nmtv", "nerdstick"],
     },
-    { title: "Dev boards", ids: ["esp32s3", "esp32c3", "esp32"] },
   ] as Family[],
   /** How to recognise a board, where its name is not enough. */
   boardNotes: {
@@ -78,8 +77,8 @@ export const site = {
   /** What has been observed on hardware (TODO.md). Boards not listed are untested. */
   observed: {
     sticks3: "Seen to boot; nothing else checked",
-    nmtv: "Screen, colours and touch pad seen working; Bluetooth not checked",
-    nerdstick: "Screen, buttons, Bluetooth pairing and WiFi seen working; typing not checked",
+    nmtv: "Screen, colours and touch pad seen working",
+    nerdstick: "Screen, buttons and WiFi seen working",
   } as Record<string, string>,
   /** Boards the packager leaves out (installer: false), so index.json has no facts for them. */
   manualBoards: [
@@ -103,7 +102,7 @@ export const site = {
   features: [
     {
       title: "One config file",
-      body: "Name, Bluetooth, WiFi, display, SD card and button gestures live in config.yaml and are validated at build time.",
+      body: "Name, WiFi, display, SD card and button gestures live in config.yaml and are validated at build time.",
     },
     {
       title: "One app, many screens",
@@ -115,7 +114,7 @@ export const site = {
     },
     {
       title: "Optional modules",
-      body: "Bluetooth HID, WiFi with Improv provisioning, OTA, display and SD card storage are compiled in only when enabled. SD is off in the released firmware.",
+      body: "WiFi with Improv provisioning, OTA, display and SD card storage are compiled in only when enabled. SD is off in the released firmware.",
     },
     {
       title: "Screens without hardware",
@@ -130,7 +129,7 @@ export const site = {
     "Connect your board over USB with a data cable.",
     "Choose your board, check that it matches yours, and press Install.",
     "Pick the serial port in the browser prompt and confirm.",
-    "Wait for the flash to finish, then follow any WiFi or pairing prompts.",
+    "Wait for the flash to finish, then follow any WiFi prompts.",
   ],
   faq: [
     {
@@ -147,7 +146,7 @@ export const site = {
     },
     {
       q: "The screen is blank, or its colours are wrong.",
-      a: "You may have installed the build for a similar board. Check the ports and model number, then install the matching one. If it already matches, adjust the panel settings for your board in boards/boards.yaml and rebuild; the CYD values have not been checked on hardware.",
+      a: "You may have installed the build for a similar board. Check the ports and model number, then install the matching one. If it already matches, adjust the panel settings for your board in firmware/boards/boards.yaml and rebuild; the CYD values have not been checked on hardware.",
     },
     {
       q: "Why can't I install on the XTEINK X4 here?",
@@ -160,10 +159,6 @@ export const site = {
     {
       q: "How do I recover a bad flash?",
       a: "Reflash from this page and choose to erase the device (the erase option has not been tried on hardware), or run pio run -t erase followed by pio run -t upload.",
-    },
-    {
-      q: "Bluetooth will not pair after an update.",
-      a: "Forget the device in your system Bluetooth settings, then pair again.",
     },
   ],
 };

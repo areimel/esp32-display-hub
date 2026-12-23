@@ -53,13 +53,16 @@ jobs:
           node: 'true'
       # No secrets.yaml exists here, so every release build ships with OTA off.
       - name: Build every board
+        working-directory: firmware
         run: |
           for env in $(python scripts/list_envs.py | python -c "import json,sys;print(' '.join(json.load(sys.stdin)))"); do
             pio run -e "$env"
           done
       - run: bash scripts/check.sh
+        working-directory: firmware
       - name: Package the validated firmware build
-        run: python scripts/package_firmware.py --version "$VERSION" --output web/public/firmware
+        working-directory: firmware
+        run: python scripts/package_firmware.py --version "$VERSION" --output ../web/public/firmware
       - name: Build the site with the release bundle
         working-directory: web
         env:

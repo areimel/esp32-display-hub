@@ -1,0 +1,3 @@
+@import "@display-hub/studio/styles.css";
+/* The studio scans itself; this adds the desktop-only panels. */
+@source "./";
