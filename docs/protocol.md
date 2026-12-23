@@ -19,13 +19,19 @@ JSON text messages, each with a `t` field. Unknown messages are ignored.
 2. A new app sends `pair`. The display shows a random 6-digit code and answers
    `pairing`. The app sends `code`; the display stores a new random 128-bit token,
    answers `paired`, and the link is authenticated: `ready` follows.
-   Three wrong codes or 60 seconds end the attempt (`denied`: `code`, `expired`).
+   Each wrong code is answered with `denied: code`. The third one, or 60 seconds,
+   ends the attempt; a code sent after that gets `denied: expired`. Closing the link
+   also ends it. A new `pair` starts over with a new code.
 3. A known app sends `auth` with its token and gets `ready`, or `denied: token`.
 4. A paired display refuses `pair` with `denied: paired`. To pair again, remove the
    display in the app, or hold its buttons while it starts.
 5. One authenticated app at a time: the newest one wins and the older link is closed.
    Anything but `pair`, `code`, `auth` and `ping` on an unauthenticated link gets
    `denied: auth`.
+
+6. A `pair` from another link takes over: the older attempt gets `denied: expired`.
+   After `unpair` the display forgets its token and closes the link, keeping its
+   picture. A strip on an unauthenticated link gets `denied: auth`.
 
 The app sends `ping` every 10 seconds and drops the link after 25 seconds of
 silence. The display sends `status` on `ready` and every 30 seconds, and `button`
@@ -41,5 +47,7 @@ Rows that did not change may be left out; after a (re)connect the first frame is
 complete. The display answers `shown` once the last strip is on the panel, and the
 app sends no other frame before that. A strip with a wrong size or out-of-range
 rows is dropped and answered with `error`.
+When the dropped strip was the last one no `shown` follows; the app gives up after
+15 seconds, reconnects and sends a whole frame.
 
 The display keeps its last picture when the app goes away.
