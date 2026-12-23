@@ -13,6 +13,14 @@ files:
   - package.json
   - "!node_modules"
   - "!**/*.map"
+# Beside the app, not inside its archive: a shell runs dhub, and the firmware is read as plain files.
+extraResources:
+  - from: packaging/dhub
+    to: dhub
+  - from: dist-electron/cli.cjs
+    to: cli.cjs
+  - from: ../../web/public/firmware
+    to: firmware
 linux:
   target:
     - target: deb

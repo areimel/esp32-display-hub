@@ -3,6 +3,7 @@
   "productName": "Display Hub",
   "version": "0.1.0",
   "description": "Studio for building screens and playlists for ESP32 displays",
+  "homepage": "https://github.com/areimel/esp32-display-hub",
   "author": "Alec Reimel",
   "license": "MIT",
   "private": true,
