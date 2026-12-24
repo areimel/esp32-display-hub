@@ -254,8 +254,8 @@ firmware.
   module in `cli/table.ts`, checks its arguments and has a test.
 - Passwords are typed or piped in, and never appear as arguments, output, logs or
   call results. Text from a device or the network goes through `cli/safe.ts`.
-- Validation: desktop `typecheck` and `test`; `pnpm test:e2e` for socket, settings
-  or setup changes; `pnpm build` before `dhub` runs from a checkout.
+- Validation: desktop `typecheck` and `test`; `pnpm test:e2e` for socket, settings or
+  setup changes. Try `dhub` in a separate profile: `docs/cli-runbooks.md`, runbook 11.
 
 ## Web (`web/`)
 

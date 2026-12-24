@@ -3,7 +3,7 @@ import { table } from "./output.ts";
 import { groups } from "./table.ts";
 
 export const commandUsage = (command: Command): string =>
-  `Usage: dhub ${[command.name, command.args, command.flags].filter(Boolean).join(" ")} [--json]\n${command.summary}.`;
+  `Usage: dhub ${[command.name, command.args, command.flags].filter(Boolean).join(" ")} [--json]\n${command.summary}.${command.details ? `\n\n${command.details()}` : ""}`;
 
 /** The whole list, or the commands starting with `words`. */
 export function helpText(words: string): string {

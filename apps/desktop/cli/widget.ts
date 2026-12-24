@@ -1,7 +1,24 @@
 import { defaultWidget, widgetSchema, type Screen, type Widget, type WidgetType } from "@display-hub/core";
+import { z } from "zod";
 import { UsageError } from "./command.ts";
+import { table } from "./output.ts";
 
 export const widgetTypes = widgetSchema.options.map((option) => option.shape.type.value);
+
+/** Every widget with its options, their choices and defaults, read from the schema that checks them. */
+export function widgetHelp(): string {
+  const rows = widgetSchema.options.map((option) => {
+    const { properties = {} } = z.toJSONSchema(option, { io: "input" });
+    const words = Object.entries(properties).flatMap(([key, schema]) => {
+      if (key === "type" || key === "src" || typeof schema === "boolean") return []; // a picture comes from --file
+      const { enum: choices, type, minimum, maximum, default: usual } = schema;
+      const values = choices ? choices.join("|") : type === "boolean" ? "true|false" : minimum !== undefined ? `${minimum}-${maximum}` : `<${key}>`;
+      return [`${key}=${values} (${String(usual)})`];
+    });
+    return [`  ${option.shape.type.value}`, words.join("  ") || "no options"];
+  });
+  return `Widgets and their options, with what you get without them:\n${table(rows)}\nA picture comes from --file.`;
+}
 
 function coerce(like: unknown, key: string, value: string): unknown {
   if (typeof like === "number") return Number(value);
