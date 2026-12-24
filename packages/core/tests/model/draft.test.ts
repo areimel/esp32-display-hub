@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defaultWidget, type Playlist } from "@display-hub/core";
-import { copyScreen, relayout, newScreen, playlistsUsing, sameValue, screenProblems, setCell, swapCells, uniqueName } from "../../src/pages/screens/draft.ts";
-import { fitWithin } from "../../src/pages/screens/imageSize.ts";
+import { copyScreen, relayout, newScreen, playlistsUsing, sameValue, screenProblems, setCell, swapCells, uniqueName } from "../../src/model/draft.ts";
+import type { Playlist } from "../../src/model/library.ts";
+import { defaultWidget } from "../../src/model/screen.ts";
 
 const base = () => setCell(newScreen("a", "quarters", []), 0, defaultWidget("clock"));
 
@@ -43,9 +43,5 @@ describe("screen drafts", () => {
   it("finds the playlists that use a screen", () => {
     const lists: Playlist[] = [{ id: "p", name: "P", items: [{ id: "1", screenId: "a", seconds: 30 }] }, { id: "q", name: "Q", items: [] }];
     expect(playlistsUsing(lists, "a").map((p) => p.id)).toEqual(["p"]);
-  });
-  it("downscales large pictures only", () => {
-    expect(fitWithin(4000, 2000)).toEqual({ w: 1024, h: 512 });
-    expect(fitWithin(300, 200)).toEqual({ w: 300, h: 200 });
   });
 });

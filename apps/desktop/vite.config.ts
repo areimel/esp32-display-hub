@@ -18,7 +18,7 @@ export default defineConfig({
     emptyOutDir: true,
     // The CSP allows no data: fonts, so small font subsets must not be inlined.
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
-    rollupOptions: { input: { index: resolve(here, "renderer/index.html"), frame: resolve(here, "renderer/frame.html") } },
+    rollupOptions: { input: { index: resolve(here, "renderer/index.html"), frame: resolve(here, "renderer/frame.html"), setup: resolve(here, "renderer/setup.html") } },
   },
   server: { strictPort: true },
   test: { root: here, include: ["tests/**/*.test.ts"] },

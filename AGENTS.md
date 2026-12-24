@@ -24,7 +24,7 @@
 | `packages/core` | Models (zod), protocol, frames, data sources, playlist engine |
 | `packages/studio` | React studio, and the canvas renderer in `src/render` |
 | `packages/simulator` | Virtual displays that speak the protocol, with a demo page |
-| `apps/desktop` | Electron app: `apps/desktop/electron/` main process, `apps/desktop/renderer/` UI and frame window |
+| `apps/desktop` | Electron app: `apps/desktop/electron/` main process, `apps/desktop/renderer/` UI and frame window, `apps/desktop/cli/` the `dhub` command line |
 | `apps/mobile` | Capacitor shell around the studio, Android, sample data |
 | `firmware/` | ESP32 firmware (PlatformIO, Arduino). Its own AGENTS rules are below |
 | `web/` | Astro installer site and 3D device previews. Separate npm project |
@@ -88,6 +88,9 @@
 | 3D device look: materials, views, shadow, canvas scale | `web/src/lib/device3d/devices/<id>.ts` | `model.yaml` |
 | Mesh credits and licences | `web/models/<id>/model.yaml`, mirrored in `CREDITS.md` | site copy, `index.json` |
 | Hardware status (what was observed, on which unit, when) | `TODO.md` | README wording beyond its summary table |
+| Command line on/off and access | `cli.json` in the data folder, `apps/desktop/electron/cli/settings.ts` | the library, the socket |
+| Saved WiFi networks | `networks.json` in the data folder, through `apps/desktop/electron/platform/secretStore.ts` | the library, logs, arguments, call results |
+| Agent guide text (`dhub guide`) | `apps/desktop/cli/guide.md` | the skill and Settings copy, which point to it |
 
 ## Global constraints
 
@@ -239,6 +242,20 @@ the bootloader and partition table), never erase flash, never touch NVS.
 NM-TV-154 and NerdMiner Stick: take the full backup described in their
 hardware notes before the first flash; the web installer erases the stock
 firmware.
+
+## Desktop command line and board setup
+
+- Boundaries: `apps/desktop/cli` is a client only (commands in `cli/commands/`,
+  listed in `cli/table.ts`). `electron/cli` is the socket and settings;
+  `electron/setup` is board setup. Only the hidden `renderer/setup` page opens a port.
+- Command line settings are never reachable over the socket. Each call's access
+  (`read` or `full`) is in `needs` in `electron/cli/calls.ts`.
+- A new `HubApi` or `BoardSetup` call declares its access there, gets a command
+  module in `cli/table.ts`, checks its arguments and has a test.
+- Passwords are typed or piped in, and never appear as arguments, output, logs or
+  call results. Text from a device or the network goes through `cli/safe.ts`.
+- Validation: desktop `typecheck` and `test`; `pnpm test:e2e` for socket, settings
+  or setup changes; `pnpm build` before `dhub` runs from a checkout.
 
 ## Web (`web/`)
 

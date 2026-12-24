@@ -46,18 +46,27 @@ python3 -m venv .venv
 
 On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`.
 
-Then, with the board on USB:
+Then, with the board on USB, open **Devices**, then **Set up a new display**.
+The app can install Display Hub firmware on the board and then put it on WiFi.
+It saves a backup of the board first, unless you untick it. The firmware it
+installs is the packaged copy, so package it first. See
+[docs/flashing-and-ota.md](docs/flashing-and-ota.md#from-the-app-or-dhub).
 
-1. In the app, open **Devices**, then **Set up a new display**. The app sends
-   your WiFi name and password to the board over Improv Serial. The board keeps
-   them only after it joins the network.
-2. The display then appears under **Found on your network**. Press **Pair**.
+The app sends your WiFi name and password to the board over Improv Serial. The
+board keeps them only after it joins the network. The display then appears under
+**Found on your network**. Press **Pair**.
 
 The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
 in `firmware/config.yaml` and only builds on boards with WiFi and a display.
 Its host tests cover the protocol, pairing and sessions, and one NerdMiner Stick
 has been paired and used with the app.
 [docs/getting-started.md](docs/getting-started.md) has the steps.
+
+## Command line
+
+`dhub` runs Display Hub from a terminal, for scripts and AI agents. It is off
+until you turn it on in **Settings**, and you can limit it to read only. It is
+for Linux. See [docs/cli.md](docs/cli.md).
 
 ## Supported displays
 
@@ -86,7 +95,7 @@ Per-board hardware notes are in [docs/hardware/](docs/hardware/).
 ## Repository map
 
 ```
-apps/desktop/        Electron app: engine host, sockets, mDNS, fetching, files, tray (electron/); UI (renderer/)
+apps/desktop/        Electron app: engine host, sockets, mDNS, fetching, files, tray (electron/); UI (renderer/); dhub (cli/)
 apps/mobile/         Capacitor shell around the studio for Android; sample data only
 packages/core/       models (zod), protocol, frames, data sources, playlist engine; no DOM, no Electron
 packages/studio/     React studio and the canvas renderer (src/render); the only code that draws screens
@@ -97,7 +106,8 @@ docs/                protocol, getting started, boards, hardware notes, testing,
 .github/             CI and release workflows, shared setup action
 ```
 
-Design notes: [docs/superpowers/specs/2026-12-23-display-hub-design.md](docs/superpowers/specs/2026-12-23-display-hub-design.md).
+Design notes: [docs/superpowers/specs/2026-12-23-display-hub-design.md](docs/superpowers/specs/2026-12-23-display-hub-design.md)
+and [docs/superpowers/specs/2026-12-23-desktop-cli-design.md](docs/superpowers/specs/2026-12-23-desktop-cli-design.md).
 
 ## Checks
 
@@ -111,7 +121,8 @@ From the repository root:
 | Build the desktop app | `pnpm build` |
 | All three in order | `pnpm check` |
 | Desktop end-to-end tests (Playwright) | `pnpm test:e2e` |
-| Linux `.deb` package | `pnpm --filter @display-hub/desktop dist` |
+| Desktop unit tests, including `dhub` | `pnpm --filter @display-hub/desktop test` |
+| Linux `.deb` package (package the firmware first) | `pnpm --filter @display-hub/desktop dist` |
 | Firmware host checks | `bash firmware/scripts/check.sh` (build the envs first) |
 | Firmware envs | `python3 firmware/scripts/list_envs.py` |
 | Site | `cd web && npm ci && npm run check && npm test && npm run build` |
@@ -137,8 +148,8 @@ checks (`node` job).
   control displays yet.
 - **The X4 is build-only.** CI builds it. It has not been seen running.
 - **One real display so far.** The hub client has had initial testing on a NerdMiner Stick. Every other board is pending.
-- **Not in the MVP:** free-form layouts, sleeping battery displays, flashing
-  from the app, and firmware that draws widgets itself.
+- **Not in the MVP:** free-form layouts, sleeping battery displays, and firmware
+  that draws widgets itself.
 
 ## Docs
 
@@ -149,7 +160,8 @@ checks (`node` job).
 | [Boards](docs/boards.md) | Board table, build facts, adding a board |
 | [Configuration](docs/configuration.md) | Firmware `config.yaml` and `secrets.yaml` keys |
 | [Modules](docs/modules.md) | Firmware modules, gating and boundaries |
-| [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, recovery |
+| [Command line](docs/cli.md) | `dhub`: turning it on, access, saved networks, security |
+| [Flashing and OTA](docs/flashing-and-ota.md) | Install from the app or `dhub`, upload, web install, OTA, recovery |
 | [Testing](docs/testing.md) | Host tests, simulator screenshots, CI |
 | [Hardware notes](docs/hardware/) | Per-board research, the simulator and 3D models |
 | [TODO](TODO.md) | Physical checks still owed, with dated observations |

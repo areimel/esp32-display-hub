@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the command line on the app's own runtime, so nothing else needs installing.
+# `dhub setup` links to this file, so the link is followed to find the app.
+here=$(dirname "$(readlink -f "$0")")
+export DHUB_LAUNCHER="$here/dhub"
+if [ -f "$here/cli.cjs" ]; then
+  ELECTRON_RUN_AS_NODE=1 exec "$here/../display-hub" "$here/cli.cjs" "$@"
+fi
+# In a checkout: the built command line, on Node.
+exec node "$here/../dist-electron/cli.cjs" "$@"

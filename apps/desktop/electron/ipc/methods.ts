@@ -40,17 +40,20 @@ export const methodNames = Object.keys(methods) as Method[];
 
 const failure = (message: string): Reply => ({ ok: false, message });
 
-export async function dispatch(hub: HubApi, method: unknown, args: unknown): Promise<Reply> {
-  if (typeof method !== "string" || !Object.hasOwn(methods, method)) return failure("That action is not available.");
-  const parsed = methods[method as Method].safeParse(args);
+/** Checks a call against a table of allowed methods, then makes it. Failures are messages, never throws. */
+export async function callChecked(table: Record<string, z.ZodType>, target: object, method: unknown, args: unknown): Promise<Reply> {
+  if (typeof method !== "string" || !Object.hasOwn(table, method)) return failure("That action is not available.");
+  const parsed = table[method]!.safeParse(args);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return failure(`Invalid value${issue ? `: ${issue.message}` : ""}`);
   }
   try {
-    const call = hub[method as Method] as (...values: unknown[]) => Promise<unknown>;
-    return { ok: true, value: await call.apply(hub, parsed.data as unknown[]) };
+    const call = (target as Record<string, (...values: unknown[]) => unknown>)[method]!;
+    return { ok: true, value: await call.apply(target, parsed.data as unknown[]) };
   } catch (error) {
     return failure(error instanceof Error ? error.message : String(error));
   }
 }
+
+export const dispatch = (hub: HubApi, method: unknown, args: unknown): Promise<Reply> => callChecked(methods, hub, method, args);

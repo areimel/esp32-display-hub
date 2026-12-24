@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { HUB_INVOKE, HUB_STATE, SERIAL_CHOOSE, SERIAL_PORTS, type Bridge } from "./ipc/channels.ts";
+import { CLI_CONFIGURE, CLI_COPY, CLI_STATUS, HUB_INVOKE, HUB_STATE, SETUP_CALL, SETUP_CURRENT, SETUP_PROGRESS, type Bridge } from "./ipc/channels.ts";
+import type { Progress } from "./setup/types.ts";
 
 /** Subscribes without ever handing the page the IPC event object. */
 function on<T>(channel: string, listener: (value: T) => void): () => void {
@@ -11,7 +12,21 @@ function on<T>(channel: string, listener: (value: T) => void): () => void {
 const bridge: Bridge = {
   invoke: (method, args) => ipcRenderer.invoke(HUB_INVOKE, method, args),
   onState: (listener) => on(HUB_STATE, listener),
-  onSerialPorts: (listener) => on(SERIAL_PORTS, listener),
-  chooseSerialPort: (portId) => ipcRenderer.send(SERIAL_CHOOSE, portId),
+  setup: (method, args) => ipcRenderer.invoke(SETUP_CALL, method, args),
+  onSetupProgress: (listener) => {
+    let heard = false;
+    const stop = on<Progress | null>(SETUP_PROGRESS, (progress) => {
+      heard = true;
+      listener(progress);
+    });
+    // A reloaded window joins a job that is already running.
+    void ipcRenderer.invoke(SETUP_CURRENT).then((progress: Progress | null) => { if (progress && !heard) listener(progress); });
+    return stop;
+  },
+  cli: {
+    status: () => ipcRenderer.invoke(CLI_STATUS),
+    configure: (settings) => ipcRenderer.invoke(CLI_CONFIGURE, settings),
+    copy: (command) => ipcRenderer.invoke(CLI_COPY, command),
+  },
 };
 contextBridge.exposeInMainWorld("displayHub", bridge);

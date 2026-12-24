@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readJson, writeAtomic } from "../electron/platform/files.ts";
-import { createTokenStore, type Cipher } from "../electron/platform/tokenStore.ts";
+import { createSecretStore, type Cipher } from "../electron/platform/secretStore.ts";
 
 let dir: string;
 beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), "hub-files-")); });
@@ -41,13 +41,13 @@ const cipher = (available: boolean): Cipher => ({
   decrypt: (data) => Buffer.from([...data].map((b) => b ^ 0x5a)).toString(),
 });
 
-describe("token store", () => {
+describe("secret store", () => {
   const tokens = { aabb: "0123456789abcdef" };
 
   it("encrypts, is private to the user, and reads back", async () => {
     const path = join(dir, "tokens.json");
     const log = vi.fn();
-    const store = createTokenStore(path, cipher(true), log);
+    const store = createSecretStore(path, "pairing keys", cipher(true), log);
     expect(await store.load()).toEqual({});
     await store.save(tokens);
     expect(await readFile(path, "utf8")).not.toContain(tokens.aabb);
@@ -59,7 +59,7 @@ describe("token store", () => {
   it("warns once when only plain text is possible", async () => {
     const path = join(dir, "tokens.json");
     const log = vi.fn();
-    const store = createTokenStore(path, cipher(false), log);
+    const store = createSecretStore(path, "pairing keys", cipher(false), log);
     await store.save(tokens);
     await store.save(tokens);
     expect(await store.load()).toEqual(tokens);
@@ -69,13 +69,14 @@ describe("token store", () => {
 
   it("keeps the file when the keyring is locked, even through a save", async () => {
     const path = join(dir, "tokens.json");
-    await createTokenStore(path, cipher(true), vi.fn()).save(tokens);
+    await createSecretStore(path, "pairing keys", cipher(true), vi.fn()).save(tokens);
     const before = await readFile(path, "utf8");
     const locked: Cipher = { ...cipher(true), decrypt: () => { throw new Error("locked"); } };
-    const store = createTokenStore(path, locked, vi.fn());
+    const store = createSecretStore(path, "pairing keys", locked, vi.fn());
     expect(await store.load()).toEqual({});
     expect(await readFile(path, "utf8")).toBe(before);
-    expect(await createTokenStore(path, cipher(true), vi.fn()).load()).toEqual(tokens);
+    expect(await createSecretStore(path, "pairing keys", cipher(true), vi.fn()).load()).toEqual(tokens);
+    await expect(createSecretStore(path, "WiFi passwords", locked, vi.fn(), "refuse").load()).rejects.toThrow("locked");
     await store.save({});
     expect(await readFile(`${path}.locked`, "utf8")).toBe(before);
   });

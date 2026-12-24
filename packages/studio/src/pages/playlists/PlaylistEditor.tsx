@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Copy, Trash2 } from "lucide-react";
-import type { Playlist } from "@display-hub/core";
+import { addScreens, copyPlaylist, devicesPlaying, formatDuration, loopSeconds, MAX_ITEMS, uniqueName, type Playlist } from "@display-hub/core";
 import { useAction, useHub } from "@/app/hub";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { previewPanels } from "@/components/panels";
 import { Button } from "@/ui/button";
-import { uniqueName } from "../screens/draft";
 import { AddScreensDialog } from "./AddScreensDialog";
 import { DisplayAssignments } from "./DisplayAssignments";
 import { ItemList } from "./ItemList";
-import { addScreens, copyPlaylist, devicesPlaying, formatDuration, loopSeconds, MAX_ITEMS } from "./logic";
 
 /** Every change here is saved as it is made. */
 export function PlaylistEditor({ playlist, onBack, onSelect }:

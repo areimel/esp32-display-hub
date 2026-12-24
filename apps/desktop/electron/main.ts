@@ -2,13 +2,16 @@ import { Hub } from "@display-hub/core";
 import { starterLibrary } from "@display-hub/studio/render";
 import { app, BrowserWindow, type Tray } from "electron";
 import { resolve } from "node:path";
+import { createCli } from "./cli/index.ts";
 import { registerHubBridge } from "./ipc/bridge.ts";
+import { registerCliBridge } from "./ipc/cliBridge.ts";
+import { registerSetupBridge } from "./ipc/setupBridge.ts";
 import { createLog } from "./log.ts";
 import { createPlatform } from "./platform/index.ts";
-import { createQuit } from "./quit.ts";
+import { createQuit, quitAnyway } from "./quit.ts";
 import { createRenderWindow } from "./renderWindow.ts";
 import { registerScheme, secure } from "./security.ts";
-import { registerSerial } from "./serial.ts";
+import { createSetup } from "./setup/index.ts";
 import { createTray } from "./tray.ts";
 import { createStudioWindow } from "./window.ts";
 
@@ -29,7 +32,8 @@ function main(): void {
   const frames = createRenderWindow(`${origin}/frame.html`, log);
   const hub = new Hub(createPlatform(frames.render, log), { defaults: starterLibrary() });
   const unbridge = registerHubBridge(hub, current, origin);
-  registerSerial(current, origin);
+  const setup = createSetup(origin, log);
+  const unbridgeSetup = registerSetupBridge(setup, current, origin);
 
   const open = (): void => {
     const window = current();
@@ -49,10 +53,17 @@ function main(): void {
     quit.watch(studio);
   };
 
+  const cli = createCli({ dir: app.getPath("userData"), version: app.getVersion(), hub, setup, render: frames.render, open, log });
+  const unbridgeCli = registerCliBridge({ cli, studio: current, origin, packaged: app.isPackaged, log });
+
   app.on("second-instance", open);
   app.on("activate", open);
   const quit = createQuit(current, async () => {
     unbridge();
+    unbridgeSetup();
+    await unbridgeCli();
+    await cli.stop();
+    await setup.cancel();
     try {
       await hub.stop();
     } catch (error) {
@@ -62,7 +73,11 @@ function main(): void {
     tray?.destroy();
     app.exit(0);
   });
-  app.on("before-quit", quit.request);
+  app.on("before-quit", (event) => {
+    const step = setup.current()?.step;
+    if ((step === "writing" || step === "erasing") && !quitAnyway()) return event.preventDefault();
+    quit.request(event);
+  });
   // Quitting is decided above, never by the last window happening to close.
   app.on("window-all-closed", () => undefined);
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => app.quit());

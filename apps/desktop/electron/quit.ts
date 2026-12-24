@@ -48,3 +48,15 @@ export function createQuit(studio: () => BrowserWindow | null, finish: () => voi
     },
   };
 }
+
+/** A board left half written does not start until it is flashed again. */
+export function quitAnyway(): boolean {
+  return dialog.showMessageBoxSync({
+    type: "warning",
+    message: "Quit while a board is being flashed?",
+    detail: "The board will not start until it is flashed again.",
+    buttons: ["Quit anyway", "Keep flashing"],
+    defaultId: 1,
+    cancelId: 1,
+  }) === 0;
+}

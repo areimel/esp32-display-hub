@@ -1,9 +1,8 @@
 import { ArrowLeftRight, Ban, Plus } from "lucide-react";
-import { defaultWidget, type Screen, type Widget, type WidgetType } from "@display-hub/core";
+import { defaultWidget, setCell, swapCells, type Screen, type Widget, type WidgetType } from "@display-hub/core";
 import { Button } from "@/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { setCell, swapCells } from "../draft";
 import { widgetMeta } from "../widgetMeta";
 import { WidgetOptions } from "./options/WidgetOptions";
 

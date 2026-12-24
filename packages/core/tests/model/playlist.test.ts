@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Playlist } from "@display-hub/core";
-import { addScreens, copyPlaylist, formatDuration, loopSeconds, moveItem, parseDuration, splitDuration } from "../../src/pages/playlists/logic.ts";
+import type { Playlist } from "../../src/model/library.ts";
+import { addScreens, copyPlaylist, formatDuration, loopSeconds, moveItem, parseDuration, splitDuration } from "../../src/model/playlist.ts";
 
 const list: Playlist = { id: "p", name: "P", items: [{ id: "1", screenId: "a", seconds: 30 }, { id: "2", screenId: "b", seconds: 60 }] };
 const counter = () => { let n = 0; return () => `id${n++}`; };

@@ -330,6 +330,55 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 - [ ] The tray keeps the app running after its window is closed, on each platform.
 - [ ] The Android preview runs on a device (sample data only; no display control).
 
+## Board setup and `dhub` on hardware
+
+The software paths (`apps/desktop/tests`, and the e2e specs against a fake
+board) have not been run on a real board. Mark an item only with a date, the
+board, the build, the screen or command used, and who saw it.
+
+For each board the app or `dhub` installs (`sticks3`, `stopwatch`, `cyd`,
+`cyd2usb`, `cydusbc`, `jc2432w328`, `nmtv`, `nerdstick`):
+
+- [ ] Devices, Set up a new display: the board's USB port is listed while the
+  board is plugged in, and no port is chosen until the person picks one.
+- [ ] Choosing a board with the wrong chip is refused before the first write,
+  and the board is unchanged.
+- [ ] Install with the default backup: a file named with the board's MAC appears
+  in `backups/` in the data folder, its size equals the board's flash, and a
+  second run does not overwrite it.
+- [ ] Swap boards on the same port after listing and before install: the install
+  is refused and the board is unchanged.
+- [ ] Install with erase: the warning appears first, and WiFi and pairing are
+  gone afterwards.
+- [ ] Install without erase: WiFi and pairing survive. The NVS partition is not
+  written.
+- [ ] The board boots after the install and logs its version.
+- [ ] WiFi from the app: a saved network joins. A typed network joins, and is
+  saved only after it joins when Remember is ticked.
+- [ ] `dhub firmware flash --port <port> --board <id> --yes` exits 0. The same
+  board then joins WiFi with `dhub wifi setup`.
+- [ ] `dhub firmware cancel` during a write, or unplugging the board during one,
+  gives the recovery message. A new install brings the board back.
+
+Per board, where it differs:
+
+- [ ] `nmtv` (ESP32, 4 MB): the backup is 4 MB, taken before the first flash as
+  [hardware/nmtv.md](docs/hardware/nmtv.md) says.
+- [ ] `nerdstick` (ESP32-S3, 16 MB): the backup is 16 MB, taken before the first
+  flash as [hardware/nerdstick.md](docs/hardware/nerdstick.md) says.
+- [ ] `sticks3` and `stopwatch` (ESP32-S3): the lock check, which reads the
+  chip's fuses, passes on a board that is not locked.
+- [ ] `cyd`, `cyd2usb`, `cydusbc` and `jc2432w328` (ESP32): the same check, on an
+  ESP32, passes on a board that is not locked.
+- [ ] `x4`: not offered by the app or by `dhub firmware boards`.
+
+Command line:
+
+- [ ] On the installed `.deb`, `dhub setup` links `~/.local/bin/dhub` and writes
+  the Claude Code skill. `dhub setup --remove` takes out only those two.
+- [ ] An agent that reads `dhub guide` asks for the board and a clear go-ahead,
+  keeps the backup, and does not ask for a WiFi password in chat, on a real board.
+
 ## Site
 
 - [ ] Rendered site checked on desktop and phone widths with a real packaged

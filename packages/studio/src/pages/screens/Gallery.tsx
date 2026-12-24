@@ -1,6 +1,6 @@
 import { Copy, PanelsTopLeft, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { LAYOUTS, type LayoutId, type Screen } from "@display-hub/core";
+import { copyScreen, LAYOUTS, newScreen, playlistsUsing, type LayoutId, type Screen } from "@display-hub/core";
 import { useAction, useHub } from "@/app/hub";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -9,7 +9,6 @@ import { previewPanels } from "@/components/panels";
 import { ScreenPreview } from "@/components/ScreenPreview";
 import { Button } from "@/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
-import { copyScreen, newScreen, playlistsUsing } from "./draft";
 import { NewScreenDialog } from "./NewScreenDialog";
 import { setSession } from "./session";
 

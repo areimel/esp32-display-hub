@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 const chains = new Map<string, Promise<unknown>>();
 
 /** Temp file, flush, rename: a crash leaves either the old file or the new one, never half of one. */
-export function writeAtomic(path: string, content: string, mode = 0o644): Promise<void> {
+export function writeAtomic(path: string, content: string | Uint8Array, mode = 0o644): Promise<void> {
   const write = async (): Promise<void> => {
     await mkdir(dirname(path), { recursive: true });
     const temp = `${path}.${randomUUID()}.tmp`;

@@ -1,4 +1,7 @@
-import { LAYOUTS, screenSchema, withLayout, type LayoutId, type Playlist, type Screen, type Widget } from "@display-hub/core";
+import type { Playlist } from "./library.ts";
+import { LAYOUTS, screenSchema, withLayout, type LayoutId, type Screen, type Widget } from "./screen.ts";
+
+// Pure edits of one screen, shared by the studio's editor and the command line.
 
 export function newScreen(id: string, layout: LayoutId, taken: readonly string[]): Screen {
   const cells = Array.from({ length: LAYOUTS[layout].cells }, () => null);
