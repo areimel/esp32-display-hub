@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultWidget } from "../../src/model/screen.ts";
 import { device, FakePlatform, library, playlist, screen, startHub, wait } from "./fakes.ts";
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000_000_000 - (1_000_000_000_000 % 60_000) }));
@@ -109,7 +110,7 @@ describe("playing", () => {
 });
 
 describe("seconds", () => {
-  const seconds = (id: string) => ({ ...screen(id), cells: [{ type: "clock" as const, face: "c3551" as const, showDate: true }] });
+  const seconds = (id: string) => ({ ...screen(id), cells: [{ ...defaultWidget("clock"), face: "c3551" as const }] });
 
   /** A display playing screen `a` (the seconds face unless `plain`) for `hold` seconds, then `b`. */
   async function clock({ plain = false, mono = false, hold = 3600 } = {}) {

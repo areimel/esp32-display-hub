@@ -27,17 +27,28 @@ function wallTime(now: number, timeZone: string | null): WallTime {
   return { year: get("year"), month: get("month") - 1, day: get("day"), hour: get("hour") % 24, minute: get("minute"), second: get("second") };
 }
 
-export function zonedTime(now: number, settings: Settings): ZonedTime {
-  const wall = wallTime(now, settings.timeZone);
-  const { year, month, day } = wall;
-  /** How far the zone is ahead of UTC at `at`, in whole minutes. */
-  const offset = (at: number): number => {
-    const t = wallTime(at, settings.timeZone);
-    return Math.round((Date.UTC(t.year, t.month, t.day, t.hour, t.minute, t.second) - at) / 60_000);
+/** How far the zone is ahead of UTC at `at`, in whole minutes. */
+function offsetAt(at: number, timeZone: string | null): number {
+  const t = wallTime(at, timeZone);
+  return Math.round((Date.UTC(t.year, t.month, t.day, t.hour, t.minute, t.second) - at) / 60_000);
+}
+
+/** The zone's offset without summer time, in minutes, under the rules that apply from `now` on. */
+export function standardOffset(now: number, timeZone: string | null): number {
+  const year = new Date(now).getUTCFullYear();
+  /** The next first of `month`: a zone that has stopped changing its clocks must not be judged by its past. */
+  const next = (month: number): number => {
+    const at = Date.UTC(year, month, 1);
+    return offsetAt(at < now ? Date.UTC(year + 1, month, 1) : at, timeZone);
   };
   // Clocks are put forward in one half of the year only, so standard time is the smaller offset.
-  const standard = Math.min(offset(Date.UTC(year, 0, 1)), offset(Date.UTC(year, 6, 1)));
-  return { ...wall, weekday: new Date(Date.UTC(year, month, day)).getUTCDay(), dst: offset(now) > standard };
+  return Math.min(next(0), next(6));
+}
+
+export function zonedTime(now: number, { timeZone }: Pick<Settings, "timeZone">): ZonedTime {
+  const wall = wallTime(now, timeZone);
+  const weekday = new Date(Date.UTC(wall.year, wall.month, wall.day)).getUTCDay();
+  return { ...wall, weekday, dst: offsetAt(now, timeZone) > standardOffset(now, timeZone) };
 }
 
 /** 24 h: 0..23. 12 h: 1..12. */

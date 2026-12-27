@@ -101,6 +101,12 @@ Data from outside the app:
 - The default news feed is the BBC World RSS feed. Its content belongs to the
   publisher.
 
+## World map
+
+The map on the World Time clock faces is built by `packages/studio/scripts/worldmap.mjs` from
+[Natural Earth](https://www.naturalearthdata.com/) country and time zone data, which is in the public domain. The
+script runs [mapshaper](https://github.com/mbloch/mapshaper) (MPL-2.0), which does not ship with the app.
+
 ## Firmware
 
 - [M5Unified](https://github.com/m5stack/M5Unified) and

@@ -89,6 +89,22 @@ Things are named by id or by name, and case does not matter. If two things share
 a name, use the id. Run `dhub help` for every command, and `dhub help <command>`
 for its options. `dhub help screens set` lists every widget. `dhub schema screen` shows the JSON Schema of what can be saved.
 
+The World Time clocks can show up to three cities in turn instead of home time:
+
+    dhub screens set Breakfast 1 clock --option face=c3437 --option worldTime=true --option city1=PAR --option city3=off
+
+`city1` to `city3` take `off` or a code, from west to east:
+`PPG` Pago Pago, `HNL` Honolulu, `ANC` Anchorage, `YVR` Vancouver, `LAX` Los
+Angeles, `YEA` Edmonton, `DEN` Denver, `MEX` Mexico City, `CHI` Chicago, `NYC` New
+York, `SCL` Santiago, `YHZ` Halifax, `YYT` St. John's, `RIO` Rio de Janeiro, `FEN`
+Fernando de Noronha, `RAI` Praia, `UTC` Universal time, `LIS` Lisbon, `LON` London,
+`MAD` Madrid, `PAR` Paris, `ROM` Rome, `BER` Berlin, `STO` Stockholm, `ATH` Athens,
+`CAI` Cairo, `JRS` Jerusalem, `MOW` Moscow, `JED` Jeddah, `THR` Tehran, `DXB` Dubai,
+`KBL` Kabul, `KHI` Karachi, `DEL` Delhi, `KTM` Kathmandu, `DAC` Dhaka, `RGN` Yangon,
+`BKK` Bangkok, `SIN` Singapore, `HKG` Hong Kong, `BJS` Beijing, `TPE` Taipei, `SEL`
+Seoul, `TYO` Tokyo, `ADL` Adelaide, `GUM` Guam, `SYD` Sydney, `NOU` Noumea, `WLG`
+Wellington.
+
 To edit a screen as a file:
 
     dhub screens show Breakfast --json > breakfast.json

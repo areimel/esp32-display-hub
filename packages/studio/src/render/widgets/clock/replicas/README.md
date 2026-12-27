@@ -1,8 +1,12 @@
 # Clock replicas
 
-A replica is a clock face that recreates a real watch or clock. The first one is
-[c3551](c3551/index.ts), with its design in
-[the C-3551 design doc](../../../../../../../docs/superpowers/specs/2026-12-27-c3551-face-design.md).
+A replica is a clock face that recreates a real watch or clock.
+
+| Folder | In the app | Design |
+|---|---|---|
+| [c3551](c3551/index.ts) | C-3551 | [C-3551](../../../../../../../docs/superpowers/specs/2026-12-27-c3551-face-design.md) |
+| [c3299](c3299/index.ts) | World Time v1 | [World Time](../../../../../../../docs/superpowers/specs/2026-12-27-world-time-faces-design.md) |
+| [c3437](c3437/index.ts) | World Time v2 | the same |
 
 ## Naming rule
 
@@ -13,8 +17,14 @@ not legal clearance: a product's overall look can be protected too, so check bef
 ## Folder pattern
 
 - `replicas/<name>/` holds one replica. `<name>` is our model-style name in lower case.
-- `replicas/shared/` holds only what is brand-neutral and really used by replicas. Today that is the LCD
-  segment drawing. Anything else stays in its own folder until a second replica needs the same thing.
+- `replicas/shared/` holds only what is brand-neutral and really used by replicas: LCD segments, the
+  time row, the day row, window shapes and print, and the world map. Anything else stays in its own folder until a second replica needs the same thing.
+
+## World map
+
+`shared/worldmap/map.ts` draws the land and lights one time zone, chosen by its standard UTC offset in minutes.
+`world.generated.ts` is built from Natural Earth data; do not edit it. To rebuild it, run
+`node scripts/worldmap.mjs` in `packages/studio`; the script says what to do if Node's time zone rules are too old. Add `--svg <file>` for a layered SVG of the same map.
 
 ## How to add a replica
 
@@ -22,8 +32,8 @@ not legal clearance: a product's overall look can be protected too, so check bef
    product: what each part of the display means, how the seconds or other states change, and what you
    observed in the manual or a photo. Record the decisions and what is still open.
 2. **Folder.** Create `replicas/<name>/` with `index.ts` exporting `draw<Name>` as a `DrawFace`.
-3. **Core row.** Add a row to `CLOCK_FACES` in `packages/core/src/model/screen.ts` with `label`, `group: "replica"`
-   and `seconds`. The studio picks it up in the Watches choices with no other change.
+3. **Core row.** Add a row to `CLOCK_FACES` in `packages/core/src/model/screen.ts` with `label`, `group: "replica"`,
+   `seconds`, and `world` (true if it can show other cities). The studio picks it up in the Watches choices with no other change.
 4. **Clock index.** Add the face to the `faces` map in `clock/index.ts`.
 5. **Test panels.** Add a line to `WIDGETS` in `packages/studio/tests/render/cases.ts` so the replica runs on
    every test panel.

@@ -298,6 +298,8 @@ the web installer (`installer: true`).
 - [ ] Hub client: pairs with the app; a playlist screen fills the 240x240 panel
   with the right colours; the touch pad arrives at the app as a button press.
 - [ ] Hub client: the C-3551 face redraws every second without flicker or falling behind.
+- [ ] Hub client: World Time v1 and v2 are readable at 240x240 and redraw every second without flicker or falling behind.
+- [ ] Hub client: with world time on, the city, its time and the lit zone change every 10 seconds.
 
 ## NerdMiner Stick (`nerdstick`)
 

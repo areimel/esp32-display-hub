@@ -3,6 +3,11 @@ import { z } from "zod";
 import { UsageError } from "./command.ts";
 import { table } from "./output.ts";
 
+const MOST_CHOICES = 12;
+/** All choices, or the first few of a long list such as the cities. */
+const choiceWords = (choices: unknown[]): string =>
+  choices.length > MOST_CHOICES ? `${choices.slice(0, 3).join("|")}|...` : choices.join("|");
+
 export const widgetTypes = widgetSchema.options.map((option) => option.shape.type.value);
 
 /** Every widget with its options, their choices and defaults, read from the schema that checks them. */
@@ -12,12 +17,12 @@ export function widgetHelp(): string {
     const words = Object.entries(properties).flatMap(([key, schema]) => {
       if (key === "type" || key === "src" || typeof schema === "boolean") return []; // a picture comes from --file
       const { enum: choices, type, minimum, maximum, default: usual } = schema;
-      const values = choices ? choices.join("|") : type === "boolean" ? "true|false" : minimum !== undefined ? `${minimum}-${maximum}` : `<${key}>`;
+      const values = choices ? choiceWords(choices) : type === "boolean" ? "true|false" : minimum !== undefined ? `${minimum}-${maximum}` : `<${key}>`;
       return [`${key}=${values} (${String(usual)})`];
     });
     return [`  ${option.shape.type.value}`, words.join("  ") || "no options"];
   });
-  return `Widgets and their options, with what you get without them:\n${table(rows)}\nA picture comes from --file.`;
+  return `Widgets and their options, with what you get without them:\n${table(rows)}\nA picture comes from --file. City codes: dhub schema screen.`;
 }
 
 function coerce(like: unknown, key: string, value: string): unknown {

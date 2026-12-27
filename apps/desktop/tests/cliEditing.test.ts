@@ -25,6 +25,8 @@ describe("dhub screens", () => {
       { type: "news", count: 2 },
       { type: "image", fit: "contain", src: "data:image/png;base64,YWJj" },
     ]);
+    const world = await rig.json("screens", "set", "Morning", "1", "clock", "--option", "face=c3437", "--option", "worldTime=true", "--option", "city3=off");
+    expect(world.cells[0]).toEqual({ type: "clock", face: "c3437", showDate: true, worldTime: true, city1: "LON", city2: "TYO", city3: "off" });
     expect((await rig.json("screens", "swap", "Morning", "1", "2")).cells[0].type).toBe("news");
     expect((await rig.dhub(["screens", "layout", "Morning", "full"])).out).toContain("Dropped: clock, image");
   });

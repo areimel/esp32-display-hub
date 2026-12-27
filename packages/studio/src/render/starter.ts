@@ -10,7 +10,7 @@ const playlist = (id: string, name: string, seconds: number, screenIds: string[]
   items: screenIds.map((screenId) => ({ id: `${id}-${screenId}`, screenId, seconds })),
 });
 
-/** What a new user starts with: the desk clock's faces, a watch replica and two mashups. */
+/** What a new user starts with: the desk clock's faces, the watch replicas and two mashups. */
 export function starterLibrary(): Library {
   const weather = defaultWidget("weather");
   const news = defaultWidget("news");
@@ -22,13 +22,15 @@ export function starterLibrary(): Library {
       screen("binary-clock", "Binary clock", "full", [clock("binary")]),
       screen("word-clock", "Word clock", "full", [clock("word")]),
       screen("c3551-clock", "C-3551", "full", [clock("c3551")]),
+      screen("c3299-clock", "World Time v1", "full", [clock("c3299")]),
+      screen("c3437-clock", "World Time v2", "full", [clock("c3437")]),
       screen("weather", "Weather", "full", [weather]),
       screen("headlines", "Headlines", "full", [news]),
       screen("morning", "Morning", "hero", [clock("digital"), { ...weather, detail: "simple" }, news]),
       screen("desk", "Desk", "columns", [clock("digital"), weather]),
     ],
     playlists: [
-      playlist("clocks", "Clocks", 60, ["digital-clock", "analog-clock", "binary-clock", "word-clock", "c3551-clock"]),
+      playlist("clocks", "Clocks", 60, ["digital-clock", "analog-clock", "binary-clock", "word-clock", "c3551-clock", "c3299-clock", "c3437-clock"]),
       playlist("morning-routine", "Morning", 60, ["morning", "weather", "headlines"]),
     ],
     devices: [],

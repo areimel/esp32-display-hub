@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { redrawMs, type ClockFace, type Screen } from "../../src/model/screen.ts";
+import { defaultWidget, redrawMs, type ClockFace, type Screen } from "../../src/model/screen.ts";
 
 const screen = (...faces: (ClockFace | null)[]): Screen => ({
   id: "s", name: "S", layout: "columns", theme: "dark",
-  cells: faces.map((face) => (face ? { type: "clock", face, showDate: true } : null)),
+  cells: faces.map((face) => (face ? { ...defaultWidget("clock"), face } : null)),
 });
 
 describe("redrawMs", () => {

@@ -1,32 +1,15 @@
 // A replica of a real LCD watch: its black glass fills the box. The names on it are our own.
 import { TEXT_FONT, type Painter } from "../../../../painter.ts";
 import { sizeFor } from "../../../../kit.ts";
-import { clockText, pad2, WEEKDAYS, type ZonedTime } from "../../../../time.ts";
+import { pad2, WEEKDAYS, type ZonedTime } from "../../../../time.ts";
 import type { Box } from "../../../../types.ts";
 import type { DrawFace } from "../../types.ts";
+import { pane, print } from "../shared/glass.ts";
 import { lcdText, lcdWidth } from "../shared/segments.ts";
+import { timeRow } from "../shared/timeRow.ts";
 import { colorsFor, type Colors } from "./colors.ts";
 import { handsWindow, secondsDial } from "./dials.ts";
 import { layoutFor, type Layout } from "./layout.ts";
-
-/** An LCD window with cut corners; the bottom one keeps its lower corners square. */
-function pane(p: Painter, b: Box, color: string, squareBottom = false): void {
-  const cut = Math.round(Math.min(b.w, b.h) * 0.08);
-  const low = squareBottom ? 0 : cut;
-  const [x1, y1] = [b.x + b.w, b.y + b.h];
-  p.polygon([[b.x + cut, b.y], [x1 - cut, b.y], [x1, b.y + cut], [x1, y1 - low], [x1 - low, y1], [b.x + low, y1], [b.x, y1 - low], [b.x, b.y + cut]], color);
-}
-
-/** Printed lettering on the glass, centred on a point; `turn` in quarter circles, `stretch` widens it. */
-function print(p: Painter, text: string, cx: number, cy: number, cap: number, color: string, turn = 0, stretch = 1): void {
-  if (cap < 5) return;
-  p.ctx.save();
-  p.ctx.translate(Math.round(cx), Math.round(cy));
-  p.ctx.rotate((turn * Math.PI) / 2);
-  p.ctx.scale(stretch, 1);
-  p.text(text, 0, -cap / 2, { size: sizeFor(cap), weight: 700, font: TEXT_FONT, color, align: "center" });
-  p.ctx.restore();
-}
 
 function printing(p: Painter, box: Box, l: Layout, c: Colors): void {
   if (l.name) print(p, "C-3551", l.name.cx, l.name.cy, l.name.cap, c.print, 0, 1.3);
@@ -67,28 +50,13 @@ function dateWindow(p: Painter, win: Box, t: ZonedTime, c: Colors): void {
   }
 }
 
-/** P, hours and minutes, then smaller seconds on the same baseline. */
-function timeWindow(p: Painter, win: Box, t: ZonedTime, hour24: boolean, showSeconds: boolean, c: Colors): void {
-  const { hours, minutes } = clockText(t, hour24);
-  const small = 0.76;
-  const mark = hour24 ? 0 : 0.3; // room for the P, as a share of the digit height
-  const widths = (seconds: boolean) => mark + lcdWidth("88:88", 1) + (seconds ? 0.18 + lcdWidth("88", small) : 0);
-  const fit = (seconds: boolean) => Math.min(win.h * 0.72, (win.w * 0.92) / widths(seconds));
-  // Very small windows give up the seconds to keep the time readable.
-  const seconds = showSeconds && fit(true) >= 11;
-  const cap = fit(seconds);
-  const x = win.x + (win.w - widths(seconds) * cap) / 2;
-  const y = Math.round(win.y + (win.h - cap) / 2);
-  const start = x + mark * cap;
-  const text = `${hours}:${minutes}`;
-  // Hours are right-aligned in two places, so the colon never moves.
-  lcdText(p, text, start + lcdWidth("88:88", cap) - lcdWidth(text, cap), y, cap, c.segment);
-  if (!hour24 && t.hour >= 12) {
-    const size = Math.min(Math.max(7, cap * 0.3), win.h * 0.26);
-    // On the watch this is one solid sign, not segments.
-    print(p, "P", x + size * 0.35, win.y + win.h * 0.13 + size / 2, size, c.segment, 0, 1.15);
-  }
-  if (seconds) lcdText(p, pad2(t.second), start + lcdWidth("88:88", cap) + cap * 0.18, y + cap * (1 - small), cap * small, c.segment);
+/** The time row, with a P for the afternoon. */
+function timeWindow(p: Painter, win: Box, t: ZonedTime, hour24: boolean, seconds: boolean, c: Colors): void {
+  const { cap, x } = timeRow(p, win, t, { hour24, seconds, mark: 0.3, color: c.segment });
+  if (hour24 || t.hour < 12) return;
+  const size = Math.min(Math.max(7, cap * 0.3), win.h * 0.26);
+  // On the watch this is one solid sign, not segments.
+  print(p, "P", x + size * 0.35, win.y + win.h * 0.13 + size / 2, size, c.segment, 0, 1.15);
 }
 
 export const drawC3551: DrawFace = (p, box, time, hour24, showDate) => {
