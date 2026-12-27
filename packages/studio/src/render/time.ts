@@ -1,6 +1,6 @@
 import type { Settings } from "@display-hub/core";
 
-export interface ZonedTime { year: number; month: number; day: number; weekday: number; hour: number; minute: number }
+export interface ZonedTime { year: number; month: number; day: number; weekday: number; hour: number; minute: number; second: number; dst: boolean }
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -10,7 +10,7 @@ function formatFor(timeZone: string | null): Intl.DateTimeFormat {
   const key = timeZone ?? "";
   let format = formats.get(key);
   if (format) return format;
-  const options: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" };
+  const options: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" };
   try {
     format = new Intl.DateTimeFormat("en-US", { ...options, timeZone: timeZone ?? undefined });
   } catch {
@@ -20,13 +20,24 @@ function formatFor(timeZone: string | null): Intl.DateTimeFormat {
   return format;
 }
 
-export function zonedTime(now: number, settings: Settings): ZonedTime {
-  const parts = formatFor(settings.timeZone).formatToParts(now);
+type WallTime = Omit<ZonedTime, "weekday" | "dst">;
+function wallTime(now: number, timeZone: string | null): WallTime {
+  const parts = formatFor(timeZone).formatToParts(now);
   const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const year = get("year");
-  const month = get("month") - 1;
-  const day = get("day");
-  return { year, month, day, weekday: new Date(Date.UTC(year, month, day)).getUTCDay(), hour: get("hour") % 24, minute: get("minute") };
+  return { year: get("year"), month: get("month") - 1, day: get("day"), hour: get("hour") % 24, minute: get("minute"), second: get("second") };
+}
+
+export function zonedTime(now: number, settings: Settings): ZonedTime {
+  const wall = wallTime(now, settings.timeZone);
+  const { year, month, day } = wall;
+  /** How far the zone is ahead of UTC at `at`, in whole minutes. */
+  const offset = (at: number): number => {
+    const t = wallTime(at, settings.timeZone);
+    return Math.round((Date.UTC(t.year, t.month, t.day, t.hour, t.minute, t.second) - at) / 60_000);
+  };
+  // Clocks are put forward in one half of the year only, so standard time is the smaller offset.
+  const standard = Math.min(offset(Date.UTC(year, 0, 1)), offset(Date.UTC(year, 6, 1)));
+  return { ...wall, weekday: new Date(Date.UTC(year, month, day)).getUTCDay(), dst: offset(now) > standard };
 }
 
 /** 24 h: 0..23. 12 h: 1..12. */

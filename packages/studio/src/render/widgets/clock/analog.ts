@@ -2,14 +2,7 @@ import type { Painter } from "../../painter.ts";
 import { clamp, content, lineRow, sizeFor, stack, type Row } from "../../kit.ts";
 import { clockText, dateTexts, MONTHS, WEEKDAYS, type ZonedTime } from "../../time.ts";
 import type { Box } from "../../types.ts";
-
-interface Dial { cx: number; cy: number; r: number }
-
-/** Point `len` from the centre, `turn` of a full circle clockwise from 12. */
-const polar = (d: Dial, turn: number, len: number): [number, number] => [
-  d.cx + Math.sin(turn * Math.PI * 2) * len,
-  d.cy - Math.cos(turn * Math.PI * 2) * len,
-];
+import { polar, type Dial } from "./dial.ts";
 
 function ray(p: Painter, d: Dial, turn: number, from: number, to: number, width: number, color: string): void {
   p.line(...polar(d, turn, from), ...polar(d, turn, to), width, color);
