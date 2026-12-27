@@ -32,6 +32,11 @@ describe("the city cycle", () => {
 });
 
 describe("worldTime", () => {
+  it("judges a zone by the rules ahead, not by its past", () => {
+    // Istanbul left its clocks on summer time for good in September 2016.
+    expect(standardOffset(Date.UTC(2016, 3, 1), "Europe/Istanbul")).toBe(180);
+    expect(standardOffset(Date.UTC(2015, 11, 1), "Europe/Istanbul")).toBe(120);
+  });
   it("gives the city's own time and date", () => {
     const tokyo = { ...on, city1: "TYO" as const, city2: "off" as const, city3: "off" as const };
     expect(worldTime(tokyo, START, settings, false)).toMatchObject({ code: "TYO", offset: 540, time: { day: 24, hour: 0, minute: 38 } });
