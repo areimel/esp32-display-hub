@@ -12,7 +12,7 @@ import { DeviceControls } from "./DeviceControls";
 import { healthWords, linkWords, shownScreen } from "./format";
 import { RenameDialog } from "./RenameDialog";
 
-const dots = { online: "bg-[#6fbf73]", connecting: "bg-primary animate-pulse motion-reduce:animate-none", offline: "bg-muted-foreground/50", rejected: "bg-destructive" };
+const dots = { online: "bg-online", connecting: "bg-primary animate-pulse motion-reduce:animate-none", offline: "bg-muted-foreground/50", rejected: "bg-destructive" };
 
 /** A paired display: what it shows, standing on a shelf, with its controls underneath. */
 export function DeviceTile({ device, status, onPairAgain }:

@@ -47,7 +47,7 @@ export function Stage({ screen, panels, current, names, selected, onPanel, onSel
       )}
 
       <div className="z-[5] bg-background [--stage-height:180px] max-lg:sticky max-lg:top-26 max-lg:-mx-4 max-lg:px-4 max-lg:py-1 sm:max-lg:top-16 lg:[--stage-height:400px]">
-        <div className="flex items-center justify-center rounded-lg bg-black/35 px-3 py-3 lg:min-h-64 lg:px-6 lg:py-6">
+        <div className="flex items-center justify-center rounded-lg bg-stage px-3 py-3 lg:min-h-64 lg:px-6 lg:py-6">
           <div className="relative w-full" style={{ maxWidth: width }}>
             <ScreenPreview screen={screen} panel={panel} />
             <HitAreas screen={screen} panel={panel} names={names} selected={selected} onSelect={onSelect} />

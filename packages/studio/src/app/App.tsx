@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { HubApi } from "@display-hub/core";
+import { AppearanceProvider, createBrowserAppearance } from "@/app/appearance";
 import { Nav, pageFromHash, type PageId } from "@/app/nav";
 import { HubProvider } from "@/app/hub";
 import { DevicesPage } from "@/pages/devices/DevicesPage";
@@ -29,12 +30,11 @@ function usePage(): [PageId, (page: PageId) => void] {
 
 export function App({ api, extras }: { api: HubApi; extras?: AppExtras }) {
   const [page, setPage] = usePage();
-  // Dialogs and menus are portalled to the body, so the class has to sit on the root element.
-  useEffect(() => { document.documentElement.classList.add("dark"); }, []);
+  const [appearance] = useState(createBrowserAppearance);
 
   return (
-    <div className="dark h-dvh bg-background text-foreground">
-      <TooltipProvider>
+    <div className="h-dvh bg-background text-foreground">
+      <AppearanceProvider store={appearance}><TooltipProvider>
         <HubProvider api={api}>
           <div className="flex h-full flex-col-reverse sm:flex-row">
             <Nav current={page} onSelect={setPage} />
@@ -47,7 +47,7 @@ export function App({ api, extras }: { api: HubApi; extras?: AppExtras }) {
           </div>
         </HubProvider>
         <Toaster position="top-center" />
-      </TooltipProvider>
+      </TooltipProvider></AppearanceProvider>
     </div>
   );
 }

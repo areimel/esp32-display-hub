@@ -58,7 +58,7 @@ export function Gallery() {
             return (
               <li key={screen.id} className="group flex flex-col gap-2">
                 <button type="button" onClick={() => open(screen)} aria-label={`Edit ${screen.name}`}
-                  className="flex h-56 items-center justify-center rounded-lg bg-black/35 p-4 outline-none transition-colors hover:bg-black/60 focus-visible:ring-[3px] focus-visible:ring-ring">
+                  className="flex h-56 items-center justify-center rounded-lg bg-stage p-4 outline-none transition-colors hover:bg-border dark:hover:bg-black/60 focus-visible:ring-[3px] focus-visible:ring-ring">
                   <span className="pointer-events-none w-full"><ScreenPreview screen={screen} panel={current.panel} maxHeight={176} maxWidth={300} /></span>
                 </button>
                 <div className="flex items-start gap-1">

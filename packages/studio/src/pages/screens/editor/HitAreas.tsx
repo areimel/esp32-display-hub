@@ -4,12 +4,15 @@ import { cellBoxes } from "@/render";
 import { cn } from "@/lib/utils";
 import { widgetMeta } from "../widgetMeta";
 
-/** Clickable areas laid over a preview, one per cell, in the panel's proportions. */
+/**
+ * Clickable areas laid over a preview, one per cell, in the panel's proportions. They sit on the screen,
+ * so they take their colours from the screen's theme, not the app's.
+ */
 export function HitAreas({ screen, panel, names, selected, onSelect }:
   { screen: Screen; panel: Panel; names: string[]; selected: number; onSelect: (cell: number) => void }) {
   const percent = (value: number, of: number) => `${(value / of) * 100}%`;
   return (
-    <div className="absolute inset-[9px]">
+    <div className={cn("absolute inset-[9px]", screen.theme)}>
       {cellBoxes(screen.layout, panel).map((box, i) => {
         const widget = screen.cells[i];
         return (
