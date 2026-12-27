@@ -11,7 +11,7 @@ declare const DHUB_VERSION: string | undefined;
 const NO_PASSWORDS = "A password is never typed as part of a command: you are asked for it.";
 const GLOBAL: Options = { json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean" } };
 
-function parse(argv: string[], commands: Command[]): { positionals: string[]; values: Values } {
+export function parse(argv: string[], commands: Command[]): { positionals: string[]; values: Values } {
   // One parse for all commands, so options may come anywhere; each command's own are checked after.
   const options = Object.assign({}, GLOBAL, ...commands.map((c) => c.options)) as Options;
   try {
@@ -23,7 +23,7 @@ function parse(argv: string[], commands: Command[]): { positionals: string[]; va
 }
 
 /** The longest command name that the first words spell. */
-function match(commands: Command[], words: string[]): { command: Command; args: string[] } {
+export function match(commands: Command[], words: string[]): { command: Command; args: string[] } {
   for (const length of [2, 1]) {
     const name = words.slice(0, length).join(" ");
     const command = commands.find((c) => c.name === name);
@@ -33,7 +33,7 @@ function match(commands: Command[], words: string[]): { command: Command; args: 
   throw new UsageError(known ? `Say what to do with ${words[0]}. See: dhub help ${words[0]}` : `Unknown command "${words[0]}". See: dhub help`);
 }
 
-function check(command: Command, args: string[], values: Values): void {
+export function check(command: Command, args: string[], values: Values): void {
   const extra = Object.keys(values).find((name) => !Object.hasOwn(GLOBAL, name) && !Object.hasOwn(command.options ?? {}, name));
   const parts = command.args?.split(" ") ?? [];
   const needed = parts.filter((p) => p.startsWith("<")).length;

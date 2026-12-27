@@ -53,6 +53,8 @@ export interface Command {
   /** Options as shown in help. */
   flags?: string;
   summary: string;
+  /** More for this command's own help. */
+  details?(): string;
   options?: Options;
   run(context: Context): Promise<Output | void> | Output | void;
 }

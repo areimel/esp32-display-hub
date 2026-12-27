@@ -66,7 +66,8 @@ has been paired and used with the app.
 
 `dhub` runs Display Hub from a terminal, for scripts and AI agents. It is off
 until you turn it on in **Settings**, and you can limit it to read only. It is
-for Linux. See [docs/cli.md](docs/cli.md).
+for Linux. See [docs/cli.md](docs/cli.md), and
+[docs/cli-runbooks.md](docs/cli-runbooks.md) for step-by-step jobs.
 
 ## Supported displays
 
@@ -161,6 +162,7 @@ checks (`node` job).
 | [Configuration](docs/configuration.md) | Firmware `config.yaml` and `secrets.yaml` keys |
 | [Modules](docs/modules.md) | Firmware modules, gating and boundaries |
 | [Command line](docs/cli.md) | `dhub`: turning it on, access, saved networks, security |
+| [Command line runbooks](docs/cli-runbooks.md) | Step-by-step jobs and fixes, for people and AI agents |
 | [Flashing and OTA](docs/flashing-and-ota.md) | Install from the app or `dhub`, upload, web install, OTA, recovery |
 | [Testing](docs/testing.md) | Host tests, simulator screenshots, CI |
 | [Hardware notes](docs/hardware/) | Per-board research, the simulator and 3D models |

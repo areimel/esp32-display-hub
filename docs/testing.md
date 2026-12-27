@@ -92,6 +92,7 @@ commands in-process against a stand-in for the app (`tests/cliRig.ts`,
 | `cliCommands.test.ts` | Overview, exit codes, read-only refusals, names, `--yes`, displays, previews, `open`, `watch`, `schema` and `guide` without the app |
 | `cliEditing.test.ts` | Building screens cell by cell, saving whole screens, playlists, settings and shared place names |
 | `cliBoards.test.ts` | `firmware` and `wifi` commands: checks before a write, `--yes`, backups, progress output, the hidden prompt, saved networks and cancel |
+| `cliDocs.test.ts` | Every `dhub` command in the guide, `cli.md` and the runbooks exists, with its options and arguments |
 | `cliHostile.test.ts` | Names from the network printed as visible text, never as terminal codes or extra lines; addresses typed by the person are not replaced |
 | `cliServer.test.ts` | The socket: private to the user, replaces a stale socket, checks every call's arguments, refuses unknown calls, read-only, streaming, and that CLI settings are off until turned on |
 | `cliSetup.test.ts` | `dhub setup`: links and skill written, then removed; leaves files that are not ours |

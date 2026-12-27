@@ -8,7 +8,7 @@ import {
 import { requireYes, UsageError, wholeNumber, type Context, type Group, type Output } from "../command.ts";
 import { findScreen, withTarget } from "../find.ts";
 import { pretty, SHORTENED, table } from "../output.ts";
-import { buildWidget, widgetTypes } from "../widget.ts";
+import { buildWidget, widgetHelp, widgetTypes } from "../widget.ts";
 import { preview } from "./preview.ts";
 
 const names = (state: HubState): string[] => state.library.screens.map((s) => s.name);
@@ -105,6 +105,7 @@ export const screens: Group = {
       name: "screens set", args: `<screen> <cell> <${widgetTypes.join("|")}|empty>`, flags: "[--option key=value ...] [--file <picture>]",
       summary: "Put a widget in a cell (cells count from 1)",
       options: { option: { type: "string", multiple: true }, file: { type: "string" } },
+      details: widgetHelp,
       run: setCommand,
     },
     {

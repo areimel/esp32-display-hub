@@ -9,6 +9,9 @@ The app does the work. `dhub` sends each request to the app over a Unix socket
 in your data folder. It needs no Node, Python or npm package on the computer.
 It runs on the Linux app's own runtime. Linux is the only platform.
 
+For step-by-step jobs, such as making a screen, preparing a board, connecting an
+agent or finding out why something fails, see [cli-runbooks.md](cli-runbooks.md).
+
 The design is in
 [superpowers/specs/2026-12-23-desktop-cli-design.md](superpowers/specs/2026-12-23-desktop-cli-design.md).
 The text that agents read is in `apps/desktop/cli/guide.md`.
@@ -64,31 +67,33 @@ start the app with `pnpm dev`.
 - **Any other agent:** paste the line that Settings copies, or run
   `dhub guide` and give it the output. Both say the same thing as the skill.
 
-`dhub guide` covers the words used, the rules for deleting, flashing and WiFi
-passwords, and how to treat text from the network.
+`dhub guide` covers the words used, the order to work in, the rules for deleting,
+flashing and WiFi passwords, what to do when a command fails, and how to treat
+text from the network. [What to ask for](cli-runbooks.md#2-ask-an-agent) has
+examples.
 
 ## A short tour
 
     dhub status
-    dhub screens create Morning --layout hero
-    dhub screens set Morning 1 clock --option face=analog
-    dhub screens preview Morning --out morning.png --size 320x240
-    dhub playlists create Kitchen Morning --seconds 60
+    dhub screens create Breakfast --layout hero
+    dhub screens set Breakfast 1 clock --option face=analog
+    dhub screens preview Breakfast --out breakfast.png --size 320x240
+    dhub playlists create Kitchen Breakfast --seconds 60
     dhub displays playlist "Kitchen display" Kitchen
 
 Open the PNG before you call the screen done. It is the picture the display
-will show. `dhub screens preview --display <name>` uses that display's size and
+will show. With `--display <name>` it uses that display's size and
 shape instead of `--size`.
 
 Things are named by id or by name, and case does not matter. If two things share
 a name, use the id. Run `dhub help` for every command, and `dhub help <command>`
-for its options. `dhub schema screen` shows the JSON Schema of what can be saved.
+for its options. `dhub help screens set` lists every widget. `dhub schema screen` shows the JSON Schema of what can be saved.
 
 To edit a screen as a file:
 
-    dhub screens show Morning --json > morning.json
-    # edit morning.json
-    dhub screens save morning.json
+    dhub screens show Breakfast --json > breakfast.json
+    # edit breakfast.json
+    dhub screens save breakfast.json
 
 `dhub watch` prints one line for each change until you stop it with Ctrl-C.
 
