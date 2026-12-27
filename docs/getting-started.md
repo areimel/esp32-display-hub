@@ -68,7 +68,7 @@ Stop `pnpm sim` with Ctrl+C.
 
 1. Open **Screens**. Make a screen from a layout (full, two columns, two rows,
    one large and two small, or quarters) and fill its cells with widgets:
-   clock, date, weather, news, text or image.
+   clock (with a face, such as digital or the C-3551 watch), date, weather, news, text or image.
 2. Open **Playlists**, make a playlist with that screen, and assign the
    playlist to a display in **Devices**.
 3. The preview shows the same picture the display gets: both use the studio's

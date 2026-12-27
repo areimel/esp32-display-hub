@@ -23,7 +23,7 @@ describe("time", () => {
   it("shows 12 and 24 hour forms", () => {
     expect([0, 12, 13].map((h) => displayHour(h, false))).toEqual([12, 12, 1]);
     expect([0, 13].map((h) => displayHour(h, true))).toEqual([0, 13]);
-    const t = { year: 2026, month: 11, day: 23, weekday: 3, hour: 0, minute: 5 };
+    const t = { year: 2026, month: 11, day: 23, weekday: 3, hour: 0, minute: 5, second: 0, dst: false };
     expect(clockText(t, false)).toEqual({ hours: "12", minutes: "05", suffix: "AM" });
     expect(clockText(t, true)).toEqual({ hours: "00", minutes: "05", suffix: "" });
     expect(dateTexts(t)[0]).toBe("WEDNESDAY, DECEMBER 23");

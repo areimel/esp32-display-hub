@@ -83,6 +83,14 @@ export class Painter {
     this.ctx.strokeStyle = color; this.ctx.lineWidth = width; this.ctx.lineCap = "round";
     this.ctx.beginPath(); this.ctx.moveTo(x0, y0); this.ctx.lineTo(x1, y1); this.ctx.stroke();
   }
+  /** A closed shape through `points`, filled unless `outline` gives a stroke width. */
+  polygon(points: readonly (readonly [number, number])[], color: string, outline?: number): void {
+    this.ctx.beginPath();
+    for (const [x, y] of points) this.ctx.lineTo(x, y);
+    this.ctx.closePath();
+    if (outline === undefined) { this.ctx.fillStyle = color; this.ctx.fill(); return; }
+    this.ctx.strokeStyle = color; this.ctx.lineWidth = outline; this.ctx.stroke();
+  }
   circle(cx: number, cy: number, r: number, style: { fill?: string; stroke?: string; width?: number }): void {
     this.ctx.beginPath(); this.ctx.arc(cx, cy, Math.max(0, r), 0, Math.PI * 2);
     if (style.fill) { this.ctx.fillStyle = style.fill; this.ctx.fill(); }

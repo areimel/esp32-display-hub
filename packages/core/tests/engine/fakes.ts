@@ -37,6 +37,7 @@ export class FakeDisplay {
   host: string;
   token: string | null = TOKEN;
   buttons = 2;
+  mono = false;
   battery: number | null = null;
   down = false;
   frames = 0;
@@ -104,7 +105,7 @@ export class FakeDisplay {
     };
     this.live.push(socket);
     setTimeout(() => reply({
-      t: "hello", v: 1, id: this.id, model: "fake", fw: "1", w: 32, h: 32, round: false, mono: false,
+      t: "hello", v: 1, id: this.id, model: "fake", fw: "1", w: 32, h: 32, round: false, mono: this.mono,
       buttons: this.buttons, paired: this.token !== null, maxStrip: 4096, nonce: NONCE,
     }), 1);
     return socket;

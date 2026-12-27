@@ -71,7 +71,7 @@
 | Protocol message shapes and constants (`PROTOCOL_VERSION`, `DEFAULT_PORT`, `SERVICE_TYPE`, `WS_PATH`) | `packages/core/src/protocol/messages.ts` | simulator, firmware constants |
 | Protocol test vectors | `packages/core/protocol-vectors.json` | test files as literals |
 | Protocol prose | `docs/protocol.md` | code comments that restate the rules |
-| Layouts, cell counts, widget types and their options | `packages/core/src/model/screen.ts` | UI copy, renderer literals |
+| Layouts, cell counts, widget types and their options, clock faces (`CLOCK_FACES`) | `packages/core/src/model/screen.ts` | UI copy, renderer literals |
 | How a widget is drawn | `packages/studio/src/render/widgets/` | components, `apps/desktop` |
 | Starter content (the first screens a new library gets) | `packages/studio/src/render/starter.ts` | docs |
 | Board capabilities: label, chip, buttons, touch, display geometry, pins, SD, battery, driver, `installer` flag | `firmware/boards/boards.yaml` | `firmware/platformio.ini` |
@@ -94,15 +94,13 @@
 
 ## Global constraints
 
-- **No secrets** in `firmware/config.yaml`, tests, fixtures, manifests or
-  `index.json`. `config.yaml` is embedded in published firmware and text in it
-  is public.
+- **No secrets** in `firmware/config.yaml`, tests, fixtures, manifests or `index.json`.
+  `config.yaml` is embedded in published firmware and text in it is public.
 - **Personal data.** Do not commit real WiFi names, coordinates, passwords or
   device tokens. Tests use fixtures with invented values.
-- **Tokens.** Device tokens live apart from the library and are encrypted by
-  the OS when it can (`apps/desktop/electron/platform/index.ts`). Never log a
-  token. It crosses the wire once, at pairing; later links prove knowledge of
-  it with an HMAC.
+- **Tokens.** Device tokens live apart from the library and are encrypted by the OS when
+  it can (`apps/desktop/electron/platform/index.ts`). Never log a token. It crosses the
+  wire once, at pairing; later links prove knowledge of it with an HMAC.
 - **OTA scope (firmware):** compiled in only when `ota.enabled`, `wifi.enabled`
   and an `ota_password` in `secrets.yaml` all hold. CI and release builds have
   no secrets file, so they ship with OTA off.
@@ -114,11 +112,10 @@
   `lib/storage` and `lib/epd` are kept out of builds that do not use them by
   `unused_libs()` in `firmware/scripts/config/boards.py`, and `LovyanGFX` by
   `[env] lib_ignore`.
-- **Preview-only 3D devices:** a model with no board row (`cardputer`,
-  `papermono`, `stackchan`) never gets a `boards.yaml` row, a PlatformIO env, an
-  installer entry or an `index.json` entry, and is labelled as a preview wherever
-  it is shown. Check a mesh's licence before committing a GLB built from it, and
-  credit it in `CREDITS.md`.
+- **Preview-only 3D devices:** a model with no board row (`cardputer`, `papermono`,
+  `stackchan`) never gets a `boards.yaml` row, a PlatformIO env, an installer entry or
+  an `index.json` entry, and is labelled as a preview wherever it is shown. Check a
+  mesh's licence before committing a GLB built from it, and credit it in `CREDITS.md`.
 - **X4 never in the installer:** the `x4` row has `installer: false`; the
   packager skips it. Do not remove that without a decision about its stock
   bootloader and partition table.
@@ -137,6 +134,9 @@
 - **Hub on hardware:** the hub client has only had initial testing, on one
   NerdMiner Stick (`TODO.md`). Keep every claim beyond that entry, and every
   other board, pending.
+- **Replica faces:** replicas never show a maker's name, logo or badge text, in the art,
+  code names or the app. Use a model-style name of our own, in `replicas/<name>/`. Steps
+  and the naming rule: `packages/studio/src/render/widgets/clock/replicas/README.md`.
 
 ## Firmware
 

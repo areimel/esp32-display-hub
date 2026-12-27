@@ -11,8 +11,16 @@ export const LAYOUTS = {
 export type LayoutId = keyof typeof LAYOUTS;
 export const layoutIds = Object.keys(LAYOUTS) as [LayoutId, ...LayoutId[]];
 
-export const clockFaces = ["digital", "analog", "binary", "word"] as const;
-export type ClockFace = (typeof clockFaces)[number];
+/** Every clock face. A replica recreates a real watch or clock under a name of our own. */
+export const CLOCK_FACES = {
+  digital: { label: "Digital", group: "basic", seconds: false },
+  analog: { label: "Analog", group: "basic", seconds: false },
+  binary: { label: "Binary", group: "basic", seconds: false },
+  word: { label: "Words", group: "basic", seconds: false },
+  c3551: { label: "C-3551", group: "replica", seconds: true },
+} as const satisfies Record<string, { label: string; group: "basic" | "replica"; seconds: boolean }>;
+export type ClockFace = keyof typeof CLOCK_FACES;
+export const clockFaces = Object.keys(CLOCK_FACES) as [ClockFace, ...ClockFace[]];
 
 const clock = z.object({ type: z.literal("clock"), face: z.enum(clockFaces).default("digital"), showDate: z.boolean().default(true) });
 const date = z.object({ type: z.literal("date") });
@@ -53,6 +61,12 @@ export const screenSchema = z
   })
   .refine((s) => s.cells.length === LAYOUTS[s.layout].cells, { error: "cells must match the layout", path: ["cells"] });
 export type Screen = z.infer<typeof screenSchema>;
+
+/** How often a screen's picture can change by the clock alone, ms. E-ink is too slow for seconds. */
+export function redrawMs(screen: Screen | null | undefined, mono: boolean): number {
+  const seconds = !mono && screen?.cells.some((w) => w?.type === "clock" && CLOCK_FACES[w.face].seconds);
+  return seconds ? 1_000 : 60_000;
+}
 
 /** A widget of `type` with every option at its default. */
 export function defaultWidget<T extends WidgetType>(type: T): WidgetOf<T> {
