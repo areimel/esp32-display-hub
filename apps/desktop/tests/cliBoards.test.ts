@@ -42,7 +42,7 @@ describe("dhub firmware", () => {
     expect(result.err.split("\n")).toEqual(["Connecting", "Writing 0%", "Writing 25%", "Writing 100%"]);
     const quiet = await rig.dhub([...flash, "--no-backup", "--erase", "--yes", "--json"]);
     expect(quiet).toMatchObject({ code: 0, err: "" });
-    expect(JSON.parse(quiet.out)).toEqual({ board: "Stick", version: "v1", backup: null });
+    expect(JSON.parse(quiet.out)).toEqual({ board: "Stick", version: "v1", backup: null, wifi: null });
     expect(rig.board.jobs.map(({ job }) => job.type === "flash" && [job.backup, job.erase])).toEqual([[true, false], [false, true]]);
   });
 
@@ -75,18 +75,53 @@ describe("dhub firmware", () => {
     expect(stopListening).toHaveBeenCalled();
   });
 
+  const sent = () => rig.board.jobs.map(({ job }) => job.type);
+
+  it("writes the only saved network with the firmware, and names it first", async () => {
+    rig.board.secrets = { "Home net": PASSWORD };
+    expect((await rig.dhub(flash)).err).toContain("the WiFi network Home net");
+    const result = await rig.dhub([...flash, "--yes"]);
+    expect(result).toMatchObject({ code: 0 });
+    expect(result.out).toContain("The board joined Home net.");
+    expect(sent()).toEqual(["flash", "joined"]);
+    expect(result.out + result.err).not.toContain(PASSWORD);
+    expect(await rig.json(...flash, "--no-backup", "--yes")).toMatchObject({ wifi: { network: "Home net", joined: true } });
+  });
+
+  it("leaves WiFi alone when asked, or when nothing is saved", async () => {
+    const none = await rig.dhub([...flash, "--yes"]);
+    expect(none.out).toContain("dhub wifi save <name>");
+    expect((await rig.dhub(flash)).err).toContain("dhub wifi save <name>");
+    rig.board.secrets = { "Home net": PASSWORD, Shed: PASSWORD };
+    expect((await rig.dhub([...flash, "--no-network"])).err).toContain("WiFi is left as it is");
+    expect(await rig.json(...flash, "--no-network", "--no-backup", "--yes")).toMatchObject({ wifi: null });
+    expect(sent()).toEqual(["flash", "flash"]);
+  });
+
+  it("asks which of several saved networks, and takes only one answer", async () => {
+    rig.board.secrets = { "Home net": PASSWORD, Shed: PASSWORD };
+    for (const [argv, mention] of [
+      [[...flash, "--yes"], "Home net, Shed"],
+      [[...flash, "--network", "Shed", "--no-network", "--yes"], "not both"],
+    ] as const) {
+      const result = await rig.dhub([...argv]);
+      expect(result).toMatchObject({ code: 2, out: "" });
+      expect(result.err).toContain(mention);
+    }
+    expect(rig.board.jobs).toEqual([]);
+    expect(await rig.json(...flash, "--network", "Shed", "--yes")).toMatchObject({ wifi: { network: "Shed" } });
+  });
+
   it("says when flashing worked and WiFi did not", async () => {
     rig.board.secrets = { "Home net": PASSWORD };
-    rig.board.fail.wifi = "The board could not join the network.";
-    const result = await rig.dhub([...flash, "--network", "Home net", "--yes"]);
+    rig.board.fail.joined = "The board did not get onto the network.";
+    const result = await rig.dhub([...flash, "--yes"]);
     expect(result.code).toBe(1);
-    expect(result.err).toContain("Flashing worked, but WiFi was not set up: The board could not join the network.");
+    expect(result.err).toContain("Flashed Stick v1");
+    expect(result.err).toContain("Flashing worked, but WiFi was not set up: The board did not get onto the network.");
     expect(result.err).toContain("dhub wifi setup --port ttyFAKE0 --network 'Home net'");
     expect(result.err).toContain("Backup: ");
     expect(result.out + result.err).not.toContain(PASSWORD);
-    delete rig.board.fail.wifi;
-    // No second backup: the app names them by the second, and will not write over one.
-    expect(await rig.json(...flash, "--network", "Home net", "--no-backup", "--yes")).toMatchObject({ wifi: { name: "Home net" } });
   });
 
   it("changes nothing when read only", async () => {

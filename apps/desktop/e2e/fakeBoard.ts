@@ -4,14 +4,14 @@ import type { Progress } from "../electron/setup/types.ts";
 
 export interface Call { method: string; args: unknown[] }
 interface Fake { calls: Call[]; finish: ((reply: unknown) => void) | null }
-export interface FakeOptions { boards?: boolean; encrypted?: boolean }
+export interface FakeOptions { boards?: boolean; encrypted?: boolean; saved?: string[] }
 
 /** `flash` and `wifi` stay open until `finish`; everything else answers at once. */
-export async function fakeBoard(app: ElectronApplication, { boards = true, encrypted = true }: FakeOptions = {}) {
+export async function fakeBoard(app: ElectronApplication, { boards = true, encrypted = true, saved: initial = [] }: FakeOptions = {}) {
   await app.evaluate(({ ipcMain }, options) => {
     const fake: Fake = { calls: [], finish: null };
     (globalThis as unknown as { fake: Fake }).fake = fake;
-    const saved = new Set<string>();
+    const saved = new Set<string>(options.saved);
     const answers: Record<string, (args: unknown[]) => unknown> = {
       ports: () => [{ name: "ttyFAKE0", id: "1:2:3", label: "Pretend board · ttyFAKE0" }],
       boards: () => (options.boards ? [
@@ -29,7 +29,7 @@ export async function fakeBoard(app: ElectronApplication, { boards = true, encry
       if (method === "flash" || method === "wifi") return new Promise((resolve) => { fake.finish = resolve; });
       return { ok: true, value: answers[method]!(args) };
     });
-  }, { boards, encrypted });
+  }, { boards, encrypted, saved: initial });
 
   const state = <T>(read: "calls") => app.evaluate((_electron, key) => (globalThis as unknown as { fake: Fake }).fake[key], read) as Promise<T>;
   return {

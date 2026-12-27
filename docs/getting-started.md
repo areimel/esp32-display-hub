@@ -128,11 +128,13 @@ and follow its steps:
 2. Choose **Install Display Hub on it**, and name the board. A backup of the
    board is saved first unless you untick it. Erase is off by default. For a
    board that already runs Display Hub, choose **Only set up WiFi** instead.
-3. Choose WiFi: a saved network or a new one. The app talks to the board over
-   Improv Serial. The firmware saves the credentials only after the device joins
-   the network.
+3. Choose WiFi on the same form: a saved network, a new one, or **Leave WiFi as
+   it is**. The network is written with the firmware, so one install leaves the
+   board on it.
 
-The display then appears under **Found on your network**.
+The app then says whether the board joined. The display then appears under
+**Found on your network**. If the install worked but WiFi did not join, the app
+offers WiFi again without installing a second time.
 
 The install step needs the packaged firmware. From a checkout, package it first,
 after building every env. See

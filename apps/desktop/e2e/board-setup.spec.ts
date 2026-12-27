@@ -30,7 +30,7 @@ async function choosePort(page: Page): Promise<void> {
   await port.check();
 }
 
-test("installs with a backup, then joins WiFi after a wrong password", async () => {
+test("installs with a backup and a typed network that does not join, then joins WiFi again", async () => {
   const { app, page } = running;
   const fake = await fakeBoard(app, { encrypted: false });
   await choosePort(page);
@@ -42,15 +42,26 @@ test("installs with a backup, then joins WiFi after a wrong password", async () 
   await expect(page.getByRole("switch", { name: "Save a backup first" })).toBeChecked();
   await expect(page.getByRole("switch", { name: "Erase everything first" })).not.toBeChecked();
   await page.getByLabel("Board", { exact: true }).selectOption("two");
+  await expect(button(page, "Install")).toBeDisabled();
+  await page.getByLabel("Network name").fill("Example Net");
+  await expect(button(page, "Install")).toBeEnabled();
+  await page.getByLabel("Password").fill("wrong-password");
+  await expect(page.getByRole("switch", { name: "Remember this network" })).toBeChecked();
+  await expect(flow(page)).toContainText("stored as plain text");
   await shot(page, "board-2-install");
   await button(page, "Install").click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Board Two");
   await expect(confirm).toContainText("ttyFAKE0");
+  await expect(confirm).toContainText('joins the network "Example Net"');
+  await expect(page.getByLabel("Password")).toHaveValue("");
   await shot(page, "board-3-confirm");
   expect(await fake.calls("flash")).toEqual([]);
   await confirm.getByRole("button", { name: "Install on this board" }).click();
-  await expect.poll(() => fake.calls("flash")).toEqual([[{ port: { name: "ttyFAKE0", id: "1:2:3" }, board: "two", backup: true, erase: false }]]);
+  await expect.poll(() => fake.calls("flash")).toEqual([[{
+    port: { name: "ttyFAKE0", id: "1:2:3" }, board: "two", backup: true, erase: false,
+    network: { ssid: "Example Net", password: "wrong-password", remember: true },
+  }]]);
 
   await fake.progress({ step: "writing", done: 250, total: 1000 });
   await expect(page.getByRole("progressbar", { name: "Installing Display Hub" })).toHaveAttribute("aria-valuenow", "25");
@@ -65,36 +76,73 @@ test("installs with a backup, then joins WiFi after a wrong password", async () 
   expect(await fake.calls("cancel")).toEqual([]);
 
   await fake.progress(null);
-  await fake.finish({ ok: true, value: { board: "Board Two", version: "1.2.3", backup: "/pretend/backups/ttyFAKE0.bin" } });
+  await fake.finish({ ok: true, value: {
+    board: "Board Two", version: "1.2.3", backup: "/pretend/backups/ttyFAKE0.bin",
+    wifi: { network: "Example Net", joined: false, message: "The display could not join that network." },
+  } });
+  // The install worked and stays on screen; WiFi is offered again with the reason.
   await expect(flow(page)).toContainText("/pretend/backups/ttyFAKE0.bin");
-  // Going back and returning keeps the backup's path on screen.
-  await button(page, "Back").click();
-  await button(page, "Only set up WiFi").click();
-  await expect(flow(page)).toContainText("/pretend/backups/ttyFAKE0.bin");
+  await expect(page.getByRole("alert")).toHaveText("The display could not join that network.");
+  await expect(page.getByLabel("Network name")).toHaveValue("Example Net");
+  await expect(page.getByLabel("Password")).toHaveValue("");
+  await shot(page, "board-6-wrong-password");
 
-  await page.getByLabel("Network name").fill("Example Net");
-  await page.getByLabel("Password").fill("wrong-password");
-  await expect(page.getByRole("switch", { name: "Remember this network" })).not.toBeChecked();
-  await expect(flow(page)).toContainText("stored as plain text");
-  await page.getByRole("switch", { name: "Remember this network" }).click();
-  await shot(page, "board-5-wifi");
+  await page.getByLabel("Password").fill("right-password");
   await button(page, "Connect").click();
   await fake.progress({ step: "wifi", done: 0, total: 0 });
   await expect(flow(page).getByRole("status")).toHaveText("Joining the network…");
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await fake.progress(null);
-  await fake.finish({ ok: false, message: "The display could not join that network." });
-
-  await expect(page.getByRole("alert")).toHaveText("The display could not join that network.");
-  await expect(page.getByLabel("Network name")).toHaveValue("Example Net");
-  await expect(page.getByLabel("Password")).toHaveValue("");
-  await shot(page, "board-6-wrong-password");
-  await page.getByLabel("Password").fill("right-password");
-  await button(page, "Connect").click();
   await fake.finish({ ok: true, value: { name: "Desk board", url: null } });
-  await expect(flow(page)).toContainText("Desk board is on the network. It appears under found displays shortly.");
+  await expect(flow(page)).toContainText("Desk board is on Example Net. It appears under found displays shortly.");
   expect((await fake.calls("wifi")).at(-1)).toEqual([{ port: { name: "ttyFAKE0", id: "1:2:3" }, network: { ssid: "Example Net", password: "right-password", remember: true } }]);
+  expect(await fake.calls("flash")).toHaveLength(1);
   await shot(page, "board-7-joined");
+});
+
+test("installs onto a saved network in one go", async () => {
+  const { app, page } = running;
+  const fake = await fakeBoard(app, { saved: ["Example Net", "Office"] });
+  await choosePort(page);
+  await button(page, "Install Display Hub on it").click();
+  await page.getByLabel("Board", { exact: true }).selectOption("one");
+  // The first saved network, by name, is chosen without a password.
+  await expect(page.getByLabel("Network", { exact: true })).toHaveValue("saved:Example Net");
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await button(page, "Install").click();
+  await expect(page.getByRole("alertdialog")).toContainText('joins the saved network "Example Net"');
+  await button(page, "Install on this board").click();
+  await expect.poll(() => fake.calls("flash")).toEqual([[{
+    port: { name: "ttyFAKE0", id: "1:2:3" }, board: "one", backup: true, erase: false, network: { saved: "Example Net" },
+  }]]);
+  await fake.progress(null);
+  await fake.finish({ ok: true, value: {
+    board: "Board One", version: "1.2.3", backup: "/pretend/backups/ttyFAKE0.bin",
+    wifi: { network: "Example Net", joined: true },
+  } });
+  await expect(flow(page)).toContainText("Board One is on Example Net. It appears under found displays shortly.");
+  await shot(page, "board-8-saved-joined");
+});
+
+test("installs and leaves WiFi as it is", async () => {
+  const { app, page } = running;
+  const fake = await fakeBoard(app, { saved: ["Example Net"] });
+  await choosePort(page);
+  await button(page, "Install Display Hub on it").click();
+  await page.getByLabel("Board", { exact: true }).selectOption("one");
+  await page.getByLabel("Network", { exact: true }).selectOption("none");
+  await expect(page.getByLabel("Network name")).toHaveCount(0);
+  await button(page, "Install").click();
+  await expect(page.getByRole("alertdialog")).toContainText("Its WiFi is left as it is.");
+  await button(page, "Install on this board").click();
+  await expect.poll(() => fake.calls("flash")).toEqual([[{
+    port: { name: "ttyFAKE0", id: "1:2:3" }, board: "one", backup: true, erase: false, network: null,
+  }]]);
+  await fake.progress(null);
+  await fake.finish({ ok: true, value: { board: "Board One", version: "1.2.3", backup: "/pretend/backups/ttyFAKE0.bin", wifi: null } });
+  await expect(flow(page)).toContainText("Installed Display Hub 1.2.3 on Board One.");
+  await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(0);
+  await shot(page, "board-9-installed");
 });
 
 test("asks before stopping a write, and shows a job started elsewhere as busy", async () => {
@@ -110,6 +158,8 @@ test("asks before stopping a write, and shows a job started elsewhere as busy", 
   await choosePort(page);
   await button(page, "Install Display Hub on it").click();
   await page.getByLabel("Board", { exact: true }).selectOption("one");
+  await expect(button(page, "Install")).toBeDisabled(); // no network is named yet
+  await page.getByLabel("Network", { exact: true }).selectOption("none");
   await button(page, "Install").click();
   await button(page, "Install on this board").click();
   await fake.progress({ step: "writing", done: 1, total: 2 });

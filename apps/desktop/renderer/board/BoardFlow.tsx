@@ -12,6 +12,13 @@ const Installed = ({ installed }: { installed: NonNullable<Flow["installed"]> })
   </div>
 );
 
+const Actions = () => (
+  <div className="flex gap-2">
+    <Button variant="secondary" onClick={() => void findPorts()}>Set up another</Button>
+    <Button variant="ghost" onClick={close}>Done</Button>
+  </div>
+);
+
 function Step({ flow }: { flow: Flow }) {
   if (flow.job || flow.progress) return <JobProgress flow={flow} />;
   if (flow.stage === "port") return <PortStep flow={flow} />;
@@ -24,17 +31,23 @@ function Step({ flow }: { flow: Flow }) {
       </>
     );
   }
+  if (flow.stage === "done" && flow.installed) {
+    return (
+      <>
+        <Installed installed={flow.installed} />
+        <Actions />
+      </>
+    );
+  }
   if (flow.stage === "joined" && flow.joined) {
+    const { board, network, url } = flow.joined;
     return (
       <>
         {flow.installed && <Installed installed={flow.installed} />}
         <p role="status" className="text-sm">
-          <strong>{flow.joined.name}</strong> is on the network{flow.joined.url ? ` (${flow.joined.url})` : ""}. It appears under found displays shortly.
+          <strong>{board}</strong> is on <strong>{network}</strong>{url ? ` (${url})` : ""}. It appears under found displays shortly.
         </p>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => void findPorts()}>Set up another</Button>
-          <Button variant="ghost" onClick={close}>Done</Button>
-        </div>
+        <Actions />
       </>
     );
   }

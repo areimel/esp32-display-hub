@@ -47,14 +47,14 @@ python3 -m venv .venv
 On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`.
 
 Then, with the board on USB, open **Devices**, then **Set up a new display**.
-The app can install Display Hub firmware on the board and then put it on WiFi.
-It saves a backup of the board first, unless you untick it. The firmware it
-installs is the packaged copy, so package it first. See
+The app can install Display Hub firmware on the board and put it on your WiFi
+network in the same step. Choose the network on the install form. It saves a
+backup of the board first, unless you untick it. The firmware it installs is
+the packaged copy, so package it first. See
 [docs/flashing-and-ota.md](docs/flashing-and-ota.md#from-the-app-or-dhub).
 
-The app sends your WiFi name and password to the board over Improv Serial. The
-board keeps them only after it joins the network. The display then appears under
-**Found on your network**. Press **Pair**.
+For WiFi alone, the app sends the name and password over Improv Serial. Either
+way, the display then appears under **Found on your network**. Press **Pair**.
 
 The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
 in `firmware/config.yaml` and only builds on boards with WiFi and a display.
@@ -83,7 +83,7 @@ board so far, the NerdMiner Stick.
 | `cyd2usb` | CYD 2-USB | 320x240 touch | Compiles only. |
 | `cydusbc` | CYD USB-C | 320x240 touch | Compiles only. |
 | `jc2432w328` | Guition JC2432W328 | 320x240 touch | Compiles only. |
-| `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Screen, touch, WiFi, time and weather seen (desk clock build). Read the backup steps before flashing: the web installer erases the stock firmware. |
+| `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Set up with `dhub`, paired and playing from the app. Screen and touch also seen with the desk clock build. Read the backup steps before flashing: the web installer erases the stock firmware. |
 | `nerdstick` | NerdMiner Stick | 320x170 colour, 2 buttons | Set up, paired and playing from the app: first tests look and work well. Screen, buttons and WiFi also seen with earlier firmware. Read its page before flashing. |
 | `x4` | XTEINK X4 | 800x480 e-ink | Build only. Not in the web installer. Never flash with `pio run -e x4 -t upload`. |
 

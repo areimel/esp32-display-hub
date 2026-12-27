@@ -123,6 +123,17 @@ them still describe current firmware.
   Build f2bb1b2 keeps them in the firmware's own settings; it boots and is still
   paired. That WiFi now survives a restart is not yet observed.
 
+- 2026-12-27, same NM-TV-154, Display Hub firmware (`nmtv`, build 0ba658d): put on WiFi
+  with `dhub wifi setup`, and connected again after a restart, observed by Claude over USB
+  serial. The user paired it and reported that the C-3551 clock screen works well.
+- 2026-12-27, same NM-TV-154, build 5263171 (WiFi written with the firmware), observed by
+  Claude through `dhub`, USB serial and a read of the flash: `dhub firmware flash --erase`
+  with a saved network took 38 s, the board joined, the handover sector was wiped, and WiFi
+  came back after a restart. The user paired it again. Two installs without erase kept the
+  pairing. An install with a wrong password was reported as installed but not on WiFi, and
+  `dhub wifi setup` then joined without a new install. Not observed: this on any other
+  board, the app's install form on a real board, a power cut during the import, backups.
+
 Except where an entry above says otherwise, display, pairing, buttons,
 gestures, Improv provisioning, OTA, the hub client and all other boards remain
 pending.
@@ -360,10 +371,13 @@ For each board the app or `dhub` installs (`sticks3`, `stopwatch`, `cyd`,
 - [ ] Install without erase: WiFi and pairing survive. The NVS partition is not
   written.
 - [ ] The board boots after the install and logs its version.
-- [ ] WiFi from the app: a saved network joins. A typed network joins, and is
-  saved only after it joins when Remember is ticked.
-- [ ] `dhub firmware flash --port <port> --board <id> --yes` exits 0. The same
-  board then joins WiFi with `dhub wifi setup`.
+- [ ] WiFi from the app's install form: a saved network joins, and so does a typed one,
+  which is saved before the install when Remember is ticked.
+- [x] 2026-12-27, `nmtv`, build 5263171, observed by Claude: `dhub firmware flash` with a
+  saved network exits 0 with the board on WiFi, with and without `--erase`; without it,
+  the pairing survives. After a wrong password, `dhub wifi setup` joins.
+- [ ] The same on a board with built-in USB (`nerdstick`, `sticks3`, `stopwatch`), which
+  leaves the port for a moment when it restarts.
 - [ ] `dhub firmware cancel` during a write, or unplugging the board during one,
   gives the recovery message. A new install brings the board back.
 
@@ -384,7 +398,7 @@ Command line:
 - [ ] On the installed `.deb`, `dhub setup` links `~/.local/bin/dhub` and writes
   the Claude Code skill. `dhub setup --remove` takes out only those two.
 - [ ] An agent that reads `dhub guide` asks for the board and a clear go-ahead,
-  keeps the backup, and does not ask for a WiFi password in chat, on a real board.
+  keeps the backup of a maker's firmware, and does not ask for a WiFi password in chat, on a real board.
 
 ## Site
 

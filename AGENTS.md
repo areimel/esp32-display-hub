@@ -91,6 +91,7 @@
 | Command line on/off and access | `cli.json` in the data folder, `apps/desktop/electron/cli/settings.ts` | the library, the socket |
 | Saved WiFi networks | `networks.json` in the data folder, through `apps/desktop/electron/platform/secretStore.ts` | the library, logs, arguments, call results |
 | Agent guide text (`dhub guide`) | `apps/desktop/cli/guide.md` | the skill and Settings copy, which point to it |
+| WiFi handover byte format | `firmware/test/wifi-handover-vectors.json`, with `docs/superpowers/specs/2026-12-27-wifi-at-flash-design.md` | code comments |
 
 ## Global constraints
 
@@ -167,6 +168,9 @@ Firmware lives in `firmware/`. Run its commands from that folder.
   non-blocking and advanced by `net::updateImprov()`: 15 s connection timeout,
   credentials saved only after success (through `Settings`, not the driver's
   flash storage), previous credentials restored on failure. `FEATURE_WIFI`, `FEATURE_OTA`.
+- `lib/handover`: pure parser of the one-time WiFi handover that the app writes
+  with the firmware. Host-tested. `lib/net` imports it: `beginWifi()` saves a valid
+  handover to `Settings`, then erases its sector. Format: the Sources of truth table.
 - `lib/display` (`Display.h`, `Screen.h`, pure `Layout.h`, `Theme.h`, shared
   `Draw.h`/`Draw.cpp` helpers) and `src/StatusView.{h,cpp}`: render a plain
   model on any panel size; no input logic. Mono screens draw only through
@@ -234,14 +238,18 @@ Never run erase, upload or `espota` against a device the user has not named.
 Report physical checks as pending unless observed or confirmed by the user, and
 record them in `TODO.md`.
 
+Backups: do not take a backup of a device's firmware unless the user asks. It is
+our own code and can be rebuilt. The exception is a board still running its
+maker's firmware, which cannot be rebuilt:
+
 XTEINK X4: some units are USB-locked. Before any first flash check the lock
 status and take a full 16 MB backup (`esptool read_flash 0x0 0x1000000`), then
 flash only the app at `0x10000`. Never use `pio run -e x4 -t upload` (it writes
 the bootloader and partition table), never erase flash, never touch NVS.
 
-NM-TV-154 and NerdMiner Stick: take the full backup described in their
-hardware notes before the first flash; the web installer erases the stock
-firmware.
+NM-TV-154 and NerdMiner Stick, while they run the maker's firmware: take the full
+backup described in their hardware notes before the first flash; the web
+installer erases the stock firmware.
 
 ## Desktop command line and board setup
 

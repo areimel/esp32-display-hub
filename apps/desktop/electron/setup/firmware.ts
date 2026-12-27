@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { z } from "zod";
+import { HANDOVER_BYTES } from "./handover.ts";
 import type { FirmwareBoard } from "./types.ts";
 
 const SECTOR = 0x1000;
@@ -20,7 +21,16 @@ const indexSchema = z.object({
   })),
 });
 
-export interface BoardImage { chip: string; label: string; version: string; /** Flash the board must have. */ needs: number; parts: { offset: number; data: Uint8Array }[] }
+export interface BoardImage {
+  chip: string;
+  label: string;
+  version: string;
+  /** Flash the board must have. */
+  needs: number;
+  parts: { offset: number; data: Uint8Array }[];
+  /** Where the board takes a WiFi network; null when it cannot. */
+  handover: number | null;
+}
 
 interface Partition { type: number; subtype: number; offset: number; size: number }
 
@@ -70,9 +80,11 @@ export function createFirmware(dir: string) {
       const saved = table.find((p) => p.type === 1 && p.subtype === 2); // data, nvs
       if (!saved) throw new Error(`The firmware for ${board.label} is damaged. Install the app again.`);
       // Flash is erased by whole sectors, so a part reaches to the end of its last one.
-      const touches = parts.some((p) => p.offset < saved.offset + saved.size && Math.ceil((p.offset + p.data.length) / SECTOR) * SECTOR > saved.offset);
-      if (touches) throw new Error("Refused: this firmware would overwrite the settings saved on the board.");
+      const touches = (from: number, size: number) => parts.some((p) => p.offset < from + size && Math.ceil((p.offset + p.data.length) / SECTOR) * SECTOR > from);
+      if (touches(saved.offset, saved.size)) throw new Error("Refused: this firmware would overwrite the settings saved on the board.");
+      const spare = table.find((p) => p.type === 1 && p.subtype === 0x82); // data, spiffs: nothing mounts it
       return {
+        handover: spare && spare.size >= HANDOVER_BYTES && !touches(spare.offset, HANDOVER_BYTES) ? spare.offset : null,
         chip: board.chip, label: board.label, version: found.version,
         needs: Math.max(...table.map((p) => p.offset + p.size)),
         parts: parts.map(({ offset, data }) => ({ offset, data: new Uint8Array(data) })),

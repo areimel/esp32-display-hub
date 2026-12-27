@@ -1,5 +1,5 @@
 #pragma once
-// Private to lib/net: shared state between Wifi.cpp and ImprovSerial.cpp. Not part of the public API.
+// Private to lib/net: shared between Wifi.cpp, WifiImport.cpp and ImprovSerial.cpp. Not part of the public API.
 #if FEATURE_WIFI
 namespace net {
 // True while an Improv provisioning attempt owns the WiFi connection; Wifi.cpp must not reconnect then.
@@ -16,5 +16,9 @@ void setStaStorageFlash(bool flash);
 bool staStorageFlash();
 // Keeps the credentials in use now for the next boot. False if they could not be written.
 bool saveCredentials();
+// The same for a given network: password first, then name. False if either write failed.
+bool storeCredentials(const char* ssid, const char* pass);
+// Saves the network written to flash along with the firmware, if there is one, then wipes it.
+void importHandover();
 }  // namespace net
 #endif

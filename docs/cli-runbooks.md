@@ -142,7 +142,7 @@ To react to changes instead, `dhub watch --json` prints one JSON line for each.
 You need the board, a USB **data** cable and to be next to it. Know which board
 it is: similar boards share a chip, and the wrong firmware may not start. Read
 [flashing-and-ota.md](flashing-and-ota.md#from-the-app-or-dhub) for the checks.
-Flashing this way has not been tried on a real board yet; see [TODO.md](../TODO.md).
+Flashing this way has been tried on one NM-TV-154; see [TODO.md](../TODO.md).
 
 1. Save your WiFi network once. It asks for the password without showing it.
 
@@ -154,16 +154,22 @@ Flashing this way has not been tried on a real board yet; see [TODO.md](../TODO.
        dhub firmware boards
        dhub firmware ports
 
-3. Run it without `--yes` first. It says what it would do and changes nothing.
+3. Run it without `--yes` first. It says what it would do, including the network
+   it will write, and changes nothing. With one saved network you can leave out
+   `--network`; `--no-network` skips WiFi.
 
        dhub firmware flash --port ttyACM0 --board cyd --network "Home network"
 
-4. Read the board and the port in that message. If both are right, add `--yes`.
-   The backup is the slow part. Do not unplug the board.
+4. Read the board, the port and the network in that message. If all are right,
+   add `--yes`. The backup is the slow part. Do not unplug the board. Add
+   `--no-backup` only when the board already runs Display Hub. Keep the backup
+   for a board that still runs its maker's firmware.
 
        dhub firmware flash --port ttyACM0 --board cyd --network "Home network" --yes
 
-5. Note where the backup is. Then pair the display, as in [7](#7-pair-a-display-that-is-on-wifi).
+5. Note where the backup is. Check the WiFi line in the result. If it says the
+   board did not join, do not flash again: see the table below. Then pair the display,
+   as in [7](#7-pair-a-display-that-is-on-wifi).
 
 If something goes wrong:
 
@@ -173,7 +179,7 @@ If something goes wrong:
 | The board did not answer | Hold BOOT, press RESET, let go, and try again |
 | Firmware is for another chip | It is a different board. Nothing was changed. Choose the right one |
 | The backup does not match the board | Nothing was changed. Try another cable or USB port |
-| Flashing worked, but WiFi was not set up | Do not flash again. Run `dhub wifi setup --port ttyACM0 --network "Home network"` |
+| Flashing worked, but the board did not join WiFi | Do not flash again. Run `dhub wifi setup --port ttyACM0 --network "Home network"` |
 | The board could not join the network | Check the name and password. These boards need 2.4 GHz WiFi |
 | It was stopped or unplugged while writing | Flash it again. The board does not start until then |
 

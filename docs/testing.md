@@ -47,7 +47,7 @@ done
 
 `[env:native]` in `firmware/platformio.ini` builds with the host compiler and
 `firmware/test/stubs` on the include path. It ignores `board`, `net`, `display`, `store`, `epd` and
-`storage`, so only pure logic runs there. The env also defines `FEATURE_HUB=1` and `HUB_VECTORS`, which points at `packages/core/protocol-vectors.json`, but no native suite reads it yet. Each suite is one folder with a
+`storage`, so only pure logic runs there. The env also defines `FEATURE_HUB=1`, `HUB_VECTORS` (`packages/core/protocol-vectors.json`) and `HANDOVER_VECTORS` (`firmware/test/wifi-handover-vectors.json`), the cases shared with the app's tests. Each suite is one folder with a
 `test_main.cpp` that uses Unity.
 
 | Suite | Covers |
@@ -55,6 +55,7 @@ done
 | `test_gesture` | `Gesture`: debounce, double-click window, hold, `cancel`, `reset`, assignments |
 | `test_every` | `Every`: first call, period, no burst, millis wraparound |
 | `test_improv` | Improv codec: round trips, garbage then a frame, bad checksum, truncated frames, WiFi settings, RPC results |
+| `test_wifi_handover` | WiFi handover parser: the cases in `firmware/test/wifi-handover-vectors.json`, sector padding, truncated records |
 | `test_boot_hold` | `holdAllButtonsAtBoot`: grace window, hold through reset, early release, boards with no buttons |
 | `test_layout` | `makeLayout`: scale steps, inscribed square on round panels, portrait panels |
 | `test_touch_zones` | `touchZone`: strip edges, zero zones, bad width, out-of-range x |
@@ -96,7 +97,9 @@ commands in-process against a stand-in for the app (`tests/cliRig.ts`,
 | `cliHostile.test.ts` | Names from the network printed as visible text, never as terminal codes or extra lines; addresses typed by the person are not replaced |
 | `cliServer.test.ts` | The socket: private to the user, replaces a stale socket, checks every call's arguments, refuses unknown calls, read-only, streaming, and that CLI settings are off until turned on |
 | `cliSetup.test.ts` | `dhub setup`: links and skill written, then removed; leaves files that are not ours |
-| `setup.test.ts` | Bundled firmware (damaged files, files outside the folder, overlap with saved settings), the flasher's order of checks, backups, erase, and the board setup service (one board at a time, networks saved only after a join, passwords never returned) |
+| `setup.test.ts` | Bundled firmware (damaged files, files outside the folder, overlap with saved settings, where a WiFi network goes) and the board setup service (one board at a time, WiFi written with an install, networks remembered, passwords never returned) |
+| `flasher.test.ts` | The flasher's order of checks, backups, erase and restart |
+| `handover.test.ts` | The WiFi network's bytes, against `firmware/test/wifi-handover-vectors.json` |
 
 Playwright runs `apps/desktop/e2e/*.spec.ts` against the built app. `e2e/app.ts`
 starts it with a temporary `DISPLAY_HUB_DATA_DIR`. `e2e/fakeBoard.ts` stands in
@@ -108,7 +111,7 @@ for the app's board setup, so no test reaches a real port, board or keyring.
 | `hub.spec.ts` | Three simulated displays pair, play their playlists, follow buttons and reconnect |
 | `cli-settings.spec.ts` | Turning the command line on, limiting it, turning it off, and remembering the choice |
 | `dhub.spec.ts` | The built `dhub` pairs a simulated display, builds a screen, plays it, and the studio shows the change |
-| `board-setup.spec.ts` | Install with a backup then a WiFi join after a wrong password; a write that asks first; a job started elsewhere shown as busy; no firmware; saved networks |
+| `board-setup.spec.ts` | Install with a WiFi network that joins, does not join, or is left out; a write that asks first; a job started elsewhere shown as busy; no firmware; saved networks |
 
 The e2e tests check the software path only. A fake board is not a board: none of
 this shows that a real device flashes, backs up or joins WiFi. Those are in
