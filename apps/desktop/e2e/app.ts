@@ -1,5 +1,6 @@
 // Launching the built app and driving the studio.
-import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
+import { _electron as electron, expect, type ElectronApplication, type JSHandle, type Locator, type Page } from "@playwright/test";
+import type { BrowserWindow } from "electron";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { sandboxArgs } from "../scripts/lib/sandbox.mjs";
@@ -35,6 +36,18 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   return { app, page, problems };
 }
+
+/** Killed, not closed: a test that failed with a draft open would leave quitting refused for ever. */
+export async function kill({ app }: Running): Promise<void> {
+  const child = app.process();
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  child.kill("SIGKILL");
+  await exited;
+}
+
+/** The studio's own window, in main. The hidden drawing page has one too. */
+export const studioWindow = ({ app }: Running): Promise<JSHandle<BrowserWindow>> => app.browserWindow(app.windows().find((page) => page.url().includes("/index.html"))!);
 
 export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true, animations: "disabled" });
 

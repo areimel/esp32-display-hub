@@ -108,6 +108,7 @@ for the app's board setup, so no test reaches a real port, board or keyring.
 | Spec | Covers |
 |---|---|
 | `window.spec.ts` | The page has no Node and no navigation, close hides to the tray, quit asks once when a screen is unsaved |
+| `titlebar.spec.ts` | The in-app title bar: minimize, maximize, restore and close, also over an open dialog; Paste goes back to the field in use; Quit asks about unsaved changes; the chosen theme survives a restart, and a damaged appearance file falls back to dark; the bar stays at high zoom; every page in both themes |
 | `hub.spec.ts` | Three simulated displays pair, play their playlists, follow buttons and reconnect |
 | `cli-settings.spec.ts` | Turning the command line on, limiting it, turning it off, and remembering the choice |
 | `dhub.spec.ts` | The built `dhub` pairs a simulated display, builds a screen, plays it, and the studio shows the change |

@@ -349,6 +349,13 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 - [ ] The packaged Linux `.deb` (`pnpm dist`) installs and starts on a clean machine.
 - [ ] The tray keeps the app running after its window is closed, on each platform.
 - [ ] The Android preview runs on a device (sample data only; no display control).
+- [ ] GNOME Wayland, real desktop: dragging the window by the title bar, double-click to
+  maximize, edge resizing, snapping and the window shadow.
+- [ ] Keyboard shortcuts on a Wayland desktop: Ctrl+W, Ctrl+M, Ctrl+Q, Ctrl+plus, Ctrl+minus,
+  Ctrl+0 and F11. (All but Ctrl+M worked under nested X11 on 2026-12-27.)
+- [ ] macOS: the native traffic lights over the title bar (`hiddenInset`).
+- [ ] The mobile shell in light mode on a device: the status bar icons follow the theme. The splash
+  stays dark.
 
 ## Board setup and `dhub` on hardware
 

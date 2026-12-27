@@ -71,7 +71,12 @@ describe("appearance", () => {
     expect(appearance.get()).toBe("light");
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ mode: "light" });
     expect(loadAppearance(path)).toBe("light");
-    expect(windowBackground(false)).toBe("#f6f3ea");
+  });
+
+  it("paints the window in the studio's own background", async () => {
+    const css = await readFile(join(import.meta.dirname, "../../../packages/studio/src/styles.css"), "utf8");
+    const backgrounds = [...css.matchAll(/--background: (#\w+);/g)].map((match) => match[1]);
+    expect(backgrounds).toEqual([windowBackground(false), windowBackground(true)]); // light, then dark
   });
 });
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { MonitorSmartphone } from "lucide-react";
 import { useHub } from "@/app/hub";
+import { displayStatus } from "@/app/titlebar/status";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { AddByAddress } from "./AddByAddress";
@@ -20,11 +21,10 @@ export function DevicesPage({ wifiSetup }: { wifiSetup?: ReactNode }) {
   const { state } = useHub();
   const pairing = usePairing();
   const { devices } = state.library;
-  const online = devices.filter((d) => state.status[d.id]?.link === "online").length;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 p-4 sm:p-6">
-      <PageHeader title="Devices" description={devices.length ? `${online} of ${devices.length} online` : "Your displays show up here."} />
+      <PageHeader title="Devices" description={devices.length ? displayStatus(devices, state.status).text : "Your displays show up here."} />
 
       {devices.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-10">

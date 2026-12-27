@@ -7,5 +7,6 @@
 [data-window-controls],
 [data-slot="dialog-content"],
 [data-slot="alert-dialog-content"],
+[data-slot="select-content"],
 [data-radix-popper-content-wrapper],
 [data-sonner-toast] { -webkit-app-region: no-drag; }

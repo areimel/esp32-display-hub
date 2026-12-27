@@ -90,3 +90,10 @@ The light counterpart already exists: the displays' own light palette in `studio
    - Paste landing in the right field; the bar present at high zoom
 4. Look at screenshots of every page, the editor and the dialogs in both themes, at 1280 and 800 px wide, plus the mobile shell at phone width.
 5. **Needs you, on your real GNOME Wayland desktop:** drag, double-click to maximize, edge resize, snapping and window shadow. Headless tests cannot prove these, so they stay listed as pending in `TODO.md` until you have tried them.
+
+## As built
+
+- The mobile shell also needed work: `apps/mobile/src/systemBars.ts` keeps the phone's status bar icons readable in the light theme.
+- The light accent and dim text are darker than the displays' own palette (`#b53706`, `#625d51`) to reach 4.5:1.
+- Bar buttons use the browser's own tooltip. `ui/tooltip` reopens when a closing menu hands focus back.
+- Two dark-theme contrasts that predate this fall short and were left alone: input borders (1.85:1) and the highlighted Remove menu item (under 4.5:1).

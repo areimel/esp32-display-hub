@@ -3,31 +3,22 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, launch, shot, type Running } from "./app.ts";
+import { goTo, kill, launch, shot, studioWindow, type Running } from "./app.ts";
 
 let dataDir: string;
 let running: Running;
 
 test.beforeEach(() => { dataDir = mkdtempSync(join(tmpdir(), "display-hub-e2e-")); });
 test.afterEach(async () => {
-  await kill();
+  await kill(running);
   rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-
-async function kill(): Promise<void> {
-  const child = running.app.process();
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const exited = new Promise((resolve) => child.once("exit", resolve));
-  child.kill("SIGKILL");
-  await exited;
-}
 
 const bar = (page: Page) => page.getByRole("banner");
 const button = (page: Page, name: string) => bar(page).getByRole("button", { name, exact: true });
 
 /** Counts calls to the window's own methods: a headless window manager does not really minimize or maximize. */
-const spy = () => running.app.evaluate(({ BrowserWindow }) => {
-  const window = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/index.html"))!;
+const spy = async () => (await studioWindow(running)).evaluate((window) => {
   const calls: string[] = [];
   (globalThis as unknown as { calls: string[] }).calls = calls;
   let maximized = false;
@@ -37,8 +28,7 @@ const spy = () => running.app.evaluate(({ BrowserWindow }) => {
   window.unmaximize = () => { calls.push("unmaximize"); maximized = false; window.emit("unmaximize"); };
 });
 const calls = () => running.app.evaluate(() => (globalThis as unknown as { calls: string[] }).calls);
-const visible = () => running.app.evaluate(({ BrowserWindow }) =>
-  BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/index.html"))?.isVisible());
+const visible = async () => (await studioWindow(running)).evaluate((window) => window.isVisible());
 const isDark = (page: Page) => page.evaluate(() => document.documentElement.classList.contains("dark"));
 
 async function choose(page: Page, mode: "System" | "Light" | "Dark"): Promise<void> {
@@ -67,10 +57,29 @@ test("the window buttons work over an open dialog and leave it open", async () =
   await goTo(page, "Screens");
   await page.getByRole("button", { name: "New screen" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  // The dialog hides everything else from assistive tech, so these are found by label.
-  await page.getByLabel("Minimize", { exact: true }).click();
+  // By role: the dialog must not hide them from assistive tech, as it does the rest of the page.
+  await page.getByRole("button", { name: "Minimize", exact: true }).click();
   await expect.poll(calls).toEqual(["minimize"]);
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("whatever opens over the bar can be clicked, not dragged", async () => {
+  running = await launch(dataDir);
+  const { page } = running;
+  const region = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
+  expect(await region(".titlebar")).toBe("drag");
+  for (const name of ["Appearance", "Menu", "Settings", "Close"]) {
+    expect(await button(page, name).evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region")), name).toBe("no-drag");
+  }
+  await button(page, "Menu").click();
+  expect(await region("[data-radix-popper-content-wrapper]")).toBe("no-drag");
+  await page.keyboard.press("Escape");
+  await goTo(page, "Screens");
+  await page.getByRole("combobox").first().click();
+  expect(await region('[data-slot="select-content"]')).toBe("no-drag");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "New screen" }).first().click();
+  expect(await region('[data-slot="dialog-content"]')).toBe("no-drag");
 });
 
 test("the menu pastes into the field that was in use", async () => {
@@ -103,21 +112,18 @@ test("quitting from the menu still asks about unsaved changes", async () => {
   await expect(page.getByLabel("Screen name")).toHaveValue("Changed");
 });
 
-test("a chosen theme is kept and is there from the first frame", async () => {
+test("a chosen theme is kept, and set on the window and the page after a restart", async () => {
   running = await launch(dataDir);
   await expect.poll(() => isDark(running.page)).toBe(true);
   await choose(running.page, "Light");
   await expect.poll(() => isDark(running.page)).toBe(false);
   await expect.poll(() => JSON.parse(readFileSync(join(dataDir, "appearance.json"), "utf8"))).toEqual({ mode: "light" });
-  await kill();
+  await kill(running);
 
   running = await launch(dataDir);
   await expect.poll(() => isDark(running.page)).toBe(false);
-  const window = await running.app.evaluate(({ BrowserWindow, nativeTheme }) => ({
-    source: nativeTheme.themeSource,
-    background: BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/index.html"))?.getBackgroundColor().toLowerCase(),
-  }));
-  expect(window).toEqual({ source: "light", background: "#f6f3ea" });
+  expect(await running.app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe("light");
+  expect(await (await studioWindow(running)).evaluate((window) => window.getBackgroundColor().toLowerCase())).toBe("#f6f3ea");
 });
 
 test("a damaged appearance file falls back to dark", async () => {

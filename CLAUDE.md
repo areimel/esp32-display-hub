@@ -111,6 +111,14 @@ pairing and authentication.
   sockets, discovery, fetching, rendering, time, logging. Engine code never calls those APIs directly.
   `HubApi` (`core/src/api.ts`) is what the UI calls; the studio never reaches the engine any other way.
   Desktop answers it over IPC, and the studio dev page and mobile shell use `createMockApi()`.
+- **A third, optional seam.** `ShellHost` (`studio/src/app/shellHost.ts`) is the window around the
+  studio: window buttons, the app menu and appearance storage. Desktop implements it in
+  `renderer/shellHost.ts`. The dev page and mobile have none, so they get no window buttons or app menu.
+  The window is frameless: the title bar stays outside `HubGate`, shows at every width when there is a
+  shell, and anything clickable that can sit over it needs a no-drag rule in
+  `studio/src/app/titlebar/titlebar.css`.
+- **Colour.** Every studio colour must work in light and dark. Use the tokens in `studio/src/styles.css`,
+  never fixed colours, except display bezels.
 - **`packages/studio/src/render`** is the only code that draws a screen, so a preview is what the display
   shows. Do not draw screens in components or in `apps/desktop`.
 - **`apps/desktop/electron`** owns the engine host, sockets, mDNS, files, tokens and the tray.
@@ -186,6 +194,9 @@ Each fact lives in one place. Do not repeat it elsewhere.
 | 3D look: materials, views, shadow, scale | `web/src/lib/device3d/devices/<id>.ts` |
 | What was observed on real hardware | `TODO.md` |
 | Command line on/off and access; saved WiFi networks | `cli.json` and `networks.json` in the app's data folder |
+| Window actions, labels and shortcuts | `apps/desktop/electron/ipc/windowActions.ts` (the native menu and the in-app menu read it) |
+| The app's light or dark choice | `appearance.json` in the app's data folder, through `apps/desktop/electron/appearance.ts` |
+| Studio colour tokens | `packages/studio/src/styles.css`. The window background in `apps/desktop/electron/appearance.ts` repeats `--background` in both themes; change them together |
 | Agent guide text (`dhub guide`) | `apps/desktop/cli/guide.md` |
 | WiFi handover byte format | `firmware/test/wifi-handover-vectors.json` and its design doc in `docs/superpowers/specs/` |
 

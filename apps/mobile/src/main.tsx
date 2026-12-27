@@ -1,9 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, createMockApi, MOCK_PAIR_CODE } from "@display-hub/studio";
+import { followTheme } from "./systemBars.ts";
 import "@display-hub/studio/styles.css";
 import "./mobile.css";
 
+followTheme();
 const api = createMockApi();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
