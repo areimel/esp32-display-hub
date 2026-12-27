@@ -23,6 +23,8 @@ export const CLOCK_FACES = {
   binary: { label: "Binary", group: "basic", seconds: false, world: false },
   word: { label: "Words", group: "basic", seconds: false, world: false },
   c3551: { label: "C-3551", group: "replica", seconds: true, world: false },
+  c3299: { label: "World Time v1", group: "replica", seconds: true, world: true },
+  c3437: { label: "World Time v2", group: "replica", seconds: true, world: true },
 } as const satisfies Record<string, FaceFacts>;
 export type ClockFace = keyof typeof CLOCK_FACES;
 export const clockFaces = Object.keys(CLOCK_FACES) as [ClockFace, ...ClockFace[]];

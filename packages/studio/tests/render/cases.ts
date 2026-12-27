@@ -38,6 +38,10 @@ export const WIDGETS: [string, Widget][] = [
   ["image", { ...defaultWidget("image"), src: art.src }],
   ["image-contain", { ...defaultWidget("image"), src: art.src, fit: "contain" }],
   ["no-image", defaultWidget("image")],
+  ["c3299", { ...defaultWidget("clock"), face: "c3299" }],
+  ["c3299-world", { ...defaultWidget("clock"), face: "c3299", worldTime: true }],
+  ["c3437", { ...defaultWidget("clock"), face: "c3437" }],
+  ["c3437-world", { ...defaultWidget("clock"), face: "c3437", worldTime: true }],
 ];
 
 const stale = (v: Loaded<NewsFeed>): Loaded<NewsFeed> => ({ state: "error", message: "offline", value: v.state === "ok" ? v.value : undefined });

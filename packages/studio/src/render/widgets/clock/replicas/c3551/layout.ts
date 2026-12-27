@@ -2,7 +2,7 @@
 import { clamp } from "../../../../kit.ts";
 import type { Box } from "../../../../types.ts";
 import type { Dial } from "../../dial.ts";
-import { edges } from "../shared/glass.ts";
+import { edges, loneWindow } from "../shared/glass.ts";
 
 export interface Layout {
   time: Box;
@@ -21,14 +21,7 @@ const LABELS_AT = [0.106, 0.364, 0.62, 0.879]; // across the LCD
 const labelRow = (x: number, w: number, cy: number, cap: number) => ({ cy, cap, xs: LABELS_AT.map((f) => x + w * f) });
 
 /** Too small for more than the time. */
-function timeOnly(box: Box): Layout {
-  const m = Math.max(1, Math.round(Math.min(box.w, box.h) * 0.04));
-  const w = Math.min(box.w - m * 2, box.h * 4);
-  const h = Math.min(box.h - m * 2, box.w * 0.6);
-  const x = box.x + (box.w - w) / 2;
-  const y = box.y + (box.h - h) / 2;
-  return { time: edges(x, y, x + w, y + h) };
-}
+const timeOnly = (box: Box): Layout => ({ time: loneWindow(box) });
 
 function square(box: Box, showDial: boolean): Layout {
   const s = Math.min(box.w, box.h);

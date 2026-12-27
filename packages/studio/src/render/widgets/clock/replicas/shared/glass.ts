@@ -10,6 +10,16 @@ export function edges(x0: number, y0: number, x1: number, y1: number): Box {
   return { x, y, w: Math.max(1, Math.round(x1) - x), h: Math.max(1, Math.round(y1) - y) };
 }
 
+/** The one window of a box too small for more than the time. */
+export function loneWindow(box: Box): Box {
+  const m = Math.max(1, Math.round(Math.min(box.w, box.h) * 0.04));
+  const w = Math.min(box.w - m * 2, box.h * 4);
+  const h = Math.min(box.h - m * 2, box.w * 0.6);
+  const x = box.x + (box.w - w) / 2;
+  const y = box.y + (box.h - h) / 2;
+  return edges(x, y, x + w, y + h);
+}
+
 /** An LCD window with cut corners; the bottom one keeps its lower corners square. */
 export function pane(p: Painter, b: Box, color: string, squareBottom = false): void {
   const cut = Math.round(Math.min(b.w, b.h) * 0.08);
@@ -28,3 +38,7 @@ export function print(p: Painter, text: string, cx: number, cy: number, cap: num
   p.text(text, 0, -cap / 2, { size: sizeFor(cap), weight: 700, font: TEXT_FONT, color, align: "center" });
   p.ctx.restore();
 }
+
+/** Width of printed lettering at cap height `cap`. */
+export const printWidth = (p: Painter, text: string, cap: number, stretch = 1): number =>
+  p.measure(text, { size: sizeFor(cap), weight: 700, font: TEXT_FONT }) * stretch;
