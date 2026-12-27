@@ -88,8 +88,10 @@ This writes to hardware. A person has to be there.
     dhub firmware boards          # what this app has firmware for
     dhub firmware ports           # what is plugged in
     dhub wifi list                # saved networks, names only
-    dhub firmware flash --port ttyACM0 --board <id> --network <saved name>        # says what it would do
-    dhub firmware flash --port ttyACM0 --board <id> --network <saved name> --yes
+    dhub firmware flash --port ttyACM0 --board <id>          # says what it would do, and the network
+    dhub firmware flash --port ttyACM0 --board <id> --yes    # the only saved network is used
+    dhub firmware flash --port ttyACM0 --board <id> --network <saved name> --yes   # another saved one
+    dhub firmware flash --port ttyACM0 --board <id> --no-network --yes            # WiFi left alone
 
 Rules:
 
@@ -97,17 +99,22 @@ Rules:
   a chip, and the wrong firmware can leave a board dead.
 - Tell them the board and the port, and that what is on it is replaced. Get a clear yes before
   adding `--yes`.
-- Keep the backup: do not use `--no-backup` unless they ask. Tell them where the backup file is.
+- Backups: our own firmware can be rebuilt, so use `--no-backup` when the board already runs
+  Display Hub. Keep the backup when the board still runs its maker's firmware, or when they ask
+  for one. Tell them where the backup file is.
 - Never use `--erase` unless they ask. It wipes what the board has saved.
+- The network is written with the firmware. With one saved network it is used by default; with
+  several, name one with `--network`. Check the network named in the message before `--yes`.
 - Never ask for a WiFi password in the chat. Use a saved network, or ask them to run
   `dhub wifi save <name>` themselves, which asks for it without showing it.
 - It takes minutes, most of it the backup. Allow for that in your time limit. Ending the command
   does not stop the job; `dhub firmware cancel` does, and a board stopped while being written must be
   flashed again.
 
-If flashing worked but WiFi did not, do not flash again. Run
+If the install worked but the board did not join WiFi, do not flash again. Run
 `dhub wifi setup --port <port> --network <name>`. Then pair the board as above.
-`dhub firmware backup --port <port>` only saves a copy.
+`dhub firmware backup --port <port>` only saves a copy. Run it only when the board still runs its
+maker's firmware, or when the person asks.
 
 ## When a command fails
 

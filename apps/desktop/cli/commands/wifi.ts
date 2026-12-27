@@ -26,7 +26,7 @@ async function join(context: Context): Promise<Output> {
   const result = await runJob<WifiResult>(context, "wifi", { port: usb.ref, network });
   return {
     json: result,
-    text: `${visible(`The board joined ${result.name}.${result.url ? ` ${result.url}` : ""}`)}\nNext, pair it: dhub displays found`,
+    text: `${visible(`The board joined ${name}.${result.url ? ` ${result.url}` : ""}`)}\nNext, pair it: dhub displays found`,
   };
 }
 

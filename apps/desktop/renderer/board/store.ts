@@ -4,8 +4,16 @@ import { messageOf } from "@/app/hub";
 import type { FirmwareBoard, FlashResult, NetworkChoice, Progress, UsbPort, WifiResult } from "../../electron/setup/types.ts";
 import { boardSetup } from "./client.ts";
 
+/** A board that is on its network, after an install or a WiFi-only job. `board` is its name. */
+export interface Joined {
+  board: string;
+  network: string;
+  url: string | null;
+}
+
 export interface Flow {
-  stage: "idle" | "port" | "install" | "wifi" | "joined";
+  /** "wifi" is WiFi again after an install that did not join; "done" is an install that left WiFi alone. */
+  stage: "idle" | "port" | "install" | "wifi" | "joined" | "done";
   loading: boolean;
   ports: UsbPort[];
   boards: FirmwareBoard[] | null;
@@ -13,12 +21,8 @@ export interface Flow {
   board: string;
   backup: boolean;
   erase: boolean;
-  /** The WiFi form, without the password: that stays in the form and goes with it. */
-  saved: string | null;
-  ssid: string;
-  remember: boolean;
   installed: FlashResult | null;
-  joined: WifiResult | null;
+  joined: Joined | null;
   /** The job this page started. Progress without one is someone else's job, such as `dhub`. */
   job: "install" | "wifi" | null;
   progress: Progress | null;
@@ -28,7 +32,7 @@ export interface Flow {
 
 const start: Flow = {
   stage: "idle", loading: false, ports: [], boards: null, port: null, board: "", backup: true, erase: false,
-  saved: null, ssid: "", remember: false, installed: null, joined: null, job: null, progress: null, stopping: false, error: null,
+  installed: null, joined: null, job: null, progress: null, stopping: false, error: null,
 };
 
 let flow = start;
@@ -87,16 +91,28 @@ async function run<T>(job: "install" | "wifi", work: () => Promise<T>, after: (v
 
 const portRef = ({ name, id }: UsbPort) => ({ name, id });
 
-export function install(): Promise<void> {
+/** `network` is the one the board joins once it has the firmware; null leaves its WiFi as it is. */
+export function install(network: NetworkChoice | null): Promise<void> {
   const { port, board, backup, erase } = flow;
   if (!port || !board) return Promise.resolve();
-  return run("install", () => boardSetup.flash({ port: portRef(port), board, backup, erase }), (installed) => ({ stage: "wifi", installed }));
+  return run("install", () => boardSetup.flash({ port: portRef(port), board, backup, erase, network }), afterInstall);
+}
+
+/** An install that did not join is still an install: WiFi is offered again, with the reason, and nothing is undone. */
+function afterInstall(installed: FlashResult): Partial<Flow> {
+  const wifi = installed.wifi;
+  if (wifi === null) return { stage: "done", installed, error: null };
+  if (!wifi.joined) return { stage: "wifi", installed, error: wifi.message };
+  return { stage: "joined", installed, joined: { board: installed.board, network: wifi.network, url: null } };
 }
 
 export function join(network: NetworkChoice): Promise<void> {
   const { port } = flow;
   if (!port) return Promise.resolve();
-  return run("wifi", () => boardSetup.wifi({ port: portRef(port), network }), (joined) => ({ stage: "joined", joined }));
+  const name = "saved" in network ? network.saved : network.ssid;
+  return run("wifi", () => boardSetup.wifi({ port: portRef(port), network }), (result: WifiResult) => ({
+    stage: "joined", joined: { board: result.name, network: name, url: result.url },
+  }));
 }
 
 export async function stop(): Promise<void> {

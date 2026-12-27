@@ -2,7 +2,8 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { writeAtomic } from "../platform/files.ts";
 import type { createFirmware } from "./firmware.ts";
-import type { BoardSetup, NetworkChoice, PageEvent, PageJob, PortRef, Progress, UsbPort, WifiResult } from "./types.ts";
+import { encodeHandover } from "./handover.ts";
+import type { BoardSetup, InstalledWifi, NetworkChoice, PageEvent, PageJob, PortRef, Progress, UsbPort, WifiResult } from "./types.ts";
 
 /** The hidden page: opens one port, does one job and is gone. */
 export interface SetupPage {
@@ -35,6 +36,7 @@ const bytes = (text: string): number => encoder.encode(text).length;
 /** The limits of WiFi itself, checked before a board is involved. */
 function checkNetwork(ssid: string, password: string): void {
   if (!ssid || bytes(ssid) > 32) throw new Error("A network name is 1 to 32 characters, fewer with accents or emoji.");
+  if (`${ssid}${password}`.includes("\0")) throw new Error("A network name or password cannot contain a null character.");
   if (password && (bytes(password) < 8 || bytes(password) > 64)) throw new Error("A WiFi password is 8 to 64 characters, or empty for an open network.");
 }
 
@@ -112,6 +114,17 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
     await secrets.save({ ...(await secrets.load()), [ssid]: password });
   };
 
+  /** Whether a board that was just given a network got onto it. The install has worked either way. */
+  const joined = async (port: PortRef, network: string): Promise<InstalledWifi> => {
+    try {
+      await back(port);
+      await run(port, { type: "joined" });
+      return { network, joined: true };
+    } catch (error) {
+      return { network, joined: false, message: error instanceof Error ? error.message : String(error) };
+    }
+  };
+
   return {
     ports: async () => {
       if (busy) throw new Error(BUSY);
@@ -123,10 +136,21 @@ export function createBoardSetup({ dir, page, firmware, secrets, encrypted, onPr
       if (!backup) throw new Error("The board's contents could not be read.");
       return backup;
     }),
-    flash: ({ port, board, backup, erase }) => alone(async () => {
-      const { chip, needs, parts, label, version } = await firmware.load(board);
-      const result = await run(port, { type: "flash", chip, needs, parts, erase, backup });
-      return { board: label, version, backup: result.backup };
+    flash: ({ port, board, backup, erase, network }) => alone(async () => {
+      const { chip, needs, parts, label, version, handover } = await firmware.load(board);
+      // Everything about the network is settled before the board is touched.
+      let ssid: string | null = null;
+      const extra: typeof parts = [];
+      if (network) {
+        const given = await credentials(network);
+        checkNetwork(given.ssid, given.password);
+        if (handover === null) throw new Error(`The firmware for ${label} cannot take a WiFi network. Nothing was changed. Flash without one.`);
+        if ("remember" in network && network.remember) await saveNetwork(given.ssid, given.password);
+        ssid = given.ssid;
+        extra.push({ offset: handover, data: encodeHandover(given.ssid, given.password) });
+      }
+      const result = await run(port, { type: "flash", chip, needs, parts: [...parts, ...extra], erase, backup });
+      return { board: label, version, backup: result.backup, wifi: ssid === null ? null : await joined(port, ssid) };
     }),
     wifi: ({ port, network }) => alone(async () => {
       const { ssid, password } = await credentials(network);
