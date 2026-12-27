@@ -280,6 +280,7 @@ the web installer (`installer: true`).
   installer, and a restore of the NMMiner backup.
 - [ ] Hub client: pairs with the app; a playlist screen fills the 240x240 panel
   with the right colours; the touch pad arrives at the app as a button press.
+- [ ] Hub client: the C-3551 face redraws every second without flicker or falling behind.
 
 ## NerdMiner Stick (`nerdstick`)
 
