@@ -1,0 +1,75 @@
+{
+  "comment": "The WiFi handover sector, without its 0xFF padding. Format: docs/superpowers/specs/2026-12-27-wifi-at-flash-design.md",
+  "valid": [
+    {
+      "name": "password",
+      "ssid": "Example Net",
+      "password": "example-password",
+      "hex": "4448554257494649010b10004578616d706c65204e65746578616d706c652d70617373776f7264e9668eda"
+    },
+    {
+      "name": "open network",
+      "ssid": "Cafe",
+      "password": "",
+      "hex": "444855425749464901040000436166652fbaa29f"
+    },
+    {
+      "name": "accents",
+      "ssid": "Café Zoë",
+      "password": "pässword",
+      "hex": "4448554257494649010a0900436166c3a9205a6fc3ab70c3a47373776f726402c36dee"
+    },
+    {
+      "name": "longest",
+      "ssid": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+      "password": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "hex": "4448554257494649012040004e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e70707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070133905d1"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "empty flash",
+      "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "name": "wrong magic",
+      "hex": "5848554257494649010b10004578616d706c65204e65746578616d706c652d70617373776f726491b6b611"
+    },
+    {
+      "name": "unknown version",
+      "hex": "4448554257494649020b10004578616d706c65204e65746578616d706c652d70617373776f72649a5fa6c9"
+    },
+    {
+      "name": "empty name",
+      "hex": "44485542574946490100080070617373776f7264e3771f1b"
+    },
+    {
+      "name": "name too long",
+      "hex": "4448554257494649012100004e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e48d28602"
+    },
+    {
+      "name": "password too short",
+      "hex": "4448554257494649010407004361666570617373776f72501d9768"
+    },
+    {
+      "name": "password too long",
+      "hex": "44485542574946490104410043616665707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707023bd4e28"
+    },
+    {
+      "name": "reserved byte set",
+      "hex": "4448554257494649010b10014578616d706c65204e65746578616d706c652d70617373776f7264f49b3bdb"
+    },
+    {
+      "name": "damaged",
+      "hex": "4448554257494649010b10004578606d706c65204e65746578616d706c652d70617373776f7264e9668eda"
+    },
+    {
+      "name": "cut short",
+      "hex": "4448554257494649010b10004578616d706c65204e65746578616d706c652d70617373776f7264e9668e"
+    },
+    {
+      "name": "null in name",
+      "hex": "4448554257494649010b10004500616d706c65204e65746578616d706c652d70617373776f7264bfc7fa6e"
+    }
+  ]
+}
