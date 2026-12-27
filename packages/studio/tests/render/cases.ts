@@ -29,6 +29,7 @@ export const WIDGETS: [string, Widget][] = [
   ["analog", { ...defaultWidget("clock"), face: "analog" }],
   ["binary", { ...defaultWidget("clock"), face: "binary" }],
   ["word", { ...defaultWidget("clock"), face: "word" }],
+  ["c3551", { ...defaultWidget("clock"), face: "c3551" }],
   ["date", defaultWidget("date")],
   ["weather", defaultWidget("weather")],
   ["weather-simple", { ...defaultWidget("weather"), detail: "simple" }],
