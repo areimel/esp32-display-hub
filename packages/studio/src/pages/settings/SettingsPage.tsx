@@ -8,6 +8,7 @@ import { Button } from "@/ui/button";
 import { Choice } from "./Choice";
 import { LocationSearch } from "./LocationSearch";
 import { SettingsRow } from "./SettingsRow";
+import { NativeSelect } from "@/ui/native-select";
 import { timeZones, zoneLabel } from "./timeZones";
 
 export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
@@ -40,15 +41,15 @@ export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
           onChange={(v) => save({ hour24: v === "24" })} />
       </SettingsRow>
       <SettingsRow title="Time zone" hint="Used by every clock and date.">
-        <select
+        <NativeSelect
           aria-label="Time zone"
           value={settings.timeZone ?? ""}
           onChange={(e) => save({ timeZone: e.target.value || null })}
-          className="h-9 w-full max-w-md rounded-md border border-input bg-popover px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="max-w-md"
         >
           <option value="">Same as this device</option>
           {zones.map((zone) => <option key={zone} value={zone}>{zoneLabel(zone)}</option>)}
-        </select>
+        </NativeSelect>
       </SettingsRow>
       <SettingsRow title="Weather and news" hint="Fetched by itself; refresh if you do not want to wait.">
         <Button variant="outline" disabled={refreshing} onClick={() => void refresh()}>

@@ -46,6 +46,9 @@ Cells count from 1, left to right and top to bottom; in `hero`, cell 1 is the la
 widget of the type that is already there keeps the options you do not name. A picture is
 `dhub screens set Breakfast 3 image --file photo.jpg`.
 
+The faces `c3299` and `c3437` have a world map. With `worldTime=true` they show `city1`, `city2` and `city3`
+in turn, ten seconds each, instead of home time. A city is a code such as `LON`, or `off`.
+
 Open the PNG and look at it before going on: it is exactly what the display will show. Look for text
 that is cut off or too small, an empty cell, or a message such as "Set a location" in
 place of the weather. Without `--display`, give the

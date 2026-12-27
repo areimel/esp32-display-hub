@@ -45,6 +45,7 @@ describe("documented commands", () => {
     const help = commands.find((c) => c.name === "screens set")!.details!();
     expect(help).toContain("face=digital|analog");
     expect(help).toContain("count=1-8 (4)");
+    expect(help).toContain("city1=off|PPG|HNL|... (LON)");
     expect(help).not.toContain("src=");
   });
 });
