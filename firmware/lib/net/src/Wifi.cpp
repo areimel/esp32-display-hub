@@ -34,19 +34,24 @@ void setStaStorageFlash(bool flash) {
 
 bool staStorageFlash() { return storageFlash; }
 
+bool storeCredentials(const char* ssid, const char* pass) {
+  return store.putString(kPass, pass) && store.putString(kSsid, ssid);
+}
+
 bool saveCredentials() {
   wifi_config_t c{};
   if (esp_wifi_get_config(WIFI_IF_STA, &c) != ESP_OK || !c.sta.ssid[0]) return false;
   char ssid[sizeof c.sta.ssid + 1] = "", pass[sizeof c.sta.password + 1] = "";  // the driver's may lack a final 0
   memcpy(ssid, c.sta.ssid, sizeof c.sta.ssid);
   memcpy(pass, c.sta.password, sizeof c.sta.password);
-  return store.putString(kPass, pass) && store.putString(kSsid, ssid);
+  return storeCredentials(ssid, pass);
 }
 
 void beginWifi(const char* hostname, const char* devSsid, const char* devPass) {
   WiFi.setHostname(hostname);  // before mode(): the STA netif takes the hostname when STA is enabled
   WiFi.persistent(true);
   WiFi.mode(WIFI_STA);         // loads any config the driver stored, so staConfigured() can see it
+  importHandover();            // before the stored credentials are read
   char ssid[33], pass[65];
   if (store.getString(kSsid, ssid, sizeof ssid) && ssid[0]) {  // provisioned credentials win
     store.getString(kPass, pass, sizeof pass);

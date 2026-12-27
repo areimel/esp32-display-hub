@@ -48,6 +48,7 @@ uses the `xteink` driver.
 | `firmware/lib/input` | `AdcLadder.h` | `adc::decodeLadder(raw, upper, n)`: button index for a resistor-ladder reading, or `adc::kNoButton` |
 | `firmware/lib/store` | `Settings.h` | `Settings(ns)`; `getU8(key, def)`; `putU8(key, value)` skips the write when the value is unchanged; `getString(key, out, cap)` and `putString(key, value)`. Values are never logged, because some are secrets |
 | `firmware/lib/improv` | `Improv.h` | Improv Serial codec: `ImprovParser::feed`, `improvFrame`, `improvRpcResult`, `improvWifiSettings`. No Arduino dependency |
+| `firmware/lib/handover` | `WifiHandover.h` | `handover::parse(data, len, ssid, pass)`: reads the WiFi network the desktop app writes with the firmware. No Arduino dependency |
 
 Notes:
 
@@ -102,7 +103,7 @@ Declared in `firmware/lib/net/src/Net.h`, namespace `net`. Compiled with
 
 | Call | Behavior |
 |---|---|
-| `beginWifi(hostname, devSsid, devPass)` | Station mode. Stored credentials win. Dev credentials from `firmware/secrets.yaml` are used only when nothing is stored, and then stay in RAM, not flash. With neither, no connection is attempted |
+| `beginWifi(hostname, devSsid, devPass)` | Station mode. First saves a network handed over with the firmware (first sector of the `spiffs` partition) and wipes it. Stored credentials win. Dev credentials from `firmware/secrets.yaml` are used only when nothing is stored, and then stay in RAM, not flash. With neither, no connection is attempted |
 | `updateWifi(now)` | Non-blocking. While credentials are set and the stack is not mid-attempt, it reconnects every 10 s |
 | `wifiState()`, `ipAddress()` | `WifiState::NoCredentials`, `Connecting` or `Connected`. The IP is `""` when not connected |
 | `beginImprov(firmware, version, chip, deviceName)` | Sets the information the Improv client reads back |
