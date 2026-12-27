@@ -2,6 +2,7 @@
 import { clamp } from "../../../../kit.ts";
 import type { Box } from "../../../../types.ts";
 import type { Dial } from "../../dial.ts";
+import { edges } from "../shared/glass.ts";
 
 export interface Layout {
   time: Box;
@@ -14,13 +15,6 @@ export interface Layout {
   badge?: { cx: number; cy: number; h: number };
   /** The button names beside the LCD. */
   side?: { cap: number; left: number; right: number };
-}
-
-/** A box from its edges, on whole pixels so window edges stay crisp. */
-function edges(x0: number, y0: number, x1: number, y1: number): Box {
-  const x = Math.round(x0);
-  const y = Math.round(y0);
-  return { x, y, w: Math.max(1, Math.round(x1) - x), h: Math.max(1, Math.round(y1) - y) };
 }
 
 const LABELS_AT = [0.106, 0.364, 0.62, 0.879]; // across the LCD

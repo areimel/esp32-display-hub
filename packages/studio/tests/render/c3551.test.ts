@@ -1,9 +1,9 @@
-import { defaultWidget } from "@display-hub/core";
+import { cityCodes, defaultWidget } from "@display-hub/core";
 import { describe, expect, it, vi } from "vitest";
 import type { Box } from "../../src/render/index.ts";
 import { litWedges } from "../../src/render/widgets/clock/replicas/c3551/dials.ts";
 import { layoutFor } from "../../src/render/widgets/clock/replicas/c3551/layout.ts";
-import { lcdWidth } from "../../src/render/widgets/clock/replicas/shared/segments.ts";
+import { lcdKnows, lcdWidth } from "../../src/render/widgets/clock/replicas/shared/segments.ts";
 import { PANELS, render } from "./harness.ts";
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from }, (_, i) => from + i);
@@ -59,6 +59,9 @@ describe("face", () => {
   });
   it("leaves the date window blank when the date is off", () => {
     expect(frame(1, false)).not.toBe(frame(1, true));
+  });
+  it("has a segment letter for every city code", () => {
+    expect(cityCodes.filter((code) => !lcdKnows(code))).toEqual([]);
   });
   it("measures segment text in proportion to its height", () => {
     expect(lcdWidth("12-27", 20)).toBeCloseTo(2 * lcdWidth("12-27", 10));

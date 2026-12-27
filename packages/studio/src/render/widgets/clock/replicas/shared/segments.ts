@@ -15,9 +15,13 @@ const SEGMENTS: Record<string, readonly [Point, Point]> = {
 
 const GLYPHS: Record<string, string> = {
   "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg",
-  "-": "g", A: "abcefno", D: "abcdil", E: "afedno", F: "afeno", H: "febcno", I: "adil", M: "febchj", N: "febchm",
-  O: "abcdef", R: "abfenom", S: "afnocd", T: "ail", U: "febcd", W: "febckm",
+  "-": "g", A: "abcefno", B: "abcdilo", C: "afed", D: "abcdil", E: "afedno", F: "afeno", G: "afedco", H: "febcno", I: "adil", J: "bcde",
+  K: "fenjm", L: "fed", M: "febchj", N: "febchm", O: "abcdef", P: "abfeno", Q: "abcdefm", R: "abfenom", S: "afnocd", T: "ail",
+  U: "febcd", V: "fekj", W: "febckm", X: "hjkm", Y: "hjl", Z: "ajkd",
 };
+
+/** Whether every character of `text` has a glyph. */
+export const lcdKnows = (text: string): boolean => [...text].every((ch) => ch === ":" || ch in GLYPHS);
 
 const SLANT = 0.1;
 const SPACING = 0.15;
