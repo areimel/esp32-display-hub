@@ -89,6 +89,12 @@ them still describe current firmware.
   bonds. Not observed: typing on a host, Improv, OTA, the web installer flow,
   restoring the backup.
 
+- 2026-12-27, the NM-TV-154 from 2026-12-21, Display Hub firmware (`nmtv`, build
+  66f98ff), observed by Claude over USB serial: flashed over the desk clock,
+  boots, prints `Display Hub 66f98ff on NMTech NM-TV-154 (ST7789) (1 buttons)`,
+  `wifi: no credentials; provision via Improv` and `hub: ... port 7780, not
+  paired`. Not observed yet: the picture, WiFi, pairing, frames, touch pad.
+
 - 2026-12-23, same NerdMiner Stick, desk clock (`nerdstick-clock`, built on
   `feat/nerdstick-desk-clock`), observed by Claude over USB serial: boots,
   connects to WiFi with dev credentials, gets its first NTP sync and fetches
