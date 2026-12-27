@@ -1,6 +1,7 @@
 import type { DeviceStatus } from "../api.ts";
 import type { WidgetData } from "../data/types.ts";
 import type { Device, Library } from "../model/library.ts";
+import { redrawMs } from "../model/screen.ts";
 import type { FoundService, Platform } from "../ports.ts";
 import { DeniedError, type ButtonMessage, type DeviceLink, type DeviceStatusMessage } from "../protocol/link.ts";
 import type { DeviceHello } from "../protocol/messages.ts";
@@ -130,16 +131,20 @@ export class DeviceRunner {
     this.schedule();
   }
 
-  /** Wakes at the next minute (clocks) or when the current item ends, whichever is first. */
+  /**
+   * Wakes when the shown screen's clock next changes it (`redrawMs`: a second or a minute) or when
+   * the current item ends, whichever is first. Every `follow` calls this, so it tracks the screen.
+   */
   private schedule(): void {
     clearTimeout(this.tick);
     const now = this.host.platform.now();
-    const minute = (Math.floor(now / 60_000) + 1) * 60_000;
-    const next = Math.min(minute, endsAt(this.player, ...this.playlist()) ?? minute);
+    const every = redrawMs(this.job()?.screen, this.link?.hello?.mono ?? true);
+    const boundary = (Math.floor(now / every) + 1) * every;
+    const next = Math.min(boundary, endsAt(this.player, ...this.playlist()) ?? boundary);
     this.tick = setTimeout(() => {
       const time = this.host.platform.now();
       this.player = advance(this.player, ...this.playlist(), time);
-      if (time >= minute) this.painter?.request(0);
+      if (time >= boundary) this.painter?.request(0);
       this.follow(0);
     }, Math.max(0, next - now));
   }

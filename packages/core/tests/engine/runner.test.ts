@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { device, FakePlatform, library, screen, startHub, wait } from "./fakes.ts";
+import { device, FakePlatform, library, playlist, screen, startHub, wait } from "./fakes.ts";
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000_000_000 - (1_000_000_000_000 % 60_000) }));
 afterEach(() => void vi.useRealTimers());
@@ -105,6 +105,60 @@ describe("playing", () => {
     await wait(4_000);
     expect(display.identified).toBe(1);
     expect(display.frames).toBe(2);
+  });
+});
+
+describe("seconds", () => {
+  const seconds = (id: string) => ({ ...screen(id), cells: [{ type: "clock" as const, face: "c3551" as const, showDate: true }] });
+
+  /** A display playing screen `a` (the seconds face unless `plain`) for `hold` seconds, then `b`. */
+  async function clock({ plain = false, mono = false, hold = 3600 } = {}) {
+    const platform = new FakePlatform();
+    platform.add("d1").mono = mono;
+    const lib = library([device("d1")]);
+    if (!plain) lib.screens[0] = seconds("a");
+    lib.playlists[0] = playlist("p1", ["a", "b"], hold);
+    const hub = await startHub(platform, lib);
+    /** How many renders happen in the next `ms`. */
+    const renders = async (ms: number) => {
+      const before = platform.rendered.length;
+      await wait(ms);
+      return platform.rendered.length - before;
+    };
+    return { platform, hub, renders };
+  }
+
+  it("redraws a seconds face every second", async () => {
+    const { renders } = await clock();
+    expect(await renders(10_000)).toBe(10);
+  });
+
+  it("redraws it once a minute on a mono display", async () => {
+    const { renders } = await clock({ mono: true });
+    expect(await renders(120_000)).toBe(2);
+  });
+
+  it("falls back to the minute when the playlist moves on", async () => {
+    const { platform, renders } = await clock({ hold: 30 });
+    await wait(30_000);
+    expect(platform.shown.at(-1)).toBe("b");
+    expect(await renders(20_000)).toBe(0);
+  });
+
+  it("starts the seconds when the playlist moves to a seconds screen", async () => {
+    const { platform, hub, renders } = await clock({ plain: true, hold: 30 });
+    await hub.saveScreen(seconds("b"));
+    await wait(30_000);
+    expect(platform.shown.at(-1)).toBe("b");
+    expect(await renders(10_000)).toBe(10);
+  });
+
+  it("starts the seconds when the shown screen is edited", async () => {
+    const { hub, renders } = await clock({ plain: true });
+    expect(await renders(10_000)).toBe(0);
+    await hub.saveScreen(seconds("a"));
+    await wait();
+    expect(await renders(10_000)).toBe(10);
   });
 });
 

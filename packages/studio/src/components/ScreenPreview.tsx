@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Panel, Screen } from "@display-hub/core";
+import { redrawMs, type Panel, type Screen } from "@display-hub/core";
 import { useHub } from "@/app/hub";
 import { useNow } from "@/app/useNow";
 import { loadImages, loadRenderFonts, renderScreen } from "@/render";
@@ -18,7 +18,7 @@ export function ScreenPreview({ screen, panel, className, maxWidth, maxHeight }:
   const { state } = useHub();
   const { settings } = state.library;
   const { data } = state;
-  const now = useNow();
+  const now = useNow(redrawMs(screen, panel.mono));
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
