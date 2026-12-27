@@ -3,8 +3,8 @@
 Pick how to get firmware onto a board: the app's **Set up a new display** page
 or `dhub firmware` (both install the packaged firmware), USB upload from
 PlatformIO, the browser installer built from a release, or OTA for development
-builds. The app and `dhub` flashing, the browser installer, OTA and the release
-workflow have not been run on hardware yet. See [../TODO.md](../TODO.md).
+builds. `dhub` flashing has been run on one NM-TV-154. The app's install page, the
+browser installer, OTA and the release workflow have not been run on hardware yet. See [../TODO.md](../TODO.md).
 
 ## Before any flash
 
@@ -78,8 +78,8 @@ board's flash can read the name and password.
 If the install worked but WiFi did not join, do not install again. The app shows
 the reason and offers WiFi again. With `dhub`, run
 `dhub wifi setup --port <port> --network <name>`.
-An install without erase does not write the NVS partition, so WiFi and pairing
-should survive it. Joining and the handover are not yet observed on hardware; see
+An install without erase does not write the NVS partition, so pairing survives it.
+This has been seen with `dhub` on one NM-TV-154. Other boards are pending; see
 [../TODO.md](../TODO.md).
 
 ## USB upload

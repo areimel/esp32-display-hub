@@ -142,7 +142,7 @@ To react to changes instead, `dhub watch --json` prints one JSON line for each.
 You need the board, a USB **data** cable and to be next to it. Know which board
 it is: similar boards share a chip, and the wrong firmware may not start. Read
 [flashing-and-ota.md](flashing-and-ota.md#from-the-app-or-dhub) for the checks.
-Flashing this way has not been tried on a real board yet; see [TODO.md](../TODO.md).
+Flashing this way has been tried on one NM-TV-154; see [TODO.md](../TODO.md).
 
 1. Save your WiFi network once. It asks for the password without showing it.
 

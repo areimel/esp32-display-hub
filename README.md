@@ -83,7 +83,7 @@ board so far, the NerdMiner Stick.
 | `cyd2usb` | CYD 2-USB | 320x240 touch | Compiles only. |
 | `cydusbc` | CYD USB-C | 320x240 touch | Compiles only. |
 | `jc2432w328` | Guition JC2432W328 | 320x240 touch | Compiles only. |
-| `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Screen, touch, WiFi, time and weather seen (desk clock build). Read the backup steps before flashing: the web installer erases the stock firmware. |
+| `nmtv` | NMTech NM-TV-154 | 240x240 colour, touch pad | Set up with `dhub`, paired and playing from the app. Screen and touch also seen with the desk clock build. Read the backup steps before flashing: the web installer erases the stock firmware. |
 | `nerdstick` | NerdMiner Stick | 320x170 colour, 2 buttons | Set up, paired and playing from the app: first tests look and work well. Screen, buttons and WiFi also seen with earlier firmware. Read its page before flashing. |
 | `x4` | XTEINK X4 | 800x480 e-ink | Build only. Not in the web installer. Never flash with `pio run -e x4 -t upload`. |
 
