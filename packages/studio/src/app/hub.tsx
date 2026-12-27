@@ -8,7 +8,9 @@ const HubContext = createContext<Hub | null>(null);
 export const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : typeof error === "string" ? error : "Something went wrong";
 
-/** Loads the hub state and keeps it current. Children render only once there is a state. */
+const LoadContext = createContext<{ failure: string | null; retry: () => void } | null>(null);
+
+/** Loads the hub state and keeps it current. Children render at once, so the title bar works while this loads or fails. */
 export function HubProvider({ api, children }: { api: HubApi; children: ReactNode }) {
   const [state, setState] = useState<HubState | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -30,14 +32,26 @@ export function HubProvider({ api, children }: { api: HubApi; children: ReactNod
   }, [api, attempt]);
 
   const hub = useMemo(() => (state ? { api, state } : null), [api, state]);
-  if (hub) return <HubContext value={hub}>{children}</HubContext>;
+  const load = useMemo(() => ({ failure, retry: () => setAttempt((n) => n + 1) }), [failure]);
   return (
-    <div role="status" className="flex h-dvh flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
-      <p className="font-display text-2xl text-foreground">{failure ? "Display Hub could not start" : "Starting Display Hub"}</p>
-      {failure && (
+    <LoadContext value={load}>
+      <HubContext value={hub}>{children}</HubContext>
+    </LoadContext>
+  );
+}
+
+/** Holds back what needs a state until there is one, and says why meanwhile. */
+export function HubGate({ children }: { children: ReactNode }) {
+  const hub = useContext(HubContext);
+  const load = useContext(LoadContext);
+  if (hub) return children;
+  return (
+    <div role="status" className="flex h-full flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center text-muted-foreground">
+      <p className="font-display text-2xl text-foreground">{load?.failure ? "Display Hub could not start" : "Starting Display Hub"}</p>
+      {load?.failure && (
         <>
-          <p>{failure}</p>
-          <button type="button" className="text-primary underline underline-offset-4" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+          <p>{load.failure}</p>
+          <button type="button" className="text-primary underline underline-offset-4" onClick={load.retry}>Try again</button>
         </>
       )}
     </div>
@@ -46,9 +60,12 @@ export function HubProvider({ api, children }: { api: HubApi; children: ReactNod
 
 export function useHub(): Hub {
   const hub = useContext(HubContext);
-  if (!hub) throw new Error("useHub needs a HubProvider above it");
+  if (!hub) throw new Error("useHub needs a HubProvider with a loaded state above it");
   return hub;
 }
+
+/** For what is on screen before the hub has loaded: null until then. */
+export const useHubState = (): HubState | null => useContext(HubContext)?.state ?? null;
 
 /** Runs a hub call, toasting its error (or `success`). Resolves to whether it worked. */
 export function useAction(): (fn: () => Promise<unknown>, success?: string) => Promise<boolean> {

@@ -24,6 +24,8 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
     executablePath: createRequire(import.meta.url)("electron") as string,
     args: [...sandboxArgs(), ...headless, ROOT],
     env,
+    // Playwright otherwise pretends the system is light, over the app's own choice.
+    colorScheme: null,
   });
   const page = await app.firstWindow();
   const problems: string[] = [];
@@ -36,8 +38,9 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
 
 export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true, animations: "disabled" });
 
+/** Settings is in the title bar; the other pages are in the rail. */
 export const goTo = (page: Page, name: "Devices" | "Screens" | "Playlists" | "Settings") =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
+  (name === "Settings" ? page.getByRole("banner") : page.getByRole("navigation", { name: "Main" })).getByRole("button", { name, exact: true }).click();
 
 export const tile = (page: Page, name: string): Locator => page.getByRole("article", { name, exact: true });
 

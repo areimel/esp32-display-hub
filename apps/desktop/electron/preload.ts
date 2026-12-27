@@ -1,5 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { CLI_CONFIGURE, CLI_COPY, CLI_STATUS, HUB_INVOKE, HUB_STATE, SETUP_CALL, SETUP_CURRENT, SETUP_PROGRESS, type Bridge } from "./ipc/channels.ts";
+import {
+  APPEARANCE_GET, APPEARANCE_SET, CLI_CONFIGURE, CLI_COPY, CLI_STATUS, HUB_INVOKE, HUB_STATE, SETUP_CALL, SETUP_CURRENT, SETUP_PROGRESS,
+  WINDOW_CHANGED, WINDOW_RUN, WINDOW_STATE, type Bridge,
+} from "./ipc/channels.ts";
 import type { Progress } from "./setup/types.ts";
 
 /** Subscribes without ever handing the page the IPC event object. */
@@ -27,6 +30,14 @@ const bridge: Bridge = {
     status: () => ipcRenderer.invoke(CLI_STATUS),
     configure: (settings) => ipcRenderer.invoke(CLI_CONFIGURE, settings),
     copy: (command) => ipcRenderer.invoke(CLI_COPY, command),
+  },
+  window: {
+    platform: process.platform,
+    run: (action) => ipcRenderer.invoke(WINDOW_RUN, action),
+    state: () => ipcRenderer.invoke(WINDOW_STATE),
+    onState: (listener) => on(WINDOW_CHANGED, listener),
+    appearance: () => ipcRenderer.invoke(APPEARANCE_GET),
+    setAppearance: (mode) => ipcRenderer.invoke(APPEARANCE_SET, mode),
   },
 };
 contextBridge.exposeInMainWorld("displayHub", bridge);
