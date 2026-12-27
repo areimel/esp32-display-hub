@@ -13,8 +13,10 @@ workflow have not been run on hardware yet. See [../TODO.md](../TODO.md).
 - Confirm the chip and flash size match the env before writing anything.
 - Close every serial monitor before uploading.
 - The app and `dhub firmware flash` back up the whole flash by default. Check the
-  file's size against the board's flash before you rely on it.
-- Back up the stock firmware first on these boards. Flashing removes it.
+  file's size against the board's flash before you rely on it. A board that
+  already runs Display Hub can be installed without a backup.
+- Back up the maker's firmware first on these boards, which still run it. Flashing
+  removes it.
   - NM-TV-154 (`nmtv`, `nmtv-clock`): take the full 4 MB backup in
     [hardware/nmtv.md](hardware/nmtv.md#4-backup-and-restore-do-this-first).
   - NerdMiner Stick (`nerdstick`, `nerdstick-clock`): take the full 16 MB backup in
@@ -50,8 +52,8 @@ checksum first; if it does not match, nothing is written. Each file is named
 `<port>-<board MAC>-<date>-<time>.bin`, and it is readable and writable by your
 user only. It is complete on disk before the first write. A backup is never
 overwritten. If it cannot be saved, nothing is written. In the app, untick **Save a backup first**
-to skip it. With `dhub`, add `--no-backup`, which the command line guide allows
-only when the person asks.
+to skip it. With `dhub`, add `--no-backup`. Use it when the board already runs
+Display Hub, or when the person asks.
 
 **Erase.** Off by default. It wipes the whole flash before the write, so saved
 WiFi and pairing are lost. In the app, tick **Erase everything first**. With
@@ -62,11 +64,23 @@ partition table, the boot selection data and the app, in the layout the package
 ships. The NVS partition is never written in that case. A firmware whose parts
 would reach NVS is refused. The X4 is not offered at all. See the next section.
 
-**WiFi after an install.** The install and the WiFi step are separate. If the
-install worked but WiFi did not, do not install again. Set WiFi up again from
-**Set up a new display** (choose **Only set up WiFi**), or with `dhub wifi setup`.
+**WiFi in the same install.** The network you choose is written with the firmware,
+so one install leaves the board on that network. In the app, choose the network on
+the install form, or **Leave WiFi as it is**. With `dhub firmware flash`, the only
+saved network is used by default. `--network <name>` picks another and `--no-network`
+skips WiFi.
+
+The network goes to a small data sector outside the settings partition (NVS),
+as plain text, until the board's first boot. The firmware moves it into its
+settings and then erases that sector. Until that boot, anyone who can read the
+board's flash can read the name and password.
+
+If the install worked but WiFi did not join, do not install again. The app shows
+the reason and offers WiFi again. With `dhub`, run
+`dhub wifi setup --port <port> --network <name>`.
 An install without erase does not write the NVS partition, so WiFi and pairing
-should survive it. That is not yet observed on hardware.
+should survive it. Joining and the handover are not yet observed on hardware; see
+[../TODO.md](../TODO.md).
 
 ## USB upload
 

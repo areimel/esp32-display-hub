@@ -47,14 +47,14 @@ python3 -m venv .venv
 On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`.
 
 Then, with the board on USB, open **Devices**, then **Set up a new display**.
-The app can install Display Hub firmware on the board and then put it on WiFi.
-It saves a backup of the board first, unless you untick it. The firmware it
-installs is the packaged copy, so package it first. See
+The app can install Display Hub firmware on the board and put it on your WiFi
+network in the same step. Choose the network on the install form. It saves a
+backup of the board first, unless you untick it. The firmware it installs is
+the packaged copy, so package it first. See
 [docs/flashing-and-ota.md](docs/flashing-and-ota.md#from-the-app-or-dhub).
 
-The app sends your WiFi name and password to the board over Improv Serial. The
-board keeps them only after it joins the network. The display then appears under
-**Found on your network**. Press **Pair**.
+For WiFi alone, the app sends the name and password over Improv Serial. Either
+way, the display then appears under **Found on your network**. Press **Pair**.
 
 The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
 in `firmware/config.yaml` and only builds on boards with WiFi and a display.

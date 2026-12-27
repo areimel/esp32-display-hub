@@ -125,7 +125,8 @@ name, so nobody has to type the password again.
   text, readable only by your user, and `dhub` warns before it saves a
   password.
 - Use a saved network by name: `dhub wifi setup --port <port> --network <name>`,
-  or `--network <name>` on `dhub firmware flash`.
+  or `--network <name>` on `dhub firmware flash`. `firmware flash` uses the only
+  saved network by default. `--no-network` skips WiFi.
 - A name that is not saved makes `wifi setup` ask for the password. Add
   `--remember` to save it once the board has joined.
 - If the keyring is locked, saved networks cannot be read. The command says so
@@ -136,6 +137,11 @@ name, so nobody has to type the password again.
 `dhub firmware` lists boards, ports, backups and flashes. Board setup writes to
 hardware, so a person needs to be at the board. The steps, the checks, the
 backups and erase are in [flashing-and-ota.md](flashing-and-ota.md#from-the-app-or-dhub).
+
+`dhub firmware flash` writes the firmware and the WiFi network in one run. The
+network is the only saved one unless `--network <name>` picks another, and
+`--no-network` leaves WiFi alone. If the install worked but the board did not
+join, do not flash again: run `dhub wifi setup --port <port> --network <name>`.
 
 Name the board yourself. Do not guess it from the chip or the port, because
 similar boards share a chip. If another board takes the port while a command is
