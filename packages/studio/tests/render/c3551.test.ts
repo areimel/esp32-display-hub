@@ -1,3 +1,4 @@
+import { defaultWidget } from "@display-hub/core";
 import { describe, expect, it, vi } from "vitest";
 import type { Box } from "../../src/render/index.ts";
 import { litWedges } from "../../src/render/widgets/clock/replicas/c3551/dials.ts";
@@ -46,7 +47,7 @@ describe("face", () => {
   const panel = PANELS["240x240"]!;
   const frame = (second: number, showDate = true, mono = false): string => {
     const errors = vi.spyOn(console, "error");
-    const screen = { id: "c", name: "c", layout: "full" as const, theme: "dark" as const, cells: [{ type: "clock" as const, face: "c3551" as const, showDate }] };
+    const screen = { id: "c", name: "c", layout: "full" as const, theme: "dark" as const, cells: [{ ...defaultWidget("clock"), face: "c3551" as const, showDate }] };
     const data = render({ screen, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) }).toDataURL("image/png");
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();

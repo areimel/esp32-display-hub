@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { citySlots } from "./cities.ts";
 
 /** Layouts split a screen into cells; the number of cells is fixed per layout. */
 export const LAYOUTS = {
@@ -11,18 +12,31 @@ export const LAYOUTS = {
 export type LayoutId = keyof typeof LAYOUTS;
 export const layoutIds = Object.keys(LAYOUTS) as [LayoutId, ...LayoutId[]];
 
-/** Every clock face. A replica recreates a real watch or clock under a name of our own. */
+interface FaceFacts { label: string; group: "basic" | "replica"; seconds: boolean; world: boolean }
+/**
+ * Every clock face. A replica recreates a real watch or clock under a name of our own. `world` faces can
+ * show the time in other cities.
+ */
 export const CLOCK_FACES = {
-  digital: { label: "Digital", group: "basic", seconds: false },
-  analog: { label: "Analog", group: "basic", seconds: false },
-  binary: { label: "Binary", group: "basic", seconds: false },
-  word: { label: "Words", group: "basic", seconds: false },
-  c3551: { label: "C-3551", group: "replica", seconds: true },
-} as const satisfies Record<string, { label: string; group: "basic" | "replica"; seconds: boolean }>;
+  digital: { label: "Digital", group: "basic", seconds: false, world: false },
+  analog: { label: "Analog", group: "basic", seconds: false, world: false },
+  binary: { label: "Binary", group: "basic", seconds: false, world: false },
+  word: { label: "Words", group: "basic", seconds: false, world: false },
+  c3551: { label: "C-3551", group: "replica", seconds: true, world: false },
+} as const satisfies Record<string, FaceFacts>;
 export type ClockFace = keyof typeof CLOCK_FACES;
 export const clockFaces = Object.keys(CLOCK_FACES) as [ClockFace, ...ClockFace[]];
 
-const clock = z.object({ type: z.literal("clock"), face: z.enum(clockFaces).default("digital"), showDate: z.boolean().default(true) });
+const clock = z.object({
+  type: z.literal("clock"),
+  face: z.enum(clockFaces).default("digital"),
+  showDate: z.boolean().default(true),
+  /** Only for `world` faces: show the cities below in turn instead of home time. */
+  worldTime: z.boolean().default(false),
+  city1: z.enum(citySlots).default("LON"),
+  city2: z.enum(citySlots).default("TYO"),
+  city3: z.enum(citySlots).default("SYD"),
+});
 const date = z.object({ type: z.literal("date") });
 const weather = z.object({ type: z.literal("weather"), detail: z.enum(["simple", "full"]).default("full") });
 const news = z.object({
