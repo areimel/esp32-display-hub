@@ -1,7 +1,7 @@
 # Command line (`dhub`)
 
 `dhub` runs the Display Hub app from a terminal. People, scripts and AI agents
-can use it for the same things the studio does: screens, playlists, displays,
+can use it for the same things the studio does: widgets, playlists, displays,
 settings, and putting a new board on WiFi. A change shows up in the open app at
 once and reaches the displays.
 
@@ -9,7 +9,7 @@ The app does the work. `dhub` sends each request to the app over a Unix socket
 in your data folder. It needs no Node, Python or npm package on the computer.
 It runs on the Linux app's own runtime. Linux is the only platform.
 
-For step-by-step jobs, such as making a screen, preparing a board, connecting an
+For step-by-step jobs, such as making a widget, preparing a board, connecting an
 agent or finding out why something fails, see [cli-runbooks.md](cli-runbooks.md).
 
 The design is in
@@ -74,24 +74,44 @@ examples.
 
 ## A short tour
 
+A **widget** is one saved item: a clock, date, weather, news, text or image with
+its options. A **playlist** is a list of pages, each with a layout, a time and
+one widget (dark or light) or nothing per cell. A display shows a playlist, one
+widget by itself, or nothing. The same widget can be on many pages and displays,
+and changing it changes all of them.
+
     dhub status
-    dhub screens create Breakfast --layout hero
-    dhub screens set Breakfast 1 clock --option face=analog
-    dhub screens preview Breakfast --out breakfast.png --size 320x240
-    dhub playlists create Kitchen Breakfast --seconds 60
+    dhub widgets create clock --name "Desk clock" --option face=analog
+    dhub widgets preview "Desk clock" --out clock.png --size 320x240
+    dhub playlists create Kitchen "Desk clock" --seconds 60
     dhub displays playlist "Kitchen display" Kitchen
 
-Open the PNG before you call the screen done. It is the picture the display
+Open the PNG before you call the widget done. It is the picture the display
 will show. With `--display <name>` it uses that display's size and
 shape instead of `--size`.
 
+A widget given to `playlists create` or `playlists add` becomes a full page of
+its own. For a page with several widgets, add an empty page and fill its cells.
+Pages and cells count from 1.
+
+    dhub playlists page Kitchen --layout columns --seconds 60
+    dhub playlists cell Kitchen 2 1 "Desk clock"
+    dhub playlists cell Kitchen 2 2 "Desk clock" --theme light
+    dhub playlists preview Kitchen 2 --out page.png
+
+To show one widget with no playlist, or to show nothing:
+
+    dhub displays playlist "Kitchen display" --widget "Desk clock" --theme light
+    dhub displays playlist "Kitchen display" none
+
 Things are named by id or by name, and case does not matter. If two things share
 a name, use the id. Run `dhub help` for every command, and `dhub help <command>`
-for its options. `dhub help screens set` lists every widget. `dhub schema screen` shows the JSON Schema of what can be saved.
+for its options. `dhub help widgets create` lists every widget type and its
+options. `dhub schema widget` shows the JSON Schema of what can be saved.
 
 The World Time clocks can show up to three cities in turn instead of home time:
 
-    dhub screens set Breakfast 1 clock --option face=c3437 --option worldTime=true --option city1=PAR --option city3=off
+    dhub widgets set "Desk clock" --option face=c3437 --option worldTime=true --option city1=PAR --option city3=off
 
 `city1` to `city3` take `off` or a code, from west to east:
 `PPG` Pago Pago, `HNL` Honolulu, `ANC` Anchorage, `YVR` Vancouver, `LAX` Los
@@ -105,11 +125,11 @@ Fernando de Noronha, `RAI` Praia, `UTC` Universal time, `LIS` Lisbon, `LON` Lond
 Seoul, `TYO` Tokyo, `ADL` Adelaide, `GUM` Guam, `SYD` Sydney, `NOU` Noumea, `WLG`
 Wellington.
 
-To edit a screen as a file:
+To edit a widget as a file:
 
-    dhub screens show Breakfast --json > breakfast.json
-    # edit breakfast.json
-    dhub screens save breakfast.json
+    dhub widgets show "Desk clock" --json > clock.json
+    # edit clock.json
+    dhub widgets save clock.json
 
 `dhub watch` prints one line for each change until you stop it with Ctrl-C.
 
@@ -121,7 +141,7 @@ To edit a screen as a file:
   app cannot be reached (it is not running, or the command line is off).
 - Commands that delete, unpair, forget or flash stop before changing anything
   and say what else is affected. Add `--yes` to go ahead. Those commands are
-  `screens delete`, `playlists delete`, `displays remove`, `wifi forget` and
+  `widgets delete`, `playlists delete`, `displays remove`, `wifi forget` and
   `firmware flash`. Run them without `--yes` first to see what would change.
 
 ## Saved networks and passwords

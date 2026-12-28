@@ -7,7 +7,7 @@ directory is a PlatformIO library with its public headers in
 Display Hub app (`firmware/src/HubApp.{h,cpp}`, screens in `firmware/src/HubView.{h,cpp}`).
 Without it, it shows the status screen in `firmware/src/StatusView.{h,cpp}`.
 
-For the desktop studio that sends screens to these displays, see
+For the desktop studio that sends pictures to these displays, see
 [README.md](../README.md).
 
 ## Feature gating

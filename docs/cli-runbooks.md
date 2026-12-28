@@ -11,8 +11,8 @@ Names in the examples, such as `Kitchen`, are made up. Use your own.
 |---|---|
 | Start using `dhub`, or connect an AI agent | [1](#1-connect-a-computer-and-an-agent) |
 | Ask an agent for something | [2](#2-ask-an-agent) |
-| Make a screen and put it on a display | [3](#3-make-a-screen-and-play-it) |
-| Change a screen and be able to go back | [4](#4-change-a-screen-safely) |
+| Make a widget and put it on a display | [3](#3-make-a-widget-and-show-it) |
+| Change a widget and be able to go back | [4](#4-change-a-widget-safely) |
 | Show a value from a script, such as a build result | [5](#5-show-live-text-from-a-script) |
 | Prepare and pair a new board | [6](#6-prepare-and-pair-a-new-board) |
 | Pair a display that is already on WiFi | [7](#7-pair-a-display-that-is-on-wifi) |
@@ -41,18 +41,19 @@ Undo: `dhub setup --remove`, then turn the command line off in Settings.
 
 ## 2. Ask an agent
 
-Say what should be on the screen, which display it is for, and what must not
+Say what the display should show, which display it is for, and what must not
 change. Some requests that work well:
 
-- "Make a screen for the kitchen display with a big clock, today's weather and
+- "Make a page for the kitchen display with a big clock, today's weather and
   the date. Show me the preview before you play it."
-- "Add the new screen to the playlist the desk display plays, for 30 seconds."
+- "Add the new page to the playlist the desk display plays, for 30 seconds."
+- "Show only the clock on the hallway display, in light colours."
 - "The headlines on the hallway display are cut off. Fix it on a copy."
 - "Which displays are offline, and what was each one playing?"
 
 What to expect from the agent:
 
-- It shows or describes a preview before it says a screen is done.
+- It shows or describes a preview before it says a change is done.
 - It asks you before it deletes, unpairs or flashes anything.
 - It asks you which board you have, and for the 6 digit code on a display.
 - It never asks for your WiFi password in the chat. You type that into
@@ -61,69 +62,88 @@ What to expect from the agent:
 If you only want advice, set the access to **Read only**. The app then refuses
 every change, whatever the agent tries.
 
-## 3. Make a screen and play it
+## 3. Make a widget and show it
 
-    dhub screens list                          # pick a name that is not there
-    dhub screens create Breakfast --layout hero
-    dhub help screens set                      # every widget and its options
-    dhub screens set Breakfast 1 clock
-    dhub screens set Breakfast 2 weather --option detail=simple
-    dhub screens set Breakfast 3 date
-    dhub screens preview Breakfast --out breakfast.png --display Kitchen
+    dhub widgets list                          # pick names that are not there
+    dhub help widgets create                   # every type and its options
+    dhub widgets create clock --name "Breakfast clock"
+    dhub widgets create weather --name "Breakfast weather" --option detail=simple
+    dhub widgets create date --name "Breakfast date"
 
-If the name is taken, `create` picks another, such as `Breakfast 2`, and says so.
-Use that name in the next steps, or you change the older screen.
+If a name is taken, `create` picks another, such as `Breakfast clock 2`, and says
+so. Use that name in the next steps, or you change the older widget.
+
+`dhub displays list` shows what a display has now under **Showing**. Note it.
+To show one widget by itself:
+
+    dhub displays playlist Kitchen --widget "Breakfast clock"
+
+To show several on one page, make a playlist, add a page and fill its cells. In
+`hero`, cell 1 is the large one.
+
+    dhub playlists create "Kitchen day"
+    dhub playlists page "Kitchen day" --layout hero --seconds 60
+    dhub playlists cell "Kitchen day" 1 1 "Breakfast clock"
+    dhub playlists cell "Kitchen day" 1 2 "Breakfast weather"
+    dhub playlists cell "Kitchen day" 1 3 "Breakfast date"
+    dhub playlists preview "Kitchen day" 1 --out breakfast.png --display Kitchen
+
+`create` prints another name, such as `Kitchen day 2`, if that one is taken.
 
 Open `breakfast.png`. If the weather has no place yet, set one and draw it again:
 
     dhub settings set location="Lisbon"
     dhub refresh
 
-Then play it. `dhub displays list` shows which playlist a display has now.
+The place is shared by every widget, so ask before changing one that is set.
+Then play it:
 
-    dhub playlists create "Kitchen day" Breakfast --seconds 60
     dhub displays playlist Kitchen "Kitchen day"
 
-Check: `dhub displays list` shows **Breakfast** under **Showing**.
+Check: `dhub displays list` shows **Kitchen day** under **Showing**.
 
-Undo: `dhub displays playlist Kitchen <the playlist it had>`.
+Undo: `dhub displays playlist Kitchen <the playlist it had>`, or
+`--widget <the widget it had>`, or `none`.
 
-## 4. Change a screen safely
+## 4. Change a widget safely
 
-Keep a copy first:
+A widget can be on many pages and displays, and they all change at once. See
+where it is used, in the **Used in** column, and keep a copy first:
 
-    dhub screens show Breakfast --json > breakfast-before.json
+    dhub widgets list
+    dhub widgets show "Breakfast clock" --json > clock-before.json
 
-Make the change, preview it, and look at the picture. A display that is showing
-the screen changes at once. To work out of sight, change a copy instead:
+Make the change, preview it, and look at the picture. To work out of sight, or
+to change only one place, change a copy instead:
 
-    dhub screens duplicate Breakfast --name "Breakfast new"
-    dhub screens theme "Breakfast new" light
-    dhub screens preview "Breakfast new" --out new.png --display Kitchen
+    dhub widgets duplicate "Breakfast clock" --name "Breakfast clock new"
+    dhub widgets set "Breakfast clock new" --option face=analog
+    dhub widgets preview "Breakfast clock new" --out new.png --display Kitchen
+
+Put the copy where it is wanted with `dhub playlists cell`.
 
 Undo a change:
 
-    dhub screens save breakfast-before.json
+    dhub widgets save clock-before.json
 
-The file holds the screen's id, so saving it replaces that screen and leaves the
-playlists alone. If the screen was deleted, this brings it back, but you have to
-add it to its playlists again.
+The file holds the widget's id, so saving it replaces that widget and leaves the
+pages alone. If the widget was deleted, this brings it back, but the cells it was
+in stay empty, and pages left empty are gone. Fill them again.
 
 ## 5. Show live text from a script
 
 A script can keep a text widget up to date, for example with a build result, a
-queue length or a temperature. Make the screen once:
+queue length or a temperature. Make the widget once and add it as a page:
 
-    dhub screens create Build
-    dhub screens set Build 1 text --option text="Waiting"
+    dhub widgets create text --name Build --option text="Waiting"
     dhub playlists add "Kitchen day" Build --seconds 30
 
-Then have the script set only the text. Other options stay as they are.
+If `create` prints another name, use that one. Then have the script set only the text. Other options stay as they are.
 
 ```sh
 #!/bin/sh
 # Shows whether the last build passed. Give it the result as the first argument.
-"$HOME/.local/bin/dhub" screens set Build 1 text --option "text=Build $1" >/dev/null
+"$HOME/.local/bin/dhub" widgets set Build --option "text=Build $1" >/dev/null
 code=$?
 [ "$code" -eq 3 ] && exit 0   # the app is not running: nothing to update
 exit "$code"
@@ -192,6 +212,8 @@ The display shows a 6 digit code. Read it from the display itself, then:
 
     dhub displays pair --code 123456 --name Kitchen --playlist "Kitchen day"
 
+`--widget <widget>` in place of `--playlist` shows one widget by itself.
+
 Check: `dhub displays list` shows it **Online**. If you have several, make it say
 its name: `dhub displays identify Kitchen`.
 
@@ -207,14 +229,14 @@ Undo: `dhub displays remove Kitchen --yes`.
 
 | Link | Do this |
 |---|---|
-| Online | Look at **Playlist** and **Showing**. With `none`, choose a playlist: `dhub displays playlist Kitchen "Kitchen day"`. To see it change now, run `dhub displays next Kitchen` |
+| Online | Look at **Showing**. With nothing there, choose a playlist or a widget: `dhub displays playlist Kitchen "Kitchen day"`. On a playlist with more than one page, `dhub displays next Kitchen` makes it change now |
 | Connecting | Wait a moment and list again |
 | Offline | Check its power and WiFi, and that the computer is on the same network. It reconnects by itself. Changes you make meanwhile are kept |
 | Needs pairing again | The display or the app forgot the other. Pair it as in [7](#7-pair-a-display-that-is-on-wifi) |
 
-If the display is online but the picture is wrong, preview the screen with
-`--display`. If the preview is wrong too, the screen is the problem, not the
-display. For old weather or headlines, run `dhub refresh`.
+If the display is online but the picture is wrong, preview the widget or the
+page with `--display`. If the preview is wrong too, the content is the problem,
+not the display. For old weather or headlines, run `dhub refresh`.
 
 ## 9. dhub does not work
 
@@ -229,7 +251,7 @@ display. For old weather or headlines, run `dhub refresh`.
 
 ## 10. Back up and restore the library
 
-Screens, playlists, displays and settings are in `library.json` in the data
+Widgets, playlists, displays and settings are in `library.json` in the data
 folder ([where it is](cli.md#data-folder-firmware-folder-and-a-second-profile)).
 The app writes it a moment after each change, so wait a few seconds after your
 last one. Then copy it. The app can stay open:
@@ -239,6 +261,9 @@ last one. Then copy it. The app can stay open:
 To restore, **quit the app first**, from its tray icon. Closing the window is
 not enough, and a running app writes over the file. Then copy it back and start
 the app.
+
+The first time the app reads a library from an older version, it converts it and
+keeps the original beside it as `library.v1.json`.
 
 Pairing keys and WiFi passwords are in other files and are tied to this
 computer's keyring. On another computer, pair the displays again.

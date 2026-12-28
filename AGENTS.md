@@ -2,7 +2,7 @@
 
 ## Working agreements
 
-- Display Hub is a desktop studio that renders screens and sends them to
+- Display Hub is a desktop studio that renders widgets and sends the pixels to
   ESP32 displays. Displays are dumb terminals: they show pixels and report
   button presses. Keep it that way. Do not add firmware-side widgets, runtime
   configuration on the display, captive portals, cloud services or accounts
@@ -52,10 +52,10 @@
 - **`packages/core/src/engine`** runs devices, pairing, playlists and frame
   output through `Platform`. Engine code must not call a socket, file or
   network API directly.
-- **`packages/studio/src/render`** is the only code that draws a screen. Previews
+- **`packages/studio/src/render`** is the only code that draws a `Scene`. Previews
   and device frames both go through it, so a preview is what the display shows.
-  Do not draw screens in components or in `apps/desktop`. The desktop frame
-  window calls `@display-hub/studio/render`.
+  Do not draw widgets or pages in components or in `apps/desktop`. The desktop frame
+  window calls `renderScene` from `@display-hub/studio/render`.
 - **`apps/desktop/electron`** owns the engine host, sockets, mDNS, fetching,
   files, tokens and the tray. **`apps/desktop/renderer`** is the UI and the
   hidden frame window. Electron security settings live in
@@ -69,9 +69,21 @@
   firmware host test), `docs/protocol.md`, `packages/simulator`, and the firmware
   hub client (`firmware/lib/hub`). A message-shape change is
   made in all of them or none.
-- **Screens.** A layout (`packages/core/src/model/screen.ts`, `LAYOUTS`) splits
-  the screen into cells. Widgets (`widgetSchema` in the same file) fill cells
-  and adapt to their box. Round panels draw inside the inscribed square.
+- **Widgets and pages.** A playlist page has a layout (`LAYOUTS` in
+  `packages/core/src/model/widget.ts`) that splits the picture into cells, each
+  holding one saved widget, dark or light. A display shows a playlist or one
+  widget, resolved to a `Scene` (`packages/core/src/model/scene.ts`, no ids).
+  Widgets adapt to their box; round panels draw inside the inscribed square.
+- **Redraws.** A redraw happens when `frameInputs()`, built from the scene's
+  parts, settings and data, returns different object references. Library edits
+  and data fetches must **replace** objects, never mutate them.
+- **A new widget type** touches `widgetSchema` and `defaultWidgetName`
+  (`packages/core/src/model/widget.ts`), a drawer in
+  `packages/studio/src/render/widgets/` registered in its `index.ts`, its options
+  in `packages/studio/src/pages/widgets/options/`,
+  `packages/studio/src/components/widgetMeta.ts` and
+  `packages/studio/tests/render/cases.ts`. If it shows fetched data, also
+  `packages/core/src/data/sources.ts` and `packages/core/src/engine/frameInputs.ts`.
 
 ## Sources of truth
 
@@ -80,9 +92,10 @@
 | Protocol message shapes and constants (`PROTOCOL_VERSION`, `DEFAULT_PORT`, `SERVICE_TYPE`, `WS_PATH`) | `packages/core/src/protocol/messages.ts` | simulator, firmware constants |
 | Protocol test vectors | `packages/core/protocol-vectors.json` | test files as literals |
 | Protocol prose | `docs/protocol.md` | code comments that restate the rules |
-| Layouts, cell counts, widget types and their options, clock faces (`CLOCK_FACES`) | `packages/core/src/model/screen.ts` | UI copy, renderer literals |
+| Layouts, cell counts, widget types and their options, clock faces (`CLOCK_FACES`) | `packages/core/src/model/widget.ts` | UI copy, renderer literals |
+| Library shape and version | `packages/core/src/model/library.ts`; `packages/core/src/model/migrate.ts` is the only place the version 1 shape lives | studio, `apps/desktop` |
 | How a widget is drawn | `packages/studio/src/render/widgets/` | components, `apps/desktop` |
-| Starter content (the first screens a new library gets) | `packages/studio/src/render/starter.ts` | docs |
+| Starter content (the first widgets and playlists a new library gets) | `packages/studio/src/render/starter.ts` | docs |
 | Board capabilities: label, chip, buttons, touch, display geometry, pins, SD, battery, driver, `installer` flag | `firmware/boards/boards.yaml` | `firmware/platformio.ini` |
 | Build facts: board, partitions, flash, memory type (the X4 partition CSV is `firmware/boards/partitions/xteink_x4.csv`) | `firmware/platformio.ini` | `boards.yaml` |
 | Simulator display geometry | `packages/simulator/src/presets.ts`, copied by hand from `boards.yaml` | keep in step; a change to one needs the other |
