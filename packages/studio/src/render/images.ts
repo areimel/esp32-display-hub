@@ -1,4 +1,4 @@
-import type { Screen } from "@display-hub/core";
+import type { Scene } from "@display-hub/core";
 import type { DrawEnv } from "./types.ts";
 
 export type ImageCache = Map<string, DrawEnv["images"] extends ReadonlyMap<string, infer V> ? V : never>;
@@ -11,9 +11,9 @@ function blobFrom(dataUrl: string): Blob {
   return new Blob([bytes], { type });
 }
 
-/** Decode a screen's pictures into `cache`, keyed by data URL. Broken ones are left out. */
-export async function loadImages(screen: Screen, cache: ImageCache = new Map()): Promise<ImageCache> {
-  const sources = screen.cells.flatMap((w) => (w?.type === "image" && w.src ? [w.src] : []));
+/** Decode a scene's pictures into `cache`, keyed by data URL. Broken ones are left out. */
+export async function loadImages(scene: Scene, cache: ImageCache = new Map()): Promise<ImageCache> {
+  const sources = scene.cells.flatMap((cell) => (cell?.widget.type === "image" && cell.widget.src ? [cell.widget.src] : []));
   await Promise.all(
     sources.filter((src) => !cache.has(src)).map(async (src) => {
       try {

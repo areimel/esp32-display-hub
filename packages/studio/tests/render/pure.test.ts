@@ -1,8 +1,9 @@
-import { librarySchema, settingsSchema, layoutIds, LAYOUTS } from "@display-hub/core";
+import { layoutIds, LAYOUTS, librarySchema, migrateLibrary, pageScene, settingsSchema } from "@display-hub/core";
 import { describe, expect, it } from "vitest";
 import { cellBoxes, contentBox, displayHour, loadRenderFonts, phrase, starterLibrary, zonedTime } from "../../src/render/index.ts";
 import { clockText, dateTexts } from "../../src/render/time.ts";
 import { PANELS } from "./harness.ts";
+import { starterV1 } from "./starterV1.ts";
 
 describe("word clock", () => {
   it.each([
@@ -74,11 +75,25 @@ describe("cellBoxes", () => {
 });
 
 describe("starterLibrary", () => {
-  it("is valid and its playlists name real screens", () => {
+  it("is valid and its pages name real widgets", () => {
     const library = librarySchema.parse(starterLibrary());
-    const ids = new Set(library.screens.map((s) => s.id));
-    expect(library.playlists.map((p) => p.name)).toEqual(["Clocks", "Morning"]);
-    expect(library.playlists.flatMap((p) => p.items).every((i) => ids.has(i.screenId))).toBe(true);
-    expect(ids.size).toBe(library.screens.length);
+    const ids = new Set(library.widgets.map((w) => w.id));
+    const cells = library.playlists.flatMap((p) => p.pages).flatMap((page) => page.cells);
+    expect(library.playlists.map((p) => p.name)).toEqual(["Clocks", "Morning", "Desk"]);
+    expect(cells.every((cell) => cell && ids.has(cell.widgetId))).toBe(true);
+    expect(ids.size).toBe(library.widgets.length);
+  });
+  it("is what migrating the version 1 starter gives", () => {
+    expect(starterLibrary()).toEqual(librarySchema.parse(migrateLibrary(starterV1())));
+  });
+  it("shows the same pictures as the version 1 starter", () => {
+    const library = starterLibrary();
+    const { screens, playlists } = starterV1();
+    const before = (id: string) => {
+      const { layout, theme, cells } = screens.find((s) => s.id === id)!;
+      return { layout, cells: cells.map((widget) => ({ widget, theme })) };
+    };
+    const pictures = [...playlists.map((p) => p.items.map((item) => before(item.screenId))), [before("desk")]];
+    expect(library.playlists.map((p) => p.pages.map((page) => pageScene(library, page)))).toEqual(pictures);
   });
 });

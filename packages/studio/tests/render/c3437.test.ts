@@ -2,6 +2,7 @@ import { defaultWidget } from "@display-hub/core";
 import { describe, expect, it, vi } from "vitest";
 import type { Box } from "../../src/render/index.ts";
 import { layoutFor, type Layout } from "../../src/render/widgets/clock/replicas/c3437/layout.ts";
+import { uniform } from "./cases.ts";
 import { PANELS, render } from "./harness.ts";
 
 const BOXES = [[32, 32], [60, 40], [64, 40], [60, 60], [110, 60], [200, 60], [800, 60], [60, 200], [60, 480], [100, 130], [120, 120], [160, 120], [240, 135], [240, 240], [320, 170], [320, 240], [170, 320], [329, 329], [800, 480]] as const;
@@ -47,8 +48,8 @@ describe("face", () => {
   const frame = (second: number, { showDate = true, mono = false, worldTime = false } = {}): string => {
     const errors = vi.spyOn(console, "error");
     const cells = [{ ...defaultWidget("clock"), face: "c3437" as const, showDate, worldTime }];
-    const screen = { id: "c", name: "c", layout: "full" as const, theme: "dark" as const, cells };
-    const data = render({ screen, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) }).toDataURL("image/png");
+    const scene = uniform("full", cells);
+    const data = render({ scene, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) }).toDataURL("image/png");
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     return data;

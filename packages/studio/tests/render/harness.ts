@@ -1,9 +1,9 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { createCanvas, GlobalFonts, type Canvas } from "@napi-rs/canvas";
-import type { Panel, Screen, Settings, WidgetData } from "@display-hub/core";
+import type { Panel, Scene, Settings, WidgetData } from "@display-hub/core";
 import { settingsSchema } from "@display-hub/core";
-import { renderScreen, type Ctx, type DrawEnv } from "../../src/render/index.ts";
+import { renderScene, type Ctx, type DrawEnv } from "../../src/render/index.ts";
 
 const require = createRequire(import.meta.url);
 const WEIGHTS = [400, 500, 600, 700];
@@ -59,10 +59,10 @@ export const DATA: WidgetData = {
   news: { [FEED]: { state: "ok", value: { title: "BBC News - World", items: titles.map((title) => ({ title, publishedAt: NOW })), fetchedAt: NOW } } },
 };
 
-export interface Shot { screen: Screen; panel: Panel; data?: WidgetData; settings?: Settings; now?: number; images?: DrawEnv["images"] }
+export interface Shot { scene: Scene; panel: Panel; data?: WidgetData; settings?: Settings; now?: number; images?: DrawEnv["images"] }
 
-export function render({ screen, panel, data = DATA, settings = SETTINGS, now = NOW, images }: Shot): Canvas {
+export function render({ scene, panel, data = DATA, settings = SETTINGS, now = NOW, images }: Shot): Canvas {
   const target = canvas(panel.w, panel.h);
-  renderScreen(target.ctx, { screen, panel, settings, data, now, images });
+  renderScene(target.ctx, { scene, panel, settings, data, now, images });
   return target.canvas;
 }

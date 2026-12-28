@@ -1,17 +1,17 @@
 import type { Canvas } from "@napi-rs/canvas";
-import { defaultWidget, layoutIds, LAYOUTS, themeIds, type Panel, type Screen } from "@display-hub/core";
+import { defaultWidget, layoutIds, LAYOUTS, pageScene, themeIds, type Panel, type Scene, type ThemeId } from "@display-hub/core";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { contentBox, loadImages, monoPalettes, palettes, renderScreen, starterLibrary, widgets } from "../../src/render/index.ts";
-import { full, IMAGES, STATES, WIDGETS } from "./cases.ts";
+import { contentBox, loadImages, monoPalettes, palettes, renderScene, starterLibrary, widgets } from "../../src/render/index.ts";
+import { full, IMAGES, STATES, uniform, WIDGETS } from "./cases.ts";
 import { canvas, DATA, NOW, PANELS, render, SETTINGS } from "./harness.ts";
 
-// renderScreen swallows widget errors by design, so a clean run means nothing was logged.
+// renderScene swallows widget errors by design, so a clean run means nothing was logged.
 let errors: MockInstance;
 beforeEach(() => { errors = vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { errors.mockRestore(); vi.unstubAllGlobals(); });
 
 /** Pixels that differ from the background, split by inside and outside the content area. */
-function ink(c: Canvas, panel: Panel, theme: Screen["theme"]) {
+function ink(c: Canvas, panel: Panel, theme: ThemeId) {
   const hex = (panel.mono ? monoPalettes : palettes)[theme].bg.slice(1);
   const full = hex.length === 3 ? [...hex].map((x) => x + x).join("") : hex;
   const bg = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
@@ -32,49 +32,50 @@ function ink(c: Canvas, panel: Panel, theme: Screen["theme"]) {
   return { inside, outside, colours: colours.size };
 }
 
-function check(screen: Screen, panel: Panel, extra: Partial<Parameters<typeof render>[0]> = {}): void {
-  const result = ink(render({ screen, panel, images: IMAGES, ...extra }), panel, screen.theme);
-  expect(result.inside, screen.name).toBeGreaterThan(50);
-  expect(result.outside, screen.name).toBe(0);
+function check(name: string, scene: Scene, panel: Panel, extra: Partial<Parameters<typeof render>[0]> = {}): void {
+  const result = ink(render({ scene, panel, images: IMAGES, ...extra }), panel, scene.cells.find((cell) => cell)?.theme ?? "dark");
+  expect(result.inside, name).toBeGreaterThan(50);
+  expect(result.outside, name).toBe(0);
   if (panel.mono) expect(result.colours).toBeLessThanOrEqual(2);
   expect(errors).not.toHaveBeenCalled();
 }
 
 describe.each(Object.entries(PANELS))("%s", (_name, panel) => {
-  it("draws every starter screen", () => {
-    for (const screen of starterLibrary().screens) check(screen, panel);
+  it("draws every starter page", () => {
+    const library = starterLibrary();
+    for (const page of library.playlists.flatMap((p) => p.pages)) check(page.id, pageScene(library, page), panel);
   });
   it("draws every widget in both themes", () => {
-    for (const theme of themeIds) for (const [name, widget] of WIDGETS) check({ ...full(widget, theme), name }, panel);
+    for (const theme of themeIds) for (const [name, widget] of WIDGETS) check(name, full(widget, theme), panel);
   });
   it("draws every widget in the cells of every layout", () => {
     for (const layout of layoutIds) {
       for (let start = 0; start < WIDGETS.length; start += LAYOUTS[layout].cells) {
         const cells = Array.from({ length: LAYOUTS[layout].cells }, (_, i) => WIDGETS[(start + i) % WIDGETS.length]![1]);
-        check({ id: "m", name: `${layout} ${start}`, layout, theme: "dark", cells }, panel);
+        check(`${layout} ${start}`, uniform(layout, cells), panel);
       }
     }
   });
   it("draws the loading, missing, error and stale states", () => {
     for (const [name, data] of STATES) {
-      for (const type of ["weather", "news"] as const) check({ ...full(defaultWidget(type)), name: `${name} ${type}` }, panel, { data });
+      for (const type of ["weather", "news"] as const) check(`${name} ${type}`, full(defaultWidget(type)), panel, { data });
     }
   });
 });
 
-describe("renderScreen", () => {
+describe("renderScene", () => {
   it("copes with boxes down to the smallest panel", () => {
     for (const [w, h] of [[32, 32], [64, 40], [110, 60], [800, 60], [60, 480]] as const) {
-      for (const [, widget] of WIDGETS) render({ screen: full(widget), panel: { w, h, round: false, mono: false }, images: IMAGES });
+      for (const [, widget] of WIDGETS) render({ scene: full(widget), panel: { w, h, round: false, mono: false }, images: IMAGES });
     }
     expect(errors).not.toHaveBeenCalled();
   });
   it("keeps the frame when a widget throws", () => {
     const panel = PANELS["320x240"]!;
     const target = canvas(panel.w, panel.h);
-    const screen: Screen = { id: "e", name: "e", layout: "columns", theme: "dark", cells: [defaultWidget("date"), defaultWidget("clock")] };
+    const scene = uniform("columns", [defaultWidget("date"), defaultWidget("clock")]);
     const registry = { ...widgets, date: () => { throw new Error("boom"); } };
-    renderScreen(target.ctx, { screen, panel, settings: SETTINGS, data: DATA, now: NOW }, registry);
+    renderScene(target.ctx, { scene, panel, settings: SETTINGS, data: DATA, now: NOW }, registry);
     expect(errors).toHaveBeenCalledOnce();
     expect(ink(target.canvas, panel, "dark").inside).toBeGreaterThan(1000);
   });
@@ -88,9 +89,9 @@ describe("loadImages", () => {
     });
     vi.stubGlobal("createImageBitmap", decode);
     const image = (src: string) => ({ ...defaultWidget("image"), src });
-    const screen: Screen = { id: "i", name: "i", layout: "quarters", theme: "dark", cells: [image("data:image/png;base64,AAAA"), image("data:image/png;base64,"), null, defaultWidget("image")] };
-    const cache = await loadImages(screen);
-    await loadImages(screen, cache);
+    const scene = uniform("quarters", [image("data:image/png;base64,AAAA"), image("data:image/png;base64,"), null, defaultWidget("image")]);
+    const cache = await loadImages(scene);
+    await loadImages(scene, cache);
     expect(cache.size).toBe(1);
     expect(decode).toHaveBeenCalledTimes(3); // the broken one is retried
   });

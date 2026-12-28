@@ -4,6 +4,7 @@ import type { Box } from "../../src/render/index.ts";
 import { litWedges } from "../../src/render/widgets/clock/replicas/c3551/dials.ts";
 import { layoutFor } from "../../src/render/widgets/clock/replicas/c3551/layout.ts";
 import { lcdKnows, lcdWidth } from "../../src/render/widgets/clock/replicas/shared/segments.ts";
+import { full } from "./cases.ts";
 import { PANELS, render } from "./harness.ts";
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from }, (_, i) => from + i);
@@ -47,8 +48,8 @@ describe("face", () => {
   const panel = PANELS["240x240"]!;
   const frame = (second: number, showDate = true, mono = false): string => {
     const errors = vi.spyOn(console, "error");
-    const screen = { id: "c", name: "c", layout: "full" as const, theme: "dark" as const, cells: [{ ...defaultWidget("clock"), face: "c3551" as const, showDate }] };
-    const data = render({ screen, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) }).toDataURL("image/png");
+    const scene = full({ ...defaultWidget("clock"), face: "c3551", showDate });
+    const data = render({ scene, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) }).toDataURL("image/png");
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     return data;
