@@ -1,5 +1,5 @@
 import { visible } from "./safe.ts";
-import type { Device, HubState, Playlist, Screen } from "@display-hub/core";
+import type { Device, HubState, Playlist, SavedWidget } from "@display-hub/core";
 import type { Context } from "./command.ts";
 
 interface Named { id: string; name: string }
@@ -15,7 +15,7 @@ export function find<T extends Named>(items: readonly T[], ref: string, noun: st
   throw new Error(`More than one ${noun} is called "${visible(ref)}". Use an id: ${matches.map((m) => visible(m.id)).join(", ")}`);
 }
 
-export const findScreen = (state: HubState, ref: string): Screen => find(state.library.screens, ref, "screen");
+export const findWidget = (state: HubState, ref: string): SavedWidget => find(state.library.widgets, ref, "widget");
 export const findPlaylist = (state: HubState, ref: string): Playlist => find(state.library.playlists, ref, "playlist");
 export const findDisplay = (state: HubState, ref: string): Device => find(state.library.devices, ref, "display");
 

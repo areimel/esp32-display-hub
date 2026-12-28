@@ -42,7 +42,7 @@ describe("documented commands", () => {
     expect(wrong).toEqual([]);
   });
   it("lists every widget's options from the schema", () => {
-    const help = commands.find((c) => c.name === "screens set")!.details!();
+    const help = commands.find((c) => c.name === "widgets set")!.details!();
     expect(help).toContain("face=digital|analog");
     expect(help).toContain("count=1-8 (4)");
     expect(help).toContain("city1=off|PPG|HNL|... (LON)");

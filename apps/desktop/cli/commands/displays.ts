@@ -1,14 +1,26 @@
 import { isIP } from "node:net";
-import { DEFAULT_PORT, type FoundDevice, type HubState } from "@display-hub/core";
+import { DEFAULT_PORT, showLabel, themeIds, type FoundDevice, type HubState, type Show } from "@display-hub/core";
 import { parseTarget } from "@display-hub/studio/devices";
 import { requireYes, UsageError, wholeNumber, type Context, type Group, type Output } from "../command.ts";
-import { find, findDisplay, findPlaylist, withTarget } from "../find.ts";
+import { find, findDisplay, findPlaylist, findWidget, withTarget } from "../find.ts";
 import { table } from "../output.ts";
 import { visible } from "../safe.ts";
+import { themeFrom } from "../widget.ts";
 import { displayLines, displayReport } from "./displayReport.ts";
 
-const playlistId = (state: HubState, ref: string): string | null =>
-  ref.toLowerCase() === "none" ? null : findPlaylist(state, ref).id;
+/** A playlist by name, or --widget with --theme; "none" or neither is nothing to show. */
+function showFrom(context: Context, state: HubState, playlist: string | undefined): Show {
+  const widget = context.text("widget");
+  const theme = themeFrom(context);
+  if (widget !== undefined && playlist !== undefined) throw new UsageError("A display shows a playlist or a widget, not both.");
+  if (theme && widget === undefined) throw new UsageError("--theme goes with --widget. In a playlist each cell has its own.");
+  if (widget !== undefined) return { kind: "widget", id: findWidget(state, widget).id, theme: theme ?? "dark" };
+  if (playlist === undefined || playlist.toLowerCase() === "none") return null;
+  return { kind: "playlist", id: findPlaylist(state, playlist).id };
+}
+
+const showOptions = { widget: { type: "string" }, theme: { type: "string" } } as const;
+const WIDGET_FLAGS = `--widget <widget> [--theme ${themeIds.join("|")}]`;
 
 /** The display as it is after a change. */
 async function after(context: Context, id: string, text: (name: string) => string): Promise<Output> {
@@ -62,9 +74,11 @@ async function pair(context: Context): Promise<Output> {
   // Checked before the code is used up, so a typing mistake costs nothing.
   const state = await hub.getState();
   const playlist = context.text("playlist");
+  const show = [playlist, context.text("widget"), context.text("theme")].some((v) => v !== undefined)
+    ? showFrom(context, state, playlist) : undefined;
   const patch = {
     ...(context.text("name") !== undefined && { name: context.text("name")! }),
-    ...(playlist !== undefined && { playlistId: playlistId(state, playlist) }),
+    ...(show !== undefined && { show }),
   };
   const finished = await hub.finishPairing(code!);
   if (!finished.ok) throw new Error(finished.retry ? `${visible(finished.message)} Try the code again.` : visible(finished.message));
@@ -74,8 +88,9 @@ async function pair(context: Context): Promise<Output> {
 
 async function step(context: Context, by: 1 | -1): Promise<Output> {
   const [device] = await withTarget(context, findDisplay);
+  if (device.show?.kind !== "playlist") throw new Error(`${visible(device.name)} is not showing a playlist, so there is no other page.`);
   await context.client.hub.stepDevice(device.id, by);
-  return after(context, device.id, (name) => `Moved ${name} to the ${by > 0 ? "next" : "previous"} screen.`);
+  return after(context, device.id, (name) => `Moved ${name} to the ${by > 0 ? "next" : "previous"} page.`);
 }
 
 export const displays: Group = {
@@ -98,9 +113,9 @@ export const displays: Group = {
       },
     },
     {
-      name: "displays pair", args: "[address|name|id]", flags: "[--code <6 digits> [--name <name>] [--playlist <playlist>]] [--cancel]",
+      name: "displays pair", args: "[address|name|id]", flags: `[--code <6 digits> [--name <name>] [--playlist <playlist> | ${WIDGET_FLAGS}]] [--cancel]`,
       summary: "Pair a display: start with its address, finish with the code it shows",
-      options: { code: { type: "string" }, name: { type: "string" }, playlist: { type: "string" }, cancel: { type: "boolean" } },
+      options: { ...showOptions, code: { type: "string" }, name: { type: "string" }, playlist: { type: "string" }, cancel: { type: "boolean" } },
       run: pair,
     },
     {
@@ -121,17 +136,19 @@ export const displays: Group = {
       },
     },
     {
-      name: "displays playlist", args: "<display> <playlist|none>", summary: "Choose what a display plays",
+      name: "displays playlist", args: "<display> [playlist|none]", flags: `[${WIDGET_FLAGS}]`,
+      summary: "Choose what a display shows: a playlist, one widget, or nothing",
+      options: showOptions,
       async run(context) {
         const [device, state] = await withTarget(context, findDisplay);
-        const id = playlistId(state, context.arg(1));
-        await context.client.hub.updateDevice(device.id, { playlistId: id });
-        const playing = visible(state.library.playlists.find((p) => p.id === id)?.name ?? "");
-        return after(context, device.id, (name) => (playing ? `${name} now plays ${playing}.` : `${name} has no playlist now.`));
+        const show = showFrom(context, state, context.args[1]);
+        await context.client.hub.updateDevice(device.id, { show });
+        const what = show && `the ${show.kind} ${visible(showLabel(state.library, show) ?? "")}`;
+        return after(context, device.id, (name) => (what ? `${name} now shows ${what}.` : `${name} shows nothing now.`));
       },
     },
-    { name: "displays next", args: "<display>", summary: "Show the next screen", run: (context) => step(context, 1) },
-    { name: "displays previous", args: "<display>", summary: "Show the previous screen", run: (context) => step(context, -1) },
+    { name: "displays next", args: "<display>", summary: "Show the next page of its playlist", run: (context) => step(context, 1) },
+    { name: "displays previous", args: "<display>", summary: "Show the previous page of its playlist", run: (context) => step(context, -1) },
     {
       name: "displays identify", args: "<display>", summary: "Make a display show its name for a moment",
       async run(context) {
@@ -145,8 +162,8 @@ export const displays: Group = {
       options: { yes: { type: "boolean" } },
       async run(context) {
         const [device, state] = await withTarget(context, findDisplay);
-        const playlist = state.library.playlists.find((p) => p.id === device.playlistId);
-        requireYes(context, `This unpairs and forgets ${visible(device.name)}${playlist ? `, which is playing ${visible(playlist.name)}` : ""}.`);
+        const shown = showLabel(state.library, device.show);
+        requireYes(context, `This unpairs and forgets ${visible(device.name)}${shown ? `, which is showing ${visible(shown)}` : ""}.`);
         await context.client.hub.removeDevice(device.id);
         return { json: { removed: device.id }, text: `Removed ${visible(device.name)}.` };
       },

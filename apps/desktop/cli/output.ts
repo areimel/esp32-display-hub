@@ -7,10 +7,10 @@ export function table(cells: string[][]): string {
   return rows.map((row) => row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i]!))).join("  ").trimEnd()).join("\n");
 }
 
-/** Marks a shortened picture, so that `screens save` can refuse to store the short form. */
+/** Marks a shortened picture, so that `widgets save` can refuse to store the short form. */
 export const SHORTENED = "…";
 
-/** Pictures are megabytes of text; on screen only their start and size are of use. */
+/** Pictures are megabytes of text; in print only their start and size are of use. */
 export function shorten(value: unknown): unknown {
   if (typeof value === "string") {
     if (!value.startsWith("data:image/") || value.length <= 80) return value;

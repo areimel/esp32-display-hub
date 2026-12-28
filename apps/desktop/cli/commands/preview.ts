@@ -1,10 +1,15 @@
-import { visible } from "../safe.ts";
-import { panelSchema, type HubState, type Panel } from "@display-hub/core";
+import { panelSchema, type HubState, type Panel, type Scene } from "@display-hub/core";
 import { writeFile } from "node:fs/promises";
-import { UsageError, type Command, type Context } from "../command.ts";
-import { findDisplay, findScreen, withTarget } from "../find.ts";
+import { UsageError, type Context, type Options, type Output } from "../command.ts";
+import { findDisplay } from "../find.ts";
+import { visible } from "../safe.ts";
 
 const DEFAULT_SIZE = "320x240";
+
+export const PREVIEW_FLAGS = "--out <file.png> [--display <display> | --size 320x240 [--round] [--mono]]";
+export const previewOptions = {
+  out: { type: "string" }, display: { type: "string" }, size: { type: "string" }, round: { type: "boolean" }, mono: { type: "boolean" },
+} satisfies Options;
 
 function panelFor(context: Context, state: HubState): Panel {
   const display = context.text("display");
@@ -20,17 +25,12 @@ function panelFor(context: Context, state: HubState): Panel {
   return panel.data;
 }
 
-export const preview: Command = {
-  name: "screens preview", args: "<screen>", flags: "--out <file.png> [--display <display> | --size 320x240 [--round] [--mono]]",
-  summary: "Draw a screen to a PNG, exactly as a display would show it",
-  options: { out: { type: "string" }, display: { type: "string" }, size: { type: "string" }, round: { type: "boolean" }, mono: { type: "boolean" } },
-  async run(context) {
-    const out = context.text("out");
-    if (out === undefined) throw new UsageError("Say where to write the picture with --out file.png.");
-    const [screen, state] = await withTarget(context, findScreen);
-    const panel = panelFor(context, state);
-    const file = context.path(out);
-    await writeFile(file, Buffer.from(await context.client.host.preview(screen, panel), "base64"));
-    return { json: { file, ...panel }, text: `Wrote ${visible(file)} (${panel.w}x${panel.h}).` };
-  },
-};
+/** Writes a scene to the --out file, as the chosen panel would show it. */
+export async function drawPreview(context: Context, state: HubState, scene: Scene): Promise<Output> {
+  const out = context.text("out");
+  if (out === undefined) throw new UsageError("Say where to write the picture with --out file.png.");
+  const panel = panelFor(context, state);
+  const file = context.path(out);
+  await writeFile(file, Buffer.from(await context.client.host.preview(scene, panel), "base64"));
+  return { json: { file, ...panel }, text: `Wrote ${visible(file)} (${panel.w}x${panel.h}).` };
+}

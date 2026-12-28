@@ -1,6 +1,7 @@
-import { defaultWidget, widgetSchema, type Screen, type Widget, type WidgetType } from "@display-hub/core";
+import { defaultWidget, themeIds, widgetSchema, type ThemeId, type Widget, type WidgetType } from "@display-hub/core";
 import { z } from "zod";
-import { UsageError } from "./command.ts";
+import { readFile } from "node:fs/promises";
+import { UsageError, type Context } from "./command.ts";
 import { table } from "./output.ts";
 
 const MOST_CHOICES = 12;
@@ -22,7 +23,7 @@ export function widgetHelp(): string {
     });
     return [`  ${option.shape.type.value}`, words.join("  ") || "no options"];
   });
-  return `Widgets and their options, with what you get without them:\n${table(rows)}\nA picture comes from --file. City codes: dhub schema screen.`;
+  return `Widgets and their options, with what you get without them:\n${table(rows)}\nA picture comes from --file. City codes: dhub schema widget.`;
 }
 
 function coerce(like: unknown, key: string, value: string): unknown {
@@ -32,18 +33,16 @@ function coerce(like: unknown, key: string, value: string): unknown {
   return value === "true";
 }
 
-/**
- * The widget for a cell: the one already there when it is of the same type, else the defaults, with
- * the `key=value` options laid over it. The caller checks the whole screen afterwards.
- */
-export function buildWidget(type: string, current: Screen["cells"][number], options: string[]): Widget | null {
-  if (type === "empty") {
-    if (options.length) throw new UsageError("An empty cell has no options.");
-    return null;
-  }
-  if (!(widgetTypes as string[]).includes(type)) throw new UsageError(`Unknown widget "${type}". Choose ${widgetTypes.join(", ")} or empty.`);
-  const defaults: Record<string, unknown> = defaultWidget(type as WidgetType);
-  const widget: Record<string, unknown> = current?.type === type ? { ...current } : { ...defaults };
+export function widgetType(text: string): WidgetType {
+  if (!(widgetTypes as string[]).includes(text)) throw new UsageError(`Unknown widget type "${text}". Choose ${widgetTypes.join(", ")}.`);
+  return text as WidgetType;
+}
+
+/** `current` with the `key=value` options laid over it. The caller checks the result. */
+function withOptions(current: Widget, options: string[]): Widget {
+  const { type } = current;
+  const defaults: Record<string, unknown> = defaultWidget(type);
+  const widget: Record<string, unknown> = { ...current };
   for (const option of options) {
     const split = option.indexOf("=");
     const key = option.slice(0, Math.max(0, split));
@@ -54,4 +53,21 @@ export function buildWidget(type: string, current: Screen["cells"][number], opti
     widget[key] = coerce(defaults[key], key, option.slice(split + 1));
   }
   return widget as Widget;
+}
+
+/** `current` as --option and --file change it. */
+export async function changeWidget(context: Context, current: Widget): Promise<Widget> {
+  const file = context.text("file");
+  if (file !== undefined && current.type !== "image") throw new UsageError("--file is for image widgets.");
+  const widget = withOptions(current, context.list("option"));
+  if (file === undefined || widget.type !== "image") return widget;
+  const picture = await readFile(context.path(file));
+  return { ...widget, src: await context.client.host.importPicture(picture.toString("base64")) };
+}
+
+/** --theme, when it was given. */
+export function themeFrom(context: Context): ThemeId | undefined {
+  const theme = context.text("theme");
+  if (theme !== undefined && !(themeIds as readonly string[]).includes(theme)) throw new UsageError(`Choose ${themeIds.join(" or ")}.`);
+  return theme as ThemeId | undefined;
 }
