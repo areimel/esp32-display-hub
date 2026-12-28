@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "Display Hub",
   webDir: "dist",
   backgroundColor: "#141310",
-  // Light status and navigation bar icons: the app is always dark.
+  // Light status and navigation bar icons, for the default dark theme. src/systemBars.ts follows a change.
   plugins: { SystemBars: { style: "DARK" } },
 };
 

@@ -1,6 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
 
-/** A pair of options where one is always on. */
+/** A few options where one is always on. */
 export function Choice({ label, value, options, onChange, disabled }:
   { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; disabled?: boolean }) {
   return (

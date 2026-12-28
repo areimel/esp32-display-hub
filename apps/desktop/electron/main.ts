@@ -1,12 +1,15 @@
 import { Hub } from "@display-hub/core";
 import { starterLibrary } from "@display-hub/studio/render";
-import { app, BrowserWindow, type Tray } from "electron";
-import { resolve } from "node:path";
+import { app, BrowserWindow, nativeTheme, type Tray } from "electron";
+import { join, resolve } from "node:path";
+import { createAppearance } from "./appearance.ts";
 import { createCli } from "./cli/index.ts";
 import { registerHubBridge } from "./ipc/bridge.ts";
 import { registerCliBridge } from "./ipc/cliBridge.ts";
 import { registerSetupBridge } from "./ipc/setupBridge.ts";
+import { registerWindowBridge } from "./ipc/windowBridge.ts";
 import { createLog } from "./log.ts";
+import { setAppMenu } from "./menu.ts";
 import { createPlatform } from "./platform/index.ts";
 import { createQuit, quitAnyway } from "./quit.ts";
 import { createRenderWindow } from "./renderWindow.ts";
@@ -28,6 +31,11 @@ function main(): void {
   const log = createLog();
   const { origin } = secure(devUrl);
   const current = () => (studio && !studio.isDestroyed() ? studio : null);
+  // Both before any window: each takes the theme and the menu as they are when it is made.
+  const appearance = createAppearance(join(app.getPath("userData"), "appearance.json"), nativeTheme);
+  const control = { window: current, quit: () => app.quit(), packaged: app.isPackaged };
+  setAppMenu(control);
+  const unbridgeWindow = registerWindowBridge({ ...control, origin, appearance });
 
   const frames = createRenderWindow(`${origin}/frame.html`, log);
   const hub = new Hub(createPlatform(frames.render, log), { defaults: starterLibrary() });
@@ -61,6 +69,7 @@ function main(): void {
   const quit = createQuit(current, async () => {
     unbridge();
     unbridgeSetup();
+    unbridgeWindow();
     await unbridgeCli();
     await cli.stop();
     await setup.cancel();

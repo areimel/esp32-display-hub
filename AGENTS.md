@@ -40,6 +40,15 @@
   logging. Electron implements it now; Android will. `HubApi`
   (`packages/core/src/api.ts`) is what the UI calls. The studio never reaches
   the engine any other way.
+- **Third, optional seam.** `ShellHost` (`packages/studio/src/app/shellHost.ts`) is the
+  window around the studio: window buttons, the app menu and appearance storage.
+  Desktop implements it in `apps/desktop/renderer/shellHost.ts`. The dev page and
+  mobile have none, so they get no window buttons or app menu. The window is
+  frameless: the title bar stays outside `HubGate`, shows at every width when
+  there is a shell, and anything clickable that can sit over it needs a no-drag
+  rule in `packages/studio/src/app/titlebar/titlebar.css`.
+- **Colour.** Every studio colour must work in light and dark. Use the tokens in
+  `packages/studio/src/styles.css`, never fixed colours, except display bezels.
 - **`packages/core/src/engine`** runs devices, pairing, playlists and frame
   output through `Platform`. Engine code must not call a socket, file or
   network API directly.
@@ -90,6 +99,9 @@
 | Hardware status (what was observed, on which unit, when) | `TODO.md` | README wording beyond its summary table |
 | Command line on/off and access | `cli.json` in the data folder, `apps/desktop/electron/cli/settings.ts` | the library, the socket |
 | Saved WiFi networks | `networks.json` in the data folder, through `apps/desktop/electron/platform/secretStore.ts` | the library, logs, arguments, call results |
+| Window actions, labels and shortcuts | `apps/desktop/electron/ipc/windowActions.ts` | the native and in-app menus, which read it |
+| The app's light or dark choice | `appearance.json` in the data folder, through `apps/desktop/electron/appearance.ts` | the library, the socket |
+| Studio colour tokens (light and dark) | `packages/studio/src/styles.css` | fixed colours in components; the window background in `apps/desktop/electron/appearance.ts` repeats `--background` in both themes, so change them together |
 | Agent guide text (`dhub guide`) | `apps/desktop/cli/guide.md` | the skill and Settings copy, which point to it |
 | WiFi handover byte format | `firmware/test/wifi-handover-vectors.json`, with `docs/superpowers/specs/2026-12-27-wifi-at-flash-design.md` | code comments |
 

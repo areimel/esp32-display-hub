@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { Settings } from "@display-hub/core";
 import { RefreshCw } from "lucide-react";
+import { appearanceModes, type AppearanceMode, modeLabels, useAppearance } from "@/app/appearance";
 import { useAction, useHub } from "@/app/hub";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ import { timeZones, zoneLabel } from "./timeZones";
 export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
   const { api, state } = useHub();
   const run = useAction();
+  const appearance = useAppearance();
   const [refreshing, setRefreshing] = useState(false);
   const { settings } = state.library;
   const zones = useMemo(() => timeZones(settings.timeZone), [settings.timeZone]);
@@ -29,6 +31,10 @@ export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col p-4 sm:p-6">
       <PageHeader title="Settings" description="Location, units and time apply to every screen on every display." />
+      <SettingsRow title="Appearance" hint="Changes how this app looks, not your displays.">
+        <Choice label="Appearance" value={appearance.mode ?? ""} options={appearanceModes.map((mode) => [mode, modeLabels[mode]])}
+          onChange={(mode) => appearance.choose(mode as AppearanceMode)} />
+      </SettingsRow>
       <SettingsRow title="Location" hint="Where the weather comes from.">
         <LocationSearch location={settings.location} onChoose={(location) => save({ location })} />
       </SettingsRow>

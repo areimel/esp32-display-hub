@@ -1,5 +1,6 @@
 // Launching the built app and driving the studio.
-import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
+import { _electron as electron, expect, type ElectronApplication, type JSHandle, type Locator, type Page } from "@playwright/test";
+import type { BrowserWindow } from "electron";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { sandboxArgs } from "../scripts/lib/sandbox.mjs";
@@ -24,6 +25,8 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
     executablePath: createRequire(import.meta.url)("electron") as string,
     args: [...sandboxArgs(), ...headless, ROOT],
     env,
+    // Playwright otherwise pretends the system is light, over the app's own choice.
+    colorScheme: null,
   });
   const page = await app.firstWindow();
   const problems: string[] = [];
@@ -34,10 +37,23 @@ export async function launch(dataDir: string, { tray = false } = {}): Promise<Ru
   return { app, page, problems };
 }
 
+/** Killed, not closed: a test that failed with a draft open would leave quitting refused for ever. */
+export async function kill({ app }: Running): Promise<void> {
+  const child = app.process();
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  child.kill("SIGKILL");
+  await exited;
+}
+
+/** The studio's own window, in main. The hidden drawing page has one too. */
+export const studioWindow = ({ app }: Running): Promise<JSHandle<BrowserWindow>> => app.browserWindow(app.windows().find((page) => page.url().includes("/index.html"))!);
+
 export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true, animations: "disabled" });
 
+/** Settings is in the title bar; the other pages are in the rail. */
 export const goTo = (page: Page, name: "Devices" | "Screens" | "Playlists" | "Settings") =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
+  (name === "Settings" ? page.getByRole("banner") : page.getByRole("navigation", { name: "Main" })).getByRole("button", { name, exact: true }).click();
 
 export const tile = (page: Page, name: string): Locator => page.getByRole("article", { name, exact: true });
 

@@ -3,31 +3,20 @@ import { expect, test } from "@playwright/test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, launch, type Running } from "./app.ts";
+import { goTo, kill, launch, studioWindow, type Running } from "./app.ts";
 
 let dataDir: string;
 let running: Running;
 
 test.beforeEach(() => { dataDir = mkdtempSync(join(tmpdir(), "display-hub-e2e-")); });
 test.afterEach(async () => {
-  // Killed, not closed: a test that failed with a draft open would leave quitting refused for ever.
-  const child = running.app.process();
-  if (child.exitCode === null && child.signalCode === null) {
-    const exited = new Promise((resolve) => child.once("exit", resolve));
-    child.kill("SIGKILL");
-    await exited;
-  }
+  await kill(running);
   // Chromium's helpers can still be writing for a moment after the main process is gone.
   rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-const studio = () => running.app.evaluate(({ BrowserWindow }) => {
-  const window = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/index.html"));
-  return window ? { visible: window.isVisible() } : null;
-});
-const closeStudio = () => running.app.evaluate(({ BrowserWindow }) => {
-  BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/index.html"))?.close();
-});
+const studio = async () => (await studioWindow(running)).evaluate((window) => ({ visible: window.isVisible() }));
+const closeStudio = async () => (await studioWindow(running)).evaluate((window) => window.close());
 
 test("the page has no Node, no network, no new windows and no navigation", async () => {
   running = await launch(dataDir);

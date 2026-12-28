@@ -1,0 +1,12 @@
+/* The frameless window is moved by its title bar. A drag area swallows every click over it, whatever
+   the z-index, so all that can be clicked in or over the bar opts out. A dialog's overlay does not:
+   the window can still be dragged while a dialog is open. */
+.titlebar { -webkit-app-region: drag; }
+
+.titlebar button,
+[data-window-controls],
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="select-content"],
+[data-radix-popper-content-wrapper],
+[data-sonner-toast] { -webkit-app-region: no-drag; }

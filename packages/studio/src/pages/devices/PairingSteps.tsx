@@ -19,7 +19,7 @@ function CodeInput({ value, onChange, disabled }: { value: string; onChange: (va
         <span
           key={i}
           aria-hidden
-          className={cn("flex h-16 w-11 items-center justify-center rounded-md border border-input bg-black font-display text-4xl font-semibold tabular-nums",
+          className={cn("flex h-16 w-11 items-center justify-center rounded-md border border-input bg-card font-display text-4xl font-semibold tabular-nums dark:bg-black",
             i === 3 && "ml-3",
             // The box the next digit lands in.
             i === Math.min(value.length, 5) && "group-focus-within:border-2 group-focus-within:border-ring")}

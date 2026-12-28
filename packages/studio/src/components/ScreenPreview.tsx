@@ -46,7 +46,7 @@ export function ScreenPreview({ screen, panel, className, maxWidth, maxHeight }:
   const shape = panel.round ? "rounded-full" : "rounded-[3px]";
   return (
     <div
-      className={cn("mx-auto w-full shrink-0 border border-input bg-black shadow-[0_6px_18px_rgb(0_0_0/0.45)]",
+      className={cn("mx-auto w-full shrink-0 border border-input bg-black shadow-[0_6px_18px_rgb(0_0_0/0.18)] dark:shadow-[0_6px_18px_rgb(0_0_0/0.45)]",
         panel.round ? "rounded-full" : "rounded-lg", className)}
       style={{ padding: BEZEL, maxWidth: Number.isFinite(limit) ? limit + BEZEL * 2 + 2 : undefined }}
     >
