@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, kill, launch, shot, studioWindow, type Running } from "./app.ts";
+import { editWidget, goTo, kill, launch, shot, studioWindow, type Running } from "./app.ts";
 
 let dataDir: string;
 let running: Running;
@@ -54,8 +54,8 @@ test("the window buttons work over an open dialog and leave it open", async () =
   running = await launch(dataDir, { tray: true });
   const { page } = running;
   await spy();
-  await goTo(page, "Screens");
-  await page.getByRole("button", { name: "New screen" }).first().click();
+  await goTo(page, "Widgets");
+  await page.getByRole("button", { name: "New widget" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   // By role: the dialog must not hide them from assistive tech, as it does the rest of the page.
   await page.getByRole("button", { name: "Minimize", exact: true }).click();
@@ -74,20 +74,19 @@ test("whatever opens over the bar can be clicked, not dragged", async () => {
   await button(page, "Menu").click();
   expect(await region("[data-radix-popper-content-wrapper]")).toBe("no-drag");
   await page.keyboard.press("Escape");
-  await goTo(page, "Screens");
+  await goTo(page, "Widgets");
   await page.getByRole("combobox").first().click();
   expect(await region('[data-slot="select-content"]')).toBe("no-drag");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "New screen" }).first().click();
+  await page.getByRole("button", { name: "New widget" }).click();
   expect(await region('[data-slot="dialog-content"]')).toBe("no-drag");
 });
 
 test("the menu pastes into the field that was in use", async () => {
   running = await launch(dataDir);
   const { app, page } = running;
-  await goTo(page, "Screens");
-  await page.getByRole("button", { name: "Edit Digital clock" }).click();
-  const name = page.getByLabel("Screen name");
+  await editWidget(page, "Digital clock");
+  const name = page.getByLabel("Widget name");
   await name.fill("");
   await app.evaluate(({ clipboard }) => clipboard.writeText("Pasted name"));
   await name.focus();
@@ -99,9 +98,8 @@ test("the menu pastes into the field that was in use", async () => {
 test("quitting from the menu still asks about unsaved changes", async () => {
   running = await launch(dataDir, { tray: true });
   const { app, page } = running;
-  await goTo(page, "Screens");
-  await page.getByRole("button", { name: "Edit Digital clock" }).click();
-  await page.getByLabel("Screen name").fill("Changed");
+  await editWidget(page, "Digital clock");
+  await page.getByLabel("Widget name").fill("Changed");
   await app.evaluate(({ dialog }) => {
     const state = globalThis as unknown as { asked?: number };
     dialog.showMessageBoxSync = () => { state.asked = (state.asked ?? 0) + 1; return 1; }; // Cancel
@@ -109,7 +107,7 @@ test("quitting from the menu still asks about unsaved changes", async () => {
   await button(page, "Menu").click();
   await page.getByRole("menuitem", { name: "Quit" }).click();
   await expect.poll(() => app.evaluate(() => (globalThis as unknown as { asked?: number }).asked ?? 0)).toBe(1);
-  await expect(page.getByLabel("Screen name")).toHaveValue("Changed");
+  await expect(page.getByLabel("Widget name")).toHaveValue("Changed");
 });
 
 test("a chosen theme is kept, and set on the window and the page after a restart", async () => {
@@ -149,7 +147,7 @@ test("every page in both themes", async () => {
     await choose(page, mode);
     for (const width of [1280, 800]) {
       await page.setViewportSize({ width, height: 860 });
-      for (const name of ["Devices", "Screens", "Playlists", "Settings"] as const) {
+      for (const name of ["Devices", "Add Device", "Widgets", "Playlists", "Settings"] as const) {
         await goTo(page, name);
         await page.waitForTimeout(400);
         // Only the page area scrolls: a document taller than the window would take the title bar with it.
@@ -157,15 +155,14 @@ test("every page in both themes", async () => {
         await shot(page, `theme-${mode}-${width}-${name}`.toLowerCase());
       }
     }
-    await goTo(page, "Screens");
-    await page.getByRole("button", { name: "Edit Digital clock" }).click();
+    await editWidget(page, "Digital clock");
     await page.waitForTimeout(400);
     await shot(page, `theme-${mode}-editor`.toLowerCase());
     await button(page, "Menu").click();
     await shot(page, `theme-${mode}-menu`.toLowerCase());
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Back to screens" }).click();
-    await page.getByRole("button", { name: "New screen" }).first().click();
+    await page.getByRole("button", { name: "Back to widgets" }).click();
+    await page.getByRole("button", { name: "New widget" }).click();
     await page.waitForTimeout(400);
     await shot(page, `theme-${mode}-dialog`.toLowerCase());
     await page.keyboard.press("Escape");
