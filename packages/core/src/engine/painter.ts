@@ -65,8 +65,8 @@ export class Painter {
       if (this.platform.now() >= this.heldUntil) this.send(rgba);
       this.failed(null);
     } catch {
-      this.platform.log("A screen could not be drawn");
-      this.failed("Could not draw the screen");
+      this.platform.log("A picture could not be drawn");
+      this.failed("Could not draw the picture");
       this.retry();
     } finally {
       this.rendering = false;

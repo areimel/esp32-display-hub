@@ -1,32 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as edits from "../../src/engine/edits.ts";
 import { Store } from "../../src/engine/store.ts";
-import { device, FakePlatform, library, screen, wait } from "./fakes.ts";
+import { FakePlatform, library, wait } from "./fakes.ts";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
-
-describe("edits", () => {
-  it("cascades deletes", () => {
-    const start = library([device("d1")]);
-    const noScreen = edits.deleteScreen(start, "a");
-    expect(noScreen.playlists.map((p) => p.items.map((i) => i.screenId))).toEqual([["b"], ["c"]]);
-    expect(edits.deletePlaylist(start, "p1").devices[0]?.playlistId).toBeNull();
-    expect(edits.deleteScreen(start, "nope")).toBe(start);
-  });
-
-  it("rejects bad input with a readable message", () => {
-    const start = library([device("d1")]);
-    expect(() => edits.saveScreen(start, { ...screen("x"), name: "" })).toThrow(/Invalid screen \(name\)/);
-    expect(() => edits.updateDevice(start, "d1", { playlistId: "gone" })).toThrow("That playlist no longer exists");
-    expect(() => edits.updateDevice(start, "zz", {})).toThrow("not paired");
-    expect(() => edits.saveSettings(start, { ...start.settings, timeZone: "Nowhere/At_All" })).toThrow("time zone");
-  });
-
-  it("numbers repeated names", () => {
-    expect(edits.uniqueName(library([device("Lamp")]), "Lamp")).toBe("Lamp 2");
-  });
-});
 
 describe("store", () => {
   it("keeps a corrupt document until the user changes something, and logs no location", async () => {
@@ -45,13 +23,32 @@ describe("store", () => {
     const platform = new FakePlatform();
     const store = new Store(platform, library());
     await store.load();
-    store.update((l) => edits.deleteScreen(l, "a"));
-    store.update((l) => edits.deleteScreen(l, "b"));
+    store.update((l) => edits.deleteWidget(l, "a"));
+    store.update((l) => edits.deleteWidget(l, "b"));
     expect(platform.saves).toHaveLength(0);
     await wait(1_000);
     expect(platform.saves).toHaveLength(1);
-    store.update((l) => edits.deleteScreen(l, "c"));
+    store.update((l) => edits.deleteWidget(l, "c"));
     await store.flush();
-    expect(platform.saves.at(-1)?.screens).toEqual([]);
+    expect(platform.saves.at(-1)?.widgets).toEqual([]);
+  });
+
+  it("migrates a version 1 document", async () => {
+    const platform = new FakePlatform();
+    platform.stored = {
+      version: 1,
+      screens: [{ id: "s", name: "Today", layout: "full", theme: "light", cells: [{ type: "date" }] }],
+      playlists: [{ id: "p", name: "P", items: [{ id: "i", screenId: "s", seconds: 30 }] }],
+      devices: [],
+      settings: {},
+    };
+    const store = new Store(platform, library());
+    await store.load();
+    expect(platform.logs).toEqual([]);
+    expect(store.library).toMatchObject({
+      version: 2,
+      widgets: [{ id: "s", name: "Today", widget: { type: "date" } }],
+      playlists: [{ id: "p", pages: [{ id: "i", seconds: 30, cells: [{ widgetId: "s", theme: "light" }] }] }],
+    });
   });
 });

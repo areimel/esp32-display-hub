@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { citySlots } from "./cities.ts";
 
-/** Layouts split a screen into cells; the number of cells is fixed per layout. */
+/** Layouts split a picture into cells; the number of cells is fixed per layout. */
 export const LAYOUTS = {
   full: { label: "Full", cells: 1 },
   columns: { label: "Two columns", cells: 2 },
@@ -66,31 +66,30 @@ export type WidgetOf<T extends WidgetType> = Extract<Widget, { type: T }>;
 export const themeIds = ["dark", "light"] as const;
 export type ThemeId = (typeof themeIds)[number];
 
-export const screenSchema = z
-  .object({
-    id: z.string().min(1),
-    name: z.string().trim().min(1).max(60),
-    layout: z.enum(layoutIds),
-    theme: z.enum(themeIds).default("dark"),
-    /** One entry per layout cell; null is an empty cell. */
-    cells: z.array(widgetSchema.nullable()).max(4),
-  })
-  .refine((s) => s.cells.length === LAYOUTS[s.layout].cells, { error: "cells must match the layout", path: ["cells"] });
-export type Screen = z.infer<typeof screenSchema>;
+/** A widget in the library, which any number of pages and displays can show. */
+export const savedWidgetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(60),
+  widget: widgetSchema,
+});
+export type SavedWidget = z.infer<typeof savedWidgetSchema>;
 
-/** How often a screen's picture can change by the clock alone, ms. E-ink is too slow for seconds. */
-export function redrawMs(screen: Screen | null | undefined, mono: boolean): number {
-  const seconds = !mono && screen?.cells.some((w) => w?.type === "clock" && CLOCK_FACES[w.face].seconds);
-  return seconds ? 1_000 : 60_000;
-}
+/** For `refine`: everything with a layout has one entry per cell of it. */
+export const matchesLayout = ({ layout, cells }: { layout: LayoutId; cells: readonly unknown[] }): boolean =>
+  cells.length === LAYOUTS[layout].cells;
+export const cellsMismatch = { error: "cells must match the layout", path: ["cells"] };
 
 /** A widget of `type` with every option at its default. */
 export function defaultWidget<T extends WidgetType>(type: T): WidgetOf<T> {
   return widgetSchema.parse({ type }) as WidgetOf<T>;
 }
 
-/** The same screen in another layout: cells keep their order, extras are dropped, gaps are null. */
-export function withLayout(screen: Screen, layout: LayoutId): Screen {
-  const cells = Array.from({ length: LAYOUTS[layout].cells }, (_, i) => screen.cells[i] ?? null);
-  return { ...screen, layout, cells };
+const TYPE_NAMES = { weather: "Weather", news: "Headlines", date: "Date", text: "Text", image: "Picture" } as const;
+
+/** What to call a widget nobody has named yet. */
+export function defaultWidgetName(widget: Widget): string {
+  if (widget.type !== "clock") return TYPE_NAMES[widget.type];
+  if (widget.face === "word") return "Word clock";
+  const { label, group } = CLOCK_FACES[widget.face];
+  return group === "basic" ? `${label} clock` : label;
 }

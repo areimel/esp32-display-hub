@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { deviceSchema, playlistSchema, settingsSchema, type Device, type Library, type Playlist, type Settings } from "../model/library.ts";
-import { screenSchema, type Screen } from "../model/screen.ts";
+import { sameValue } from "../model/draft.ts";
+import {
+  deviceSchema, playlistSchema, settingsSchema, type Device, type Library, type Page, type Playlist, type Settings,
+} from "../model/library.ts";
+import { isPlayable } from "../model/playlist.ts";
+import { savedWidgetSchema, type SavedWidget } from "../model/widget.ts";
 
 // Pure edits of the library. Each returns a new document (or the same one when nothing changes)
 // and throws a message fit to show.
 
-export type DevicePatch = Partial<Pick<Device, "name" | "brightness" | "playlistId">>;
+export type DevicePatch = Partial<Pick<Device, "name" | "brightness" | "show">>;
 
 function check<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
   const result = schema.safeParse(value);
@@ -18,26 +22,37 @@ function check<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
 const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
 
-export function saveScreen(library: Library, screen: Screen): Library {
-  return { ...library, screens: upsert(library.screens, check(screenSchema, screen, "screen")) };
+export function saveWidget(library: Library, widget: SavedWidget): Library {
+  const next = check(savedWidgetSchema, widget, "widget");
+  const old = library.widgets.find((w) => w.id === next.id)?.widget;
+  // The same options keep their object, so renaming a widget does not redraw the displays showing it.
+  if (old && sameValue(old, next.widget)) next.widget = old;
+  return { ...library, widgets: upsert(library.widgets, next) };
 }
 
-export function deleteScreen(library: Library, id: string): Library {
-  if (!library.screens.some((s) => s.id === id)) return library;
+/** Empties the cells that used the widget, removes pages that leaves empty, and blanks displays showing it. */
+export function deleteWidget(library: Library, id: string): Library {
+  if (!library.widgets.some((w) => w.id === id)) return library;
+  const uses = (page: Page) => page.cells.some((cell) => cell?.widgetId === id);
+  const without = (page: Page): Page[] => {
+    if (!uses(page)) return [page];
+    const next = { ...page, cells: page.cells.map((cell) => (cell?.widgetId === id ? null : cell)) };
+    return isPlayable(next) ? [next] : [];
+  };
   return {
     ...library,
-    screens: library.screens.filter((s) => s.id !== id),
-    playlists: library.playlists.map((p) =>
-      p.items.some((i) => i.screenId === id) ? { ...p, items: p.items.filter((i) => i.screenId !== id) } : p,
-    ),
+    widgets: library.widgets.filter((w) => w.id !== id),
+    playlists: library.playlists.map((p) => (p.pages.some(uses) ? { ...p, pages: p.pages.flatMap(without) } : p)),
+    devices: library.devices.map((d) => (d.show?.kind === "widget" && d.show.id === id ? { ...d, show: null } : d)),
   };
 }
 
 export function savePlaylist(library: Library, playlist: Playlist): Library {
   const next = check(playlistSchema, playlist, "playlist");
-  if (new Set(next.items.map((i) => i.id)).size !== next.items.length) throw new Error("Invalid playlist: two items share an id");
-  if (next.items.some((i) => !library.screens.some((s) => s.id === i.screenId))) {
-    throw new Error("Invalid playlist: it uses a screen that no longer exists");
+  if (new Set(next.pages.map((p) => p.id)).size !== next.pages.length) throw new Error("Invalid playlist: two pages share an id");
+  const known = new Set(library.widgets.map((w) => w.id));
+  if (next.pages.some((page) => page.cells.some((cell) => cell && !known.has(cell.widgetId)))) {
+    throw new Error("Invalid playlist: it uses a widget that no longer exists");
   }
   return { ...library, playlists: upsert(library.playlists, next) };
 }
@@ -47,7 +62,7 @@ export function deletePlaylist(library: Library, id: string): Library {
   return {
     ...library,
     playlists: library.playlists.filter((p) => p.id !== id),
-    devices: library.devices.map((d) => (d.playlistId === id ? { ...d, playlistId: null } : d)),
+    devices: library.devices.map((d) => (d.show?.kind === "playlist" && d.show.id === id ? { ...d, show: null } : d)),
   };
 }
 
@@ -75,14 +90,13 @@ function findDevice(library: Library, id: string): Device {
 }
 
 export function updateDevice(library: Library, id: string, patch: DevicePatch): Library {
-  const { name, brightness, playlistId } = patch;
+  const { name, brightness, show } = patch;
   const next = { ...findDevice(library, id) };
   if (name !== undefined) next.name = name;
   if (brightness !== undefined) next.brightness = brightness;
-  if (playlistId !== undefined) next.playlistId = playlistId;
-  if (next.playlistId !== null && !library.playlists.some((p) => p.id === next.playlistId)) {
-    throw new Error("That playlist no longer exists");
-  }
+  if (show !== undefined) next.show = show;
+  const choices = show?.kind === "widget" ? library.widgets : library.playlists;
+  if (show && !choices.some(({ id }) => id === show.id)) throw new Error(`That ${show.kind} no longer exists`);
   return addDevice(library, next);
 }
 

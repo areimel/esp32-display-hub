@@ -1,15 +1,38 @@
 import { z } from "zod";
-import { screenSchema } from "./screen.ts";
+import { cellsMismatch, layoutIds, matchesLayout, savedWidgetSchema, themeIds } from "./widget.ts";
+
+/** One cell of a page: a saved widget and its colours; null is an empty cell. */
+export const cellSchema = z.object({ widgetId: z.string().min(1), theme: z.enum(themeIds).default("dark") }).nullable();
+export type PageCell = z.infer<typeof cellSchema>;
+
+export const pageSchema = z
+  .object({
+    id: z.string().min(1),
+    layout: z.enum(layoutIds),
+    seconds: z.number().int().min(5).max(86_400),
+    /** One entry per layout cell. */
+    cells: z.array(cellSchema).max(4),
+  })
+  .refine(matchesLayout, cellsMismatch);
+export type Page = z.infer<typeof pageSchema>;
 
 export const playlistSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(60),
-  items: z.array(z.object({ id: z.string().min(1), screenId: z.string().min(1), seconds: z.number().int().min(5).max(86_400) })).max(100),
+  pages: z.array(pageSchema).max(100),
 });
 export type Playlist = z.infer<typeof playlistSchema>;
-export type PlaylistItem = Playlist["items"][number];
 
-/** What a display says about its panel. `round` and `mono` change how screens are drawn. */
+/** What a display shows: a playlist, one widget by itself, or nothing. */
+export const showSchema = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("playlist"), id: z.string().min(1) }),
+    z.object({ kind: z.literal("widget"), id: z.string().min(1), theme: z.enum(themeIds) }),
+  ])
+  .nullable();
+export type Show = z.infer<typeof showSchema>;
+
+/** What a display says about its panel. `round` and `mono` change how pictures are drawn. */
 export const panelSchema = z.object({
   w: z.number().int().min(32).max(2048),
   h: z.number().int().min(32).max(2048),
@@ -27,7 +50,7 @@ export const deviceSchema = z.object({
   port: z.number().int().min(1).max(65_535),
   panel: panelSchema,
   brightness: z.number().int().min(1).max(255).default(128),
-  playlistId: z.string().nullable().default(null),
+  show: showSchema.default(null),
 });
 export type Device = z.infer<typeof deviceSchema>;
 
@@ -42,8 +65,8 @@ export type Settings = z.infer<typeof settingsSchema>;
 
 /** Everything the user makes; saved as one JSON document. */
 export const librarySchema = z.object({
-  version: z.literal(1),
-  screens: z.array(screenSchema),
+  version: z.literal(2),
+  widgets: z.array(savedWidgetSchema),
   playlists: z.array(playlistSchema),
   devices: z.array(deviceSchema),
   settings: settingsSchema,

@@ -1,5 +1,5 @@
 import type { Library, Panel, Settings } from "./model/library.ts";
-import type { Screen } from "./model/screen.ts";
+import type { Scene } from "./model/scene.ts";
 import type { FetchText, WidgetData } from "./data/types.ts";
 
 /** One open link to a display. `onClose` fires once, for any reason. */
@@ -12,7 +12,7 @@ export interface Socket {
 
 export interface FoundService { id: string; host: string; port: number }
 
-export interface RenderJob { screen: Screen; panel: Panel; settings: Settings; data: WidgetData; now: number }
+export interface RenderJob { scene: Scene; panel: Panel; settings: Settings; data: WidgetData; now: number }
 /** RGBA, `panel.w * panel.h * 4` bytes. */
 export type RenderFrame = (job: RenderJob) => Promise<Uint8ClampedArray>;
 

@@ -1,10 +1,11 @@
-import type { Device, Playlist, PlaylistItem } from "./library.ts";
+import type { Device, Library, Page, PageCell, Playlist, Show } from "./library.ts";
+import { LAYOUTS, type LayoutId, type ThemeId } from "./widget.ts";
 
-// Pure edits of one playlist, shared by the studio and the command line.
+// Pure edits of one playlist and its pages, shared by the studio and the command line.
 
 export const MIN_SECONDS = 5;
 export const MAX_SECONDS = 86_400;
-export const MAX_ITEMS = 100;
+export const MAX_PAGES = 100;
 export const PRESET_SECONDS = [15, 30, 60, 300] as const;
 
 /** Moves the item at `from` so it ends up at `to`. Out-of-range moves change nothing. */
@@ -37,16 +38,48 @@ export function parseDuration(text: string, unit: DurationUnit): number | null {
   return clampSeconds(value * (unit === "minutes" ? 60 : 1));
 }
 
-export const loopSeconds = (playlist: Playlist): number => playlist.items.reduce((sum, item) => sum + item.seconds, 0);
+/** `cells` in order in another layout: extras are dropped, gaps are null. */
+const fitCells = (cells: readonly PageCell[], layout: LayoutId): PageCell[] =>
+  Array.from({ length: LAYOUTS[layout].cells }, (_, i) => cells[i] ?? null);
 
-export function addScreens(playlist: Playlist, screenIds: readonly string[], makeId: () => string): Playlist {
-  const room = Math.max(0, MAX_ITEMS - playlist.items.length);
-  const added: PlaylistItem[] = screenIds.slice(0, room).map((screenId) => ({ id: makeId(), screenId, seconds: 30 }));
-  return { ...playlist, items: [...playlist.items, ...added] };
+export const newPage = (id: string, layout: LayoutId = "full"): Page => ({ id, layout, seconds: 30, cells: fitCells([], layout) });
+
+/** A full, dark page for each widget. */
+export const widgetPages = (widgetIds: readonly string[], makeId: () => string, seconds = 30): Page[] =>
+  widgetIds.map((widgetId) => ({ ...newPage(makeId()), seconds, cells: [{ widgetId, theme: "dark" }] }));
+
+export const addPages = (playlist: Playlist, pages: readonly Page[]): Playlist =>
+  ({ ...playlist, pages: [...playlist.pages, ...pages].slice(0, MAX_PAGES) });
+
+export const setPageLayout = (page: Page, layout: LayoutId): Page => ({ ...page, layout, cells: fitCells(page.cells, layout) });
+
+export const setPageCell = (page: Page, index: number, cell: PageCell): Page =>
+  ({ ...page, cells: page.cells.map((old, i) => (i === index ? cell : old)) });
+
+/** The theme of the first filled cell, which a newly filled one takes. */
+export const pageTheme = (page: Page): ThemeId => page.cells.find((cell) => cell !== null)?.theme ?? "dark";
+
+/** Displays skip a page with nothing on it. */
+export const isPlayable = (page: Page): boolean => page.cells.some((cell) => cell !== null);
+
+export function pageLabel(library: Pick<Library, "widgets">, page: Page): string {
+  const names = page.cells.flatMap((cell) => library.widgets.find((w) => w.id === cell?.widgetId)?.name ?? []);
+  return names.length > 1 ? `${names.length} widgets` : (names[0] ?? "Empty page");
 }
 
+/** How long one round takes; empty pages are skipped. */
+export const loopSeconds = (playlist: Playlist): number =>
+  playlist.pages.filter(isPlayable).reduce((sum, page) => sum + page.seconds, 0);
+
 export const copyPlaylist = (playlist: Playlist, name: string, makeId: () => string): Playlist =>
-  ({ id: makeId(), name, items: playlist.items.map((item) => ({ ...item, id: makeId() })) });
+  ({ id: makeId(), name, pages: playlist.pages.map((page) => ({ ...page, id: makeId() })) });
 
 export const devicesPlaying = (devices: readonly Device[], playlistId: string): Device[] =>
-  devices.filter((d) => d.playlistId === playlistId);
+  devices.filter(({ show }) => show?.kind === "playlist" && show.id === playlistId);
+
+/** The name of what a display shows; null for nothing, or for something that is gone. */
+export function showLabel(library: Library, show: Show): string | null {
+  if (!show) return null;
+  const from = show.kind === "playlist" ? library.playlists : library.widgets;
+  return from.find(({ id }) => id === show.id)?.name ?? null;
+}
