@@ -15,4 +15,4 @@ const settings = (
   </>
 );
 
-createRoot(document.getElementById("root")!).render(<App api={createApi(window.displayHub)} shell={createShellHost(window.displayHub)} extras={{ wifiSetup: <BoardFlow />, settings }} />);
+createRoot(document.getElementById("root")!).render(<App api={createApi(window.displayHub)} shell={createShellHost(window.displayHub)} extras={{ boardSetup: (help) => <BoardFlow {...help} />, settings }} />);

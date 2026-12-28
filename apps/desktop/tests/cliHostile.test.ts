@@ -26,7 +26,7 @@ describe("hostile names from the network", () => {
     expect(found.out).toContain("Desk\\x1b[2J\\x0aOnline\\x09fake\\x7f\\x9b31m\\u202eevil");
     for (const argv of [
       ["status"], ["displays", "list"], ["displays", "rename", "d1", EVIL], ["displays", "identify", "d1"],
-      ["displays", "brightness", "d1", "50"], ["displays", "remove", "d1"], ["displays", "show", EVIL], ["screens", "show", EVIL],
+      ["displays", "brightness", "d1", "50"], ["displays", "remove", "d1"], ["displays", "show", EVIL], ["widgets", "show", EVIL],
     ]) {
       const result = await rig.dhub(argv);
       expect(result.out + result.err, argv[1]).not.toMatch(RAW);
@@ -35,6 +35,16 @@ describe("hostile names from the network", () => {
     const json = await rig.dhub(["displays", "found", "--json"]);
     expect(json.out).not.toMatch(RAW);
     expect(JSON.parse(json.out)[0].name).toBe(EVIL);
+  });
+
+  it("in widget and playlist names are printed visibly too", async () => {
+    await rig.json("widgets", "rename", "a", EVIL);
+    await rig.json("playlists", "rename", "List p1", EVIL);
+    for (const argv of [["widgets", "list"], ["playlists", "list"], ["playlists", "show", "p1"], ["displays", "list"], ["widgets", "delete", "a"]]) {
+      const result = await rig.dhub(argv);
+      expect(result.out + result.err, argv.join(" ")).not.toMatch(RAW);
+      expect(result.out + result.err, argv.join(" ")).not.toContain("\nOnline");
+    }
   });
 
   it("cannot capture an address the person typed", async () => {

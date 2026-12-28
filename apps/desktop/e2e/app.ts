@@ -52,27 +52,32 @@ export const studioWindow = ({ app }: Running): Promise<JSHandle<BrowserWindow>>
 export const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true, animations: "disabled" });
 
 /** Settings is in the title bar; the other pages are in the rail. */
-export const goTo = (page: Page, name: "Devices" | "Screens" | "Playlists" | "Settings") =>
+export const goTo = (page: Page, name: "Devices" | "Add Device" | "Widgets" | "Playlists" | "Settings") =>
   (name === "Settings" ? page.getByRole("banner") : page.getByRole("navigation", { name: "Main" })).getByRole("button", { name, exact: true }).click();
 
 export const tile = (page: Page, name: string): Locator => page.getByRole("article", { name, exact: true });
 
-/** A HubApi call the way the page makes it, for setting up what a test is not about. */
-export async function invoke(page: Page, method: string, ...args: unknown[]): Promise<void> {
-  const reply = await page.evaluate(([m, a]) => window.displayHub.invoke(m as string, a as unknown[]), [method, args] as const);
-  expect(reply).toMatchObject({ ok: true });
+/** Opens a saved widget's page and goes behind "Edit widget". */
+export async function editWidget(page: Page, name: string): Promise<void> {
+  await goTo(page, "Widgets");
+  await page.getByRole("button", { name: `Open ${name}`, exact: true }).click();
+  await page.getByRole("button", { name: "Edit widget" }).click();
 }
 
-export async function pairByAddress(page: Page, o: { port: number; code: string; name: string; playlist: string }): Promise<void> {
+/** Pairs from the Add Device page. `show` is the name of a playlist or of a widget. */
+export async function pairByAddress(page: Page, o: { port: number; code: string; name: string; show: string }): Promise<void> {
+  await goTo(page, "Add Device");
   const form = page.locator("form").filter({ has: page.getByLabel("Address") });
+  // It stays open after the first pairing, and a second click would close it.
+  if (!(await form.isVisible())) await page.getByText("Add it by address").click();
   await form.getByLabel("Address").fill("127.0.0.1");
   await form.getByLabel("Port").fill(String(o.port));
-  await form.getByRole("button", { name: "Pair" }).click();
+  await form.getByRole("button", { name: "Pair", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("6-digit code shown on the display").fill(o.code);
   await dialog.getByLabel("Name").fill(o.name);
-  await dialog.getByLabel("Playlist").click();
-  await page.getByRole("option", { name: o.playlist, exact: true }).click();
+  await dialog.getByRole("combobox", { name: "Showing" }).click();
+  await page.getByRole("option", { name: o.show, exact: true }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();

@@ -22,8 +22,8 @@ export async function createRig(defaults: Library = library()) {
   const host: HostApi = {
     info: async () => ({ version: "9.9", access: app.access }),
     open: async () => void app.opened++,
-    preview: async (screen, panel) => {
-      app.previews.push({ screen: screen.name, panel });
+    preview: async (scene, panel) => {
+      app.previews.push({ scene, panel });
       return Buffer.from("png").toString("base64");
     },
     importPicture: async (file) => `data:image/png;base64,${file}`,

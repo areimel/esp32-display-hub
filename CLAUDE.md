@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Display Hub is a desktop studio that renders screens (clock, weather, news, text, images) and sends
-the pixels to ESP32 displays on the LAN. Displays are dumb terminals: they show pixels and report
+Display Hub is a desktop studio that renders widgets (clock, date, weather, news, text, images) and
+sends the pixels to ESP32 displays on the LAN. Displays are dumb terminals: they show pixels and report
 button presses. Keep it that way. Do not add firmware-side widgets, runtime configuration on the
 display, captive portals, cloud services or accounts without a request.
 
@@ -88,14 +88,16 @@ On Windows the tools are in `.venv\Scripts`, and native tests need WSL or a `gcc
 
 1. `Hub` (`packages/core/src/engine/hub.ts`) owns the library, tokens, data sources, discovery and one
    `DeviceRunner` per paired display. It implements `HubApi`.
-2. `DeviceRunner` keeps the link alive, moves through the playlist, handles button presses, and wakes at
-   the next clock boundary (`redrawMs`: a second or a minute, always a minute on e-ink) or item end.
-3. A redraw happens when `frameInputs()` returns different object references. Library edits and data
-   fetches must therefore **replace** objects, never mutate them.
+2. `DeviceRunner` keeps the link alive, moves through the playlist's pages, handles button presses, and
+   wakes at the next clock boundary (`redrawMs`: a second or a minute, always a minute on e-ink) or page end.
+3. A display shows a playlist page or one widget, resolved to a `Scene` (`core/src/model/scene.ts`: a layout
+   and a widget and theme per cell, no ids). A redraw happens when `frameInputs()`, built from the scene's
+   parts, settings and data, returns different object references. Library edits and data fetches must
+   therefore **replace** objects, never mutate them.
 4. `engine/painter.ts` calls `Platform.render`: one render at a time, newest request wins, limited
    resends. This is not the drawing `Painter` in `studio/src/render/painter.ts`.
 5. On desktop, `render` goes to a hidden sandboxed window (`electron/renderWindow.ts`,
-   `renderer/frame.ts`) that runs `renderScreen` from `@display-hub/studio/render` and returns RGBA.
+   `renderer/frame.ts`) that runs `renderScene` from `@display-hub/studio/render` and returns RGBA.
 6. `core/src/protocol` encodes RGBA to `rgb565` or `mono1` strips. Only one frame is in flight, until
    the display answers `shown`.
 7. In firmware, `lib/hub/HubServer` receives on the httpd task and only queues bytes. `HubApp` handles
@@ -119,8 +121,8 @@ pairing and authentication.
   `studio/src/app/titlebar/titlebar.css`.
 - **Colour.** Every studio colour must work in light and dark. Use the tokens in `studio/src/styles.css`,
   never fixed colours, except display bezels.
-- **`packages/studio/src/render`** is the only code that draws a screen, so a preview is what the display
-  shows. Do not draw screens in components or in `apps/desktop`.
+- **`packages/studio/src/render`** is the only code that draws a `Scene`, so a preview is what the display
+  shows. Do not draw widgets or pages in components or in `apps/desktop`.
 - **`apps/desktop/electron`** owns the engine host, sockets, mDNS, files, tokens and the tray.
   `electron/cli` is the `dhub` socket and settings; `electron/setup` is board setup. Only the hidden
   `renderer/setup` page opens a serial port. Keep the settings in `electron/security.ts`.
@@ -138,11 +140,12 @@ pairing and authentication.
   access (`read` or `full`) in `needs` in `electron/cli/calls.ts`, the studio's `dev/mockApi.ts`, a
   command module in `cli/commands/` listed in `cli/table.ts`, and a test. A `BoardSetup` call is the
   same, with its schema in `electron/setup/methods.ts`.
-- **Widget:** `widgetSchema` in `core/src/model/screen.ts`, a drawer in `studio/src/render/widgets/`
-  registered in its `index.ts`, its options in `studio/src/pages/screens/editor/options/`,
-  `widgetMeta.ts`, and `studio/tests/render/cases.ts`. If it shows fetched data, also `data/sources.ts`
-  and `engine/frameInputs.ts`, or it will not redraw when the data arrives. Widgets adapt to their box;
-  round panels draw inside the inscribed square.
+- **Widget:** `widgetSchema` and `defaultWidgetName` in `core/src/model/widget.ts`, a drawer in
+  `studio/src/render/widgets/` registered in its `index.ts`, its options in
+  `studio/src/pages/widgets/options/`, `studio/src/components/widgetMeta.ts`, and
+  `studio/tests/render/cases.ts`. If it shows fetched data, also `data/sources.ts` and
+  `engine/frameInputs.ts`, or it will not redraw when the data arrives. Widgets adapt to their box; round
+  panels draw inside the inscribed square.
 - **Clock replica:** follow `packages/studio/src/render/widgets/clock/replicas/README.md`. Replicas never
   show a maker's name, logo or badge text in the art, code names or app. Use a model-style name of our own.
 - **Board:** a row in `firmware/boards/boards.yaml` and an env in `platformio.ini`; see `docs/boards.md`.
@@ -180,8 +183,9 @@ Each fact lives in one place. Do not repeat it elsewhere.
 | Fact | Lives in |
 |---|---|
 | Protocol shapes and constants; test vectors; prose | `core/src/protocol/messages.ts`; `core/protocol-vectors.json`; `docs/protocol.md` |
-| Layouts, widget types and options, `CLOCK_FACES` | `core/src/model/screen.ts` |
-| First screens of a new library | `studio/src/render/starter.ts` |
+| Layouts, widget types and options, `CLOCK_FACES` | `core/src/model/widget.ts` |
+| Library shape and version | `core/src/model/library.ts`; `core/src/model/migrate.ts` is the only place the version 1 shape lives |
+| First widgets and playlists of a new library | `studio/src/render/starter.ts` |
 | Board capabilities, pins, display geometry, `installer` flag | `firmware/boards/boards.yaml` |
 | Build facts: board, partitions, flash, memory type | `firmware/platformio.ini` |
 | Project name, tagline, hostname, module switches, brightness, gesture timing | `firmware/config.yaml` |

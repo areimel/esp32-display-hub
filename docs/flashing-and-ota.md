@@ -1,9 +1,9 @@
 # Flashing, OTA and releases
 
-Pick how to get firmware onto a board: the app's **Set up a new display** page
-or `dhub firmware` (both install the packaged firmware), USB upload from
+Pick how to get firmware onto a board: the app's **Add Device** page or
+`dhub firmware` (both install the packaged firmware), USB upload from
 PlatformIO, the browser installer built from a release, or OTA for development
-builds. `dhub` flashing has been run on one NM-TV-154. The app's install page, the
+builds. `dhub` flashing has been run on one NM-TV-154. The app's **Add Device** page, the
 browser installer, OTA and the release workflow have not been run on hardware yet. See [../TODO.md](../TODO.md).
 
 ## Before any flash
@@ -26,7 +26,8 @@ browser installer, OTA and the release workflow have not been run on hardware ye
 
 ## From the app or dhub
 
-The app's **Set up a new display** page and `dhub firmware` share one flasher.
+**Set up a new board over USB** on the app's **Add Device** page and
+`dhub firmware` share one flasher.
 The steps are in [getting-started.md](getting-started.md#4-install-and-set-up-wifi-from-the-app)
 and [cli.md](cli.md#board-setup). Both use the firmware packaged for this copy
 of the app (see [Package locally](#package-locally)). `dhub firmware boards`

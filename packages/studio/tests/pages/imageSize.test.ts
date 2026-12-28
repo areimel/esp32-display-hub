@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitWithin } from "../../src/pages/screens/imageSize.ts";
+import { fitWithin } from "../../src/pages/widgets/imageSize.ts";
 
 it("downscales large pictures only", () => {
   expect(fitWithin(4000, 2000)).toEqual({ w: 1024, h: 512 });

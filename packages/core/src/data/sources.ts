@@ -1,5 +1,5 @@
 import type { Settings } from "../model/library.ts";
-import type { Screen } from "../model/screen.ts";
+import type { Widget } from "../model/widget.ts";
 import { parseFeed } from "./news.ts";
 import type { FetchText, Loaded, NewsFeed, WeatherNow, WidgetData } from "./types.ts";
 import { fetchWeather } from "./weather.ts";
@@ -71,7 +71,7 @@ export interface DataSourcesOptions {
   onChange: (data: WidgetData) => void;
 }
 
-/** Keeps the data that the screens' widgets need fresh. */
+/** Keeps the data that the widgets need fresh. */
 export class DataSources {
   private weather: { key: string; source: Source<WeatherNow> } | null = null;
   private readonly news = new Map<string, Source<NewsFeed>>();
@@ -89,8 +89,7 @@ export class DataSources {
     };
   }
 
-  configure({ settings, screens }: { settings: Settings; screens: Screen[] }): void {
-    const widgets = screens.flatMap((screen) => screen.cells.filter((cell) => cell !== null));
+  configure({ settings, widgets }: { settings: Settings; widgets: Widget[] }): void {
     const wantsWeather = settings.location !== null && widgets.some((w) => w.type === "weather" || w.type === "clock");
     const key = wantsWeather ? JSON.stringify([settings.location, settings.units]) : null;
     if (key !== (this.weather?.key ?? null)) {

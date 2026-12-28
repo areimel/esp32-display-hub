@@ -3,7 +3,7 @@ import { searchPlaces } from "../data/places.ts";
 import { DataSources } from "../data/sources.ts";
 import type { Place } from "../data/types.ts";
 import type { Device, Library, Playlist, Settings } from "../model/library.ts";
-import type { Screen } from "../model/screen.ts";
+import type { SavedWidget } from "../model/widget.ts";
 import type { Platform } from "../ports.ts";
 import type { DeviceHello } from "../protocol/messages.ts";
 import { DeviceRunner, type RunnerHost } from "./deviceRunner.ts";
@@ -75,12 +75,12 @@ export class Hub implements HubApi {
     return () => void this.listeners.delete(listener);
   }
 
-  saveScreen(screen: Screen): Promise<void> {
-    return this.apply((library) => edits.saveScreen(library, screen));
+  saveWidget(widget: SavedWidget): Promise<void> {
+    return this.apply((library) => edits.saveWidget(library, widget));
   }
 
-  deleteScreen(id: string): Promise<void> {
-    return this.apply((library) => edits.deleteScreen(library, id));
+  deleteWidget(id: string): Promise<void> {
+    return this.apply((library) => edits.deleteWidget(library, id));
   }
 
   savePlaylist(playlist: Playlist): Promise<void> {
@@ -169,8 +169,8 @@ export class Hub implements HubApi {
     const found = { id, model, host, port, panel: { w, h, round, mono } };
     const old = library.devices.find((d) => d.id === id);
     if (old) return { ...old, ...found };
-    const playlistId = library.playlists[0]?.id ?? null;
-    return { ...found, name: edits.uniqueName(library, model), brightness: 128, playlistId };
+    const first = library.playlists[0];
+    return { ...found, name: edits.uniqueName(library, model), brightness: 128, show: first ? { kind: "playlist", id: first.id } : null };
   }
 
   private async apply(edit: (library: Library) => Library): Promise<void> {
@@ -180,8 +180,8 @@ export class Hub implements HubApi {
 
   private libraryChanged(): void {
     if (!this.running) return;
-    const { devices, settings, screens } = this.store.library;
-    this.sources.configure({ settings, screens });
+    const { devices, settings, widgets } = this.store.library;
+    this.sources.configure({ settings, widgets: widgets.map((w) => w.widget) });
     for (const [id, runner] of this.runners) {
       if (devices.some((d) => d.id === id)) continue;
       runner.stop();

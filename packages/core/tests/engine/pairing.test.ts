@@ -50,7 +50,7 @@ describe("pairing", () => {
     expect(await start()).toEqual({ ok: true, expires: 60 });
     const result = await hub.finishPairing(CODE);
     await wait();
-    expect(result).toMatchObject({ ok: true, device: { id: "d1", name: "fake", playlistId: "p1", host: "d1.local" } });
+    expect(result).toMatchObject({ ok: true, device: { id: "d1", name: "fake", show: { kind: "playlist", id: "p1" }, host: "d1.local" } });
     expect(platform.tokens).toEqual({ d1: TOKEN });
     expect(states.at(-1)?.found).toEqual([]);
     expect(states.at(-1)?.status.d1?.link).toBe("online");

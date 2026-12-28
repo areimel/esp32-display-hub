@@ -32,7 +32,7 @@ not legal clearance: a product's overall look can be protected too, so check bef
    product: what each part of the display means, how the seconds or other states change, and what you
    observed in the manual or a photo. Record the decisions and what is still open.
 2. **Folder.** Create `replicas/<name>/` with `index.ts` exporting `draw<Name>` as a `DrawFace`.
-3. **Core row.** Add a row to `CLOCK_FACES` in `packages/core/src/model/screen.ts` with `label`, `group: "replica"`,
+3. **Core row.** Add a row to `CLOCK_FACES` in `packages/core/src/model/widget.ts` with `label`, `group: "replica"`,
    `seconds`, and `world` (true if it can show other cities). The studio picks it up in the Watches choices with no other change.
 4. **Clock index.** Add the face to the `faces` map in `clock/index.ts`.
 5. **Test panels.** Add a line to `WIDGETS` in `packages/studio/tests/render/cases.ts` so the replica runs on

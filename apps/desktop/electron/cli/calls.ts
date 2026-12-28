@@ -1,4 +1,4 @@
-import { panelSchema, screenSchema, type HubApi } from "@display-hub/core";
+import { panelSchema, sceneSchema, type HubApi } from "@display-hub/core";
 import { z } from "zod";
 import type { Reply } from "../ipc/channels.ts";
 import { callChecked, dispatch, methods, type Method } from "../ipc/methods.ts";
@@ -9,14 +9,14 @@ import type { Access, HostApi } from "./wire.ts";
 const hostMethods = {
   info: z.tuple([]),
   open: z.tuple([]),
-  preview: z.tuple([screenSchema, panelSchema]),
+  preview: z.tuple([sceneSchema, panelSchema]),
   importPicture: z.tuple([z.base64()]),
 } satisfies { [K in keyof HostApi]: z.ZodType };
 
 /** What each call needs. Written out in full, so a new call cannot be added without deciding. */
 const needs: Record<Method | keyof HostApi | keyof BoardSetup, Access> = {
   getState: "read", searchPlaces: "read", info: "read", open: "read", preview: "read", importPicture: "read",
-  saveScreen: "full", deleteScreen: "full", savePlaylist: "full", deletePlaylist: "full", saveSettings: "full",
+  saveWidget: "full", deleteWidget: "full", savePlaylist: "full", deletePlaylist: "full", saveSettings: "full",
   updateDevice: "full", startPairing: "full", finishPairing: "full", cancelPairing: "full", removeDevice: "full",
   identifyDevice: "full", stepDevice: "full", refreshData: "full",
   ports: "read", boards: "read", networks: "read",

@@ -1,7 +1,7 @@
 import type { DeviceStatus } from "../api.ts";
 import type { WidgetData } from "../data/types.ts";
-import type { Device, Library } from "../model/library.ts";
-import { redrawMs } from "../model/screen.ts";
+import type { Device, Library, Playlist } from "../model/library.ts";
+import { redrawMs, shownScene, type Scene } from "../model/scene.ts";
 import type { FoundService, Platform } from "../ports.ts";
 import { DeniedError, type ButtonMessage, type DeviceLink, type DeviceStatusMessage } from "../protocol/link.ts";
 import type { DeviceHello } from "../protocol/messages.ts";
@@ -27,10 +27,10 @@ export interface RunnerHost {
   changed(): void;
 }
 
-/** Keeps one paired display connected and playing its playlist. */
+/** Keeps one paired display connected and showing its playlist or widget. */
 export class DeviceRunner {
   status: DeviceStatus = {
-    link: "offline", screenId: null, itemIndex: 0, battery: null, charging: false, rssi: null, error: null,
+    link: "offline", pageId: null, pageIndex: 0, battery: null, charging: false, rssi: null, error: null,
   };
   private link: DeviceLink | null = null;
   private painter: Painter | null = null;
@@ -75,7 +75,7 @@ export class DeviceRunner {
 
   step(by: 1 | -1): void {
     this.online();
-    this.player = step(this.player, ...this.playlist(), by, this.host.platform.now());
+    this.player = step(this.player, this.playlist(), by, this.host.platform.now());
     this.follow(0);
   }
 
@@ -87,7 +87,7 @@ export class DeviceRunner {
       this.brightness = device.brightness;
       this.link.setBrightness(device.brightness);
     }
-    this.player = sync(this.player, ...this.playlist(), this.host.platform.now());
+    this.player = sync(this.player, this.playlist(), this.host.platform.now());
     this.follow();
   }
 
@@ -100,16 +100,24 @@ export class DeviceRunner {
     return this.host.library().devices.find((d) => d.id === this.id);
   }
 
-  private playlist() {
-    const library = this.host.library();
-    const playlistId = this.device()?.playlistId;
-    return [library.playlists.find((p) => p.id === playlistId), new Set(library.screens.map((s) => s.id))] as const;
+  /** Undefined when the display shows a widget by itself, or nothing: then there is no player either. */
+  private playlist(): Playlist | undefined {
+    const show = this.device()?.show;
+    return show?.kind === "playlist" ? this.host.library().playlists.find((p) => p.id === show.id) : undefined;
+  }
+
+  private place(): Pick<DeviceStatus, "pageId" | "pageIndex"> {
+    return { pageId: this.player?.pageId ?? null, pageIndex: this.player?.index ?? 0 };
+  }
+
+  private scene(): Scene | null {
+    const device = this.device();
+    return device ? shownScene(this.host.library(), device, this.place()) : null;
   }
 
   private job(): Job | null {
-    const { screens, settings } = this.host.library();
-    const screen = screens.find((s) => s.id === this.player?.screenId);
-    return screen ? { screen, settings, data: this.host.data() } : null;
+    const scene = this.scene();
+    return scene && { scene, settings: this.host.library().settings, data: this.host.data() };
   }
 
   private set(patch: Partial<DeviceStatus>): void {
@@ -121,9 +129,9 @@ export class DeviceRunner {
 
   /** Publishes where the player is, redraws if the picture changed, and sets the next wake-up. */
   private follow(delay?: number): void {
-    this.set({ screenId: this.player?.screenId ?? null, itemIndex: this.player?.index ?? 0 });
+    this.set(this.place());
     const job = this.job();
-    const inputs = job ? frameInputs(job.screen, job.settings, job.data) : [];
+    const inputs = job ? frameInputs(job.scene, job.settings, job.data) : [];
     if (!sameInputs(inputs, this.inputs)) {
       this.inputs = inputs;
       this.painter?.request(delay);
@@ -132,18 +140,18 @@ export class DeviceRunner {
   }
 
   /**
-   * Wakes when the shown screen's clock next changes it (`redrawMs`: a second or a minute) or when
-   * the current item ends, whichever is first. Every `follow` calls this, so it tracks the screen.
+   * Wakes when the shown picture's clock next changes it (`redrawMs`: a second or a minute) or when
+   * the current page ends, whichever is first. Every `follow` calls this, so it tracks the picture.
    */
   private schedule(): void {
     clearTimeout(this.tick);
     const now = this.host.platform.now();
-    const every = redrawMs(this.job()?.screen, this.link?.hello?.mono ?? true);
+    const every = redrawMs(this.scene(), this.link?.hello?.mono ?? true);
     const boundary = (Math.floor(now / every) + 1) * every;
-    const next = Math.min(boundary, endsAt(this.player, ...this.playlist()) ?? boundary);
+    const next = Math.min(boundary, endsAt(this.player, this.playlist()) ?? boundary);
     this.tick = setTimeout(() => {
       const time = this.host.platform.now();
-      this.player = advance(this.player, ...this.playlist(), time);
+      this.player = advance(this.player, this.playlist(), time);
       if (time >= boundary) this.painter?.request(0);
       this.follow(0);
     }, Math.max(0, next - now));
@@ -213,7 +221,7 @@ export class DeviceRunner {
     this.brightness = 0;
     this.inputs = [];
     this.set({ link: "online", error: null });
-    this.player = advance(this.player, ...this.playlist(), this.host.platform.now());
+    this.player = advance(this.player, this.playlist(), this.host.platform.now());
     this.sync();
   }
 

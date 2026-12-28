@@ -1,6 +1,6 @@
 # Getting started
 
-Display Hub is a desktop studio for screens on small ESP32 displays. You can
+Display Hub is a desktop studio for small ESP32 displays. You can
 try the whole app without hardware: the simulator runs virtual displays that
 speak the same protocol as a real one. The steps for a board follow.
 
@@ -54,25 +54,35 @@ This builds the Electron shell and opens the Display Hub window.
 
 ### 4. Pair a simulated display
 
-1. Open **Devices**. Displays on your network appear under **Found on your
-   network**. For a display with mDNS off, use **Add by address** with
-   `ws://127.0.0.1:7780/ws` (the first simulated display).
+1. Open **Add Device**. Under **Pair a display on your network** the app lists
+   the displays it finds. For a display with mDNS off, open **Don't see it? Add
+   it by address** and give `ws://127.0.0.1:7780/ws` (the first simulated
+   display).
 2. Press **Pair** next to the display. Its six-digit code appears in the
    `pnpm sim` terminal and on the demo page.
-3. Type the code into the app. The display then shows as paired under
-   **Your** model name.
+3. Type the code into the app, name the display and choose what it shows. The
+   display then has a card in **Devices**.
 
 Stop `pnpm sim` with Ctrl+C.
 
-### 5. Make a screen and play it
+### 5. Make a widget and show it
 
-1. Open **Screens**. Make a screen from a layout (full, two columns, two rows,
-   one large and two small, or quarters) and fill its cells with widgets:
-   clock (with a face, such as digital, or a watch with a world map), date, weather, news, text or image.
-2. Open **Playlists**, make a playlist with that screen, and assign the
-   playlist to a display in **Devices**.
-3. The preview shows the same picture the display gets: both use the studio's
-   renderer.
+A **widget** is one saved item: a clock, date, weather, news, text or image with
+its options. A **playlist** is a list of pages. Each page has a layout, a time
+and one widget per cell. A display shows a playlist or one widget.
+
+1. Open **Widgets** and press **New widget**. Choose clock (with a face, such as
+   digital, or a watch with a world map), date, weather, news, text or image,
+   set its options and save.
+2. To show it by itself, open the widget and press **Show on...**.
+3. To show several, open **Playlists** and make a playlist. Add a page, pick its
+   layout (full, two columns, two rows, one large and two small, or quarters),
+   then fill each cell with a widget and choose dark or light.
+4. Press **Show on...**, or choose the playlist under **Showing** on the
+   display's card in **Devices**.
+
+The preview shows the same picture the display gets: both use the studio's
+renderer. Changing a widget changes it everywhere it is used.
 
 ## With a board
 
@@ -120,8 +130,8 @@ backups and recovery. The X4 is build-only: never flash it with
 ### 4. Install and set up WiFi from the app
 
 The app can do this step instead of PlatformIO's upload, or after it. Connect
-the board by USB. In the app, open **Devices**, go to **Set up a new display**
-and follow its steps:
+the board by USB. In the app, open **Add Device**, go to **Set up a new board
+over USB** and follow its steps:
 
 1. Choose the USB port the board is on. The app lists the serial ports it finds
    and chooses none for you.
@@ -132,8 +142,8 @@ and follow its steps:
    it is**. The network is written with the firmware, so one install leaves the
    board on it.
 
-The app then says whether the board joined. The display then appears under
-**Found on your network**. If the install worked but WiFi did not join, the app
+The app then says whether the board joined. The display then appears in the
+list of found displays on the same page, ready to pair. If the install worked but WiFi did not join, the app
 offers WiFi again without installing a second time.
 
 The install step needs the packaged firmware. From a checkout, package it first,

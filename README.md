@@ -1,7 +1,7 @@
 # Display Hub
 
-Display Hub is a desktop studio for information screens: clock, date, weather,
-news, text and images. You build screens and playlists on your computer, and
+Display Hub is a desktop studio for information displays: clock, date, weather,
+news, text and images. You build widgets and playlists on your computer, and
 the app draws every picture and sends it to ESP32 displays on your network.
 The displays are dumb terminals. They show pixels and report button presses,
 so one app works with many panel shapes and no firmware change is needed for
@@ -23,10 +23,11 @@ pnpm sim                # terminal 1: four virtual displays
 pnpm dev                # terminal 2: the Display Hub window
 ```
 
-In the window, open **Devices**, press **Pair** next to a simulated display and
-type the six-digit code that `pnpm sim` printed (it also shows on the demo page
-at `http://127.0.0.1:7790/`). Then make a screen in **Screens**, put it in a
-playlist in **Playlists**, and assign that playlist to the display.
+In the window, open **Add Device**, press **Pair** next to a simulated display
+and type the six-digit code that `pnpm sim` printed (it also shows on the demo
+page at `http://127.0.0.1:7790/`). Then make a widget in **Widgets**, add it to a
+page in **Playlists**, and choose that playlist under **Showing** on the
+display's card in **Devices**. A display can also show one widget by itself.
 
 [docs/getting-started.md](docs/getting-started.md) covers the options, including
 `pnpm sim --code 123456` for a fixed code.
@@ -46,7 +47,8 @@ python3 -m venv .venv
 
 On Windows use `.venv\Scripts\pip` and `.venv\Scripts\pio`.
 
-Then, with the board on USB, open **Devices**, then **Set up a new display**.
+Then, with the board on USB, open **Add Device**, then **Set up a new board over
+USB**.
 The app can install Display Hub firmware on the board and put it on your WiFi
 network in the same step. Choose the network on the install form. It saves a
 backup of the board first, unless you untick it. The firmware it installs is
@@ -54,7 +56,7 @@ the packaged copy, so package it first. See
 [docs/flashing-and-ota.md](docs/flashing-and-ota.md#from-the-app-or-dhub).
 
 For WiFi alone, the app sends the name and password over Improv Serial. Either
-way, the display then appears under **Found on your network**. Press **Pair**.
+way, the display then appears on the **Add Device** page. Press **Pair**.
 
 The firmware has a hub client (`firmware/lib/hub`). It is enabled by `hub.enabled`
 in `firmware/config.yaml` and only builds on boards with WiFi and a display.
@@ -99,7 +101,7 @@ Per-board hardware notes are in [docs/hardware/](docs/hardware/).
 apps/desktop/        Electron app: engine host, sockets, mDNS, fetching, files, tray (electron/); UI (renderer/); dhub (cli/)
 apps/mobile/         Capacitor shell around the studio for Android; sample data only
 packages/core/       models (zod), protocol, frames, data sources, playlist engine; no DOM, no Electron
-packages/studio/     React studio and the canvas renderer (src/render); the only code that draws screens
+packages/studio/     React studio and the canvas renderer (src/render); the only code that draws what a display shows
 packages/simulator/  virtual displays that speak the protocol, and the demo page
 firmware/            ESP32 firmware: boards, lib/ modules, src/, test/, scripts/, sim/, examples/
 web/                 Astro site that installs firmware with ESP Web Tools and shows 3D device previews

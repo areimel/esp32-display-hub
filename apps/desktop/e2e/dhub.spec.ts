@@ -1,4 +1,4 @@
-// The built command line driving the built app: pair, build a screen, play it, and see it in the studio.
+// The built command line driving the built app: pair, make widgets and a playlist page, play it, and see it in the studio.
 import { presets, toPng, VirtualDisplay } from "@display-hub/simulator";
 import { expect, test } from "@playwright/test";
 import { execFile } from "node:child_process";
@@ -45,7 +45,7 @@ const largestDifference = ({ app }: Running, a: Buffer, b: Buffer): Promise<numb
     return x!.length !== y!.length || !x!.length ? 255 : x!.reduce((most, value, i) => Math.max(most, Math.abs(value - y![i]!)), 0);
   }, [a.toString("base64"), b.toString("base64")]);
 
-test("dhub pairs a display, builds a screen and plays it, live in the studio", async () => {
+test("dhub pairs a display, builds a playlist page and plays it, live in the studio", async () => {
   expect((await dhub("status")).code).toBe(3);
   running = await launch(dataDir);
   const { page } = running;
@@ -55,30 +55,40 @@ test("dhub pairs a display, builds a screen and plays it, live in the studio", a
   await ok("displays", "pair", "--code", CODE, "--name", "Kitchen");
   await expect(tile(page, "Kitchen")).toBeVisible();
 
-  await ok("screens", "create", "From dhub", "--layout", "columns");
-  await ok("screens", "set", "From dhub", "1", "text", "--option", "text=Made by dhub");
-  await ok("screens", "set", "From dhub", "2", "image", "--file", join(ROOT, "build/icons/256x256.png"));
-  await ok("playlists", "create", "Only this", "From dhub", "--seconds", "600");
+  await ok("widgets", "create", "text", "--name", "Words", "--option", "text=Made by dhub");
+  await ok("widgets", "create", "image", "--name", "Picture", "--file", join(ROOT, "build/icons/256x256.png"));
+  await ok("playlists", "create", "Only this");
+  await ok("playlists", "page", "Only this", "--layout", "columns", "--seconds", "600");
+  await ok("playlists", "cell", "Only this", "1", "1", "Words");
+  await ok("playlists", "cell", "Only this", "1", "2", "Picture", "--theme", "light");
+  const showing = tile(page, "Kitchen").getByRole("combobox", { name: "Showing on Kitchen" });
+  await goTo(page, "Devices");
+  // One widget by itself first, then the playlist.
+  await ok("displays", "playlist", "Kitchen", "--widget", "Words");
+  await expect(showing).toHaveText("Words");
   await ok("displays", "playlist", "Kitchen", "Only this");
-  await expect(tile(page, "Kitchen")).toContainText("Online, showing From dhub");
+  await expect(showing).toHaveText("Only this");
+  await expect(tile(page, "Kitchen")).toContainText("Online");
+  await expect(tile(page, "Kitchen")).toContainText("1 of 1");
 
   // The preview must be what the display received, give or take its 16-bit colour.
   const file = join(dataDir, "preview.png");
-  await ok("screens", "preview", "From dhub", "--out", file, "--display", "Kitchen");
+  await ok("playlists", "preview", "Only this", "1", "--out", file, "--display", "Kitchen");
   const preview = readFileSync(file);
   await expect.poll(() => largestDifference(running!, preview, toPng(display.snapshot()))).toBeLessThanOrEqual(8);
   writeFileSync(join(SHOTS, "dhub-display.png"), toPng(display.snapshot()));
   expect(display.state.lastFault).toBeNull();
 
-  await goTo(page, "Screens");
-  await expect(page.getByText("From dhub").first()).toBeVisible();
-  await shot(page, "dhub-screens");
+  await goTo(page, "Widgets");
+  const words = page.getByRole("heading", { name: "Words", exact: true });
+  await expect(words).toBeVisible();
+  await shot(page, "dhub-widgets");
 
-  const refused = await dhub("screens", "delete", "From dhub");
+  const refused = await dhub("widgets", "delete", "Words");
   expect(refused.code).toBe(2);
   expect(refused.err).toContain("Only this");
-  await ok("screens", "delete", "From dhub", "--yes");
-  await expect(page.getByText("From dhub")).toHaveCount(0);
+  await ok("widgets", "delete", "Words", "--yes");
+  await expect(words).toHaveCount(0);
   await ok("displays", "remove", "Kitchen", "--yes");
   await goTo(page, "Devices");
   await expect(page.getByText("No displays yet")).toBeVisible();

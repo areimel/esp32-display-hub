@@ -40,7 +40,7 @@ export function createRenderQueue(renderer: Renderer, timeoutMs = RENDER_TIMEOUT
       return new Promise((resolve, reject) => {
         const id = ++lastId;
         const timer = setTimeout(() => {
-          take(id)?.reject(new Error("Drawing the screen took too long."));
+          take(id)?.reject(new Error("Drawing the picture took too long."));
           failAll("The drawing page was restarted.");
           renderer.reset();
         }, timeoutMs);

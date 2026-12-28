@@ -1,4 +1,4 @@
-import type { Panel, Screen } from "@display-hub/core";
+import type { Panel, Scene } from "@display-hub/core";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Reply } from "../ipc/channels.ts";
@@ -22,8 +22,8 @@ export interface HostApi {
   /** Shows the studio window. */
   open(): Promise<void>;
   /** A PNG, as base64, of the exact pixels a panel would show with the current settings and data. */
-  preview(screen: Screen, panel: Panel): Promise<string>;
-  /** Turns a picture file (base64) into a data URL small enough to keep in a screen. */
+  preview(scene: Scene, panel: Panel): Promise<string>;
+  /** Turns a picture file (base64) into a data URL small enough to keep in a widget. */
   importPicture(file: string): Promise<string>;
 }
 

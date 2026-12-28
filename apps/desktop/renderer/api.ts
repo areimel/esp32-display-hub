@@ -9,8 +9,8 @@ export function createApi(bridge: Bridge): HubApi {
   return {
     getState: call("getState"),
     subscribe: (listener) => bridge.onState((state) => listener(state as HubState)),
-    saveScreen: call("saveScreen"),
-    deleteScreen: call("deleteScreen"),
+    saveWidget: call("saveWidget"),
+    deleteWidget: call("deleteWidget"),
     savePlaylist: call("savePlaylist"),
     deletePlaylist: call("deletePlaylist"),
     saveSettings: call("saveSettings"),

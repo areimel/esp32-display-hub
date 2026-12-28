@@ -1,21 +1,32 @@
 import { type ReactNode, useEffect, useState } from "react";
-import type { HubApi } from "@display-hub/core";
+import type { Device, FoundDevice, HubApi } from "@display-hub/core";
 import { AppearanceProvider, createBrowserAppearance } from "@/app/appearance";
 import { HubGate, HubProvider } from "@/app/hub";
-import { Nav, pageFromHash, type PageId } from "@/app/nav";
+import { Nav, navigate, pageFromHash, type PageId } from "@/app/nav";
 import { PageBoundary } from "@/app/PageBoundary";
 import type { ShellHost } from "@/app/shellHost";
 import { TitleBar } from "@/app/titlebar/TitleBar";
+import { AddDevicePage } from "@/pages/add/AddDevicePage";
 import { DevicesPage } from "@/pages/devices/DevicesPage";
 import { PlaylistsPage } from "@/pages/playlists/PlaylistsPage";
-import { ScreensPage } from "@/pages/screens/ScreensPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
+import { DiscardDialog } from "@/pages/widgets/DiscardDialog";
+import { WidgetsPage } from "@/pages/widgets/WidgetsPage";
 import { Toaster } from "@/ui/sonner";
 import { TooltipProvider } from "@/ui/tooltip";
 
+/** What the Add Device page gives board setup, so a board that has just joined can be paired in place. */
+export interface PairHelp {
+  found: FoundDevice[];
+  /** The displays paired so far; one of them leaves `found`. */
+  paired: Device[];
+  pair(target: { host: string; port: number; label: string }): void;
+  showDevices(): void;
+}
+
 /** Things only the app behind the studio can offer. */
 export interface AppExtras {
-  wifiSetup?: ReactNode;
+  boardSetup?: (help: PairHelp) => ReactNode;
   /** Rows added after the settings every host has. */
   settings?: ReactNode;
 }
@@ -28,7 +39,7 @@ function usePage(): [PageId, (page: PageId) => void] {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  return [page, (next) => { window.location.hash = next; setPage(next); }];
+  return [page, (next) => { navigate(next); setPage(next); }];
 }
 
 // Clears the title bar, which toasts would otherwise cover.
@@ -51,13 +62,15 @@ export function App({ api, extras, shell }: { api: HubApi; extras?: AppExtras; s
                   {/* Relative, so hidden text placed inside scrolls here and not the whole window. */}
                   <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
                     <PageBoundary key={page}>
-                      {page === "devices" && <DevicesPage wifiSetup={extras?.wifiSetup} />}
-                      {page === "screens" && <ScreensPage />}
+                      {page === "devices" && <DevicesPage />}
+                      {page === "add" && <AddDevicePage boardSetup={extras?.boardSetup} />}
+                      {page === "widgets" && <WidgetsPage />}
                       {page === "playlists" && <PlaylistsPage />}
                       {page === "settings" && <SettingsPage extraRows={extras?.settings} />}
                     </PageBoundary>
                   </main>
                 </div>
+                <DiscardDialog />
               </HubGate>
             </div>
           </HubProvider>

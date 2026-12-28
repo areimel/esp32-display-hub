@@ -2,6 +2,7 @@ import { defaultWidget, type WidgetOf } from "@display-hub/core";
 import { describe, expect, it, vi } from "vitest";
 import type { Box } from "../../src/render/index.ts";
 import { layoutFor, PLATE } from "../../src/render/widgets/clock/replicas/c3299/layout.ts";
+import { full } from "./cases.ts";
 import { PANELS, render } from "./harness.ts";
 
 const BOXES = [[32, 32], [60, 40], [64, 40], [110, 60], [800, 60], [60, 480], [70, 70], [90, 90], [100, 130], [120, 120], [150, 150], [160, 120], [200, 60], [240, 135], [240, 240], [320, 170], [320, 240], [170, 320], [329, 329], [466, 466], [800, 480]] as const;
@@ -37,8 +38,8 @@ describe("face", () => {
   const frame = (second: number, options: Partial<WidgetOf<"clock">> = {}, mono = false) => {
     const errors = vi.spyOn(console, "error");
     const cell = { ...defaultWidget("clock"), face: "c3299" as const, ...options };
-    const screen = { id: "c", name: "c", layout: "full" as const, theme: "dark" as const, cells: [cell] };
-    const canvas = render({ screen, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) });
+    const scene = full(cell);
+    const canvas = render({ scene, panel: { ...panel, mono }, now: Date.UTC(2026, 11, 23, 15, 38, second) });
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     return canvas;

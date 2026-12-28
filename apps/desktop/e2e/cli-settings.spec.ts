@@ -72,7 +72,7 @@ test("turns the command line on, limits it, turns it off and remembers", async (
   await access("Read only").click();
   await expect(access("Read only")).toBeChecked();
   await expect.poll(() => call("info")).toMatchObject({ value: { access: "read" } });
-  expect(await call("deleteScreen", "desk")).toMatchObject({ ok: false, message: expect.stringContaining("read only") });
+  expect(await call("deleteWidget", "digital-clock")).toMatchObject({ ok: false, message: expect.stringContaining("read only") });
 
   await toggle().click();
   await expect(status("Off")).toBeVisible();

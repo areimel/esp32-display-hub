@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { goTo, kill, launch, studioWindow, type Running } from "./app.ts";
+import { editWidget, kill, launch, studioWindow, type Running } from "./app.ts";
 
 let dataDir: string;
 let running: Running;
@@ -39,12 +39,11 @@ test("closing hides to the tray", async () => {
   await expect.poll(studio).toEqual({ visible: false });
 });
 
-test("quitting with an unsaved screen asks once; hiding does not ask", async () => {
+test("quitting with an unsaved widget asks once; hiding does not ask", async () => {
   running = await launch(dataDir, { tray: true });
   const { app, page } = running;
-  await goTo(page, "Screens");
-  await page.getByRole("button", { name: "Edit Digital clock" }).click();
-  await page.getByLabel("Screen name").fill("Changed");
+  await editWidget(page, "Digital clock");
+  await page.getByLabel("Widget name").fill("Changed");
   await expect(page.getByText("Unsaved changes")).toBeVisible();
 
   // The native dialog cannot be clicked: main's call is replaced, answering as told.
@@ -62,7 +61,7 @@ test("quitting with an unsaved screen asks once; hiding does not ask", async () 
   await app.evaluate(({ app: electron }) => electron.quit());
   await expect.poll(asked).toBe(1);
   await expect.poll(studio).toEqual({ visible: true });
-  await expect(page.getByLabel("Screen name")).toHaveValue("Changed");
+  await expect(page.getByLabel("Widget name")).toHaveValue("Changed");
 
   await answer(0); // Quit without saving
   const exited = new Promise((resolve) => app.process().once("exit", resolve));

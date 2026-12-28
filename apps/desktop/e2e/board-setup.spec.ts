@@ -13,6 +13,7 @@ test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
 test.beforeEach(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "display-hub-e2e-"));
   running = await launch(dataDir);
+  await goTo(running.page, "Add Device");
 });
 test.afterEach(async () => {
   expect(running.problems).toEqual([]);
@@ -71,7 +72,7 @@ test("installs with a backup and a typed network that does not join, then joins 
   // Leaving the page does not stop the job.
   await goTo(page, "Settings");
   await fake.progress({ step: "writing", done: 750, total: 1000 });
-  await goTo(page, "Devices");
+  await goTo(page, "Add Device");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
   expect(await fake.calls("cancel")).toEqual([]);
 
@@ -94,7 +95,8 @@ test("installs with a backup and a typed network that does not join, then joins 
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await fake.progress(null);
   await fake.finish({ ok: true, value: { name: "Desk board", url: null } });
-  await expect(flow(page)).toContainText("Desk board is on Example Net. It appears under found displays shortly.");
+  await expect(flow(page)).toContainText("Desk board is on Example Net.");
+  await expect(flow(page)).toContainText("It will appear in the list on this page shortly.");
   expect((await fake.calls("wifi")).at(-1)).toEqual([{ port: { name: "ttyFAKE0", id: "1:2:3" }, network: { ssid: "Example Net", password: "right-password", remember: true } }]);
   expect(await fake.calls("flash")).toHaveLength(1);
   await shot(page, "board-7-joined");
@@ -120,7 +122,7 @@ test("installs onto a saved network in one go", async () => {
     board: "Board One", version: "1.2.3", backup: "/pretend/backups/ttyFAKE0.bin",
     wifi: { network: "Example Net", joined: true },
   } });
-  await expect(flow(page)).toContainText("Board One is on Example Net. It appears under found displays shortly.");
+  await expect(flow(page)).toContainText("Board One is on Example Net.");
   await shot(page, "board-8-saved-joined");
 });
 
@@ -207,7 +209,7 @@ test("adds and forgets saved networks, and offers them for a board", async () =>
   await expect(page.getByText("stored as plain text")).toHaveCount(0);
   await shot(page, "settings-saved-networks");
 
-  await goTo(page, "Devices");
+  await goTo(page, "Add Device");
   await choosePort(page);
   await button(page, "Only set up WiFi").click();
   await page.getByLabel("Network", { exact: true }).selectOption({ label: "Example Net" });

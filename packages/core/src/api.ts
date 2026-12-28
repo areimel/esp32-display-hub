@@ -1,5 +1,5 @@
 import type { Device, Library, Panel, Playlist, Settings } from "./model/library.ts";
-import type { Screen } from "./model/screen.ts";
+import type { SavedWidget } from "./model/widget.ts";
 import type { Place, WidgetData } from "./data/types.ts";
 
 /** A display seen on the network that this app has not paired with. */
@@ -8,9 +8,9 @@ export interface FoundDevice { id: string; name: string; model: string; host: st
 export type LinkState = "offline" | "connecting" | "online" | "rejected"; // rejected: the display no longer accepts our token
 export interface DeviceStatus {
   link: LinkState;
-  /** Screen on the display now, and its place in the playlist. */
-  screenId: string | null;
-  itemIndex: number;
+  /** Playlist page on the display now, and its place among all the pages; null and 0 without a playlist. */
+  pageId: string | null;
+  pageIndex: number;
   battery: number | null;
   charging: boolean;
   rssi: number | null;
@@ -37,12 +37,12 @@ export interface HubApi {
   /** Called with the full state after every change. Returns an unsubscribe function. */
   subscribe(listener: (state: HubState) => void): () => void;
 
-  saveScreen(screen: Screen): Promise<void>; // add or replace by id
-  deleteScreen(id: string): Promise<void>; // also drops it from playlists
+  saveWidget(widget: SavedWidget): Promise<void>; // add or replace by id
+  deleteWidget(id: string): Promise<void>; // also empties its cells, drops pages left empty and blanks displays showing it
   savePlaylist(playlist: Playlist): Promise<void>;
-  deletePlaylist(id: string): Promise<void>; // devices playing it are left without one
+  deletePlaylist(id: string): Promise<void>; // devices playing it are left with nothing to show
   saveSettings(settings: Settings): Promise<void>;
-  updateDevice(id: string, patch: Partial<Pick<Device, "name" | "brightness" | "playlistId">>): Promise<void>;
+  updateDevice(id: string, patch: Partial<Pick<Device, "name" | "brightness" | "show">>): Promise<void>;
 
   /** Ask a display (found by mDNS, or typed as an address) to show its pairing code. */
   startPairing(target: { host: string; port: number }): Promise<PairStart>;

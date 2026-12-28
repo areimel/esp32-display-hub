@@ -18,9 +18,9 @@ export function createCli({ dir, version, hub, setup, render, open, log }: Optio
   const host: HostApi = {
     info: async () => ({ version, access: settings.access }),
     open: async () => open(),
-    preview: async (screen, panel) => {
+    preview: async (scene, panel) => {
       const { library, data } = await hub.getState();
-      return toPngBase64(await render({ screen, panel, settings: library.settings, data, now: Date.now() }), panel);
+      return toPngBase64(await render({ scene, panel, settings: library.settings, data, now: Date.now() }), panel);
     },
     importPicture: async (file) => pictureFromFile(file),
   };

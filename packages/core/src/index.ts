@@ -1,10 +1,12 @@
 export * from "./api.ts";
 export * from "./ports.ts";
 export * from "./model/cities.ts";
-export * from "./model/screen.ts";
+export * from "./model/widget.ts";
 export * from "./model/library.ts";
 export * from "./model/draft.ts";
 export * from "./model/playlist.ts";
+export * from "./model/scene.ts";
+export * from "./model/migrate.ts";
 export * from "./protocol/messages.ts";
 export * from "./data/types.ts";
 export * from "./data/weather.ts";
@@ -16,3 +18,4 @@ export * from "./protocol/frame.ts";
 export * from "./protocol/link.ts";
 export * from "./protocol/proof.ts";
 export { Hub } from "./engine/hub.ts";
+export * as edits from "./engine/edits.ts";

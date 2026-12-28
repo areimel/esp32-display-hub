@@ -1,5 +1,5 @@
 import {
-  defaultWidget, deviceSchema, playlistSchema, screenSchema, settingsSchema,
+  defaultWidget, edits, isPlayable,
   type Device, type DeviceStatus, type HubApi, type HubState, type Library, type WidgetData,
 } from "@display-hub/core";
 import { starterLibrary } from "@/render";
@@ -8,26 +8,27 @@ import { mockDevice, mockDevices, mockFound, mockNews, mockPlaces, mockWeather, 
 export const MOCK_PAIR_CODE = "123456";
 const CODE_SECONDS = 120;
 
-const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
-  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
-
 /** Fills in sample data for whatever the library shows. */
 function sampleData(library: Library): WidgetData {
   const now = Date.now();
   const { location, units } = library.settings;
   const feeds = [defaultWidget("news").feedUrl];
-  for (const screen of library.screens) for (const cell of screen.cells) if (cell?.type === "news") feeds.push(cell.feedUrl);
+  for (const { widget } of library.widgets) if (widget.type === "news") feeds.push(widget.feedUrl);
   return {
     weather: location ? { state: "ok", value: mockWeather(location.name, units, now) } : null,
     news: Object.fromEntries(feeds.map((url) => [url, { state: "ok", value: mockNews(now) }])),
   };
 }
 
-/** The first screen a playlist would show, or the one at `index`. */
-function statusAt(library: Library, device: Device, index: number, base: DeviceStatus): DeviceStatus {
-  const items = library.playlists.find((p) => p.id === device.playlistId)?.items ?? [];
-  const itemIndex = items.length ? ((index % items.length) + items.length) % items.length : 0;
-  return { ...base, itemIndex, screenId: base.link === "online" ? (items[itemIndex]?.screenId ?? null) : null };
+/** Where a display is in its playlist, moved `by` pages that have something on them. */
+function statusAt(library: Library, device: Device, base: DeviceStatus, by = 0): DeviceStatus {
+  const { show } = device;
+  const pages = show?.kind === "playlist" ? (library.playlists.find((p) => p.id === show.id)?.pages ?? []) : [];
+  const playable = pages.filter(isPlayable);
+  if (!playable.length) return { ...base, pageId: null, pageIndex: 0 };
+  const at = Math.max(0, playable.findIndex((p) => p.id === base.pageId));
+  const page = playable[(((at + by) % playable.length) + playable.length) % playable.length]!;
+  return { ...base, pageId: base.link === "online" ? page.id : null, pageIndex: pages.indexOf(page) };
 }
 
 /** An in-memory hub with sample displays. Nothing leaves the page. */
@@ -38,14 +39,14 @@ export function createMockApi(): HubApi {
     devices: [],
     settings: { ...starter.settings, location: starter.settings.location ?? mockPlaces[0]! },
   };
-  base.devices = mockDevices(base.playlists.map((p) => p.id));
+  base.devices = mockDevices(base);
   const [desk, hall, eink] = base.devices as [Device, Device, Device];
   let state: HubState = {
     library: base,
     found: mockFound(),
     status: {
-      [desk.id]: statusAt(base, desk, 0, onlineStatus(null)),
-      [hall.id]: statusAt(base, hall, 0, onlineStatus(null, { battery: 76, charging: true, rssi: -67 })),
+      [desk.id]: statusAt(base, desk, onlineStatus()),
+      [hall.id]: statusAt(base, hall, onlineStatus({ battery: 76, charging: true, rssi: -67 })),
       [eink.id]: offlineStatus({ battery: 41 }),
     },
     data: sampleData(base),
@@ -59,10 +60,7 @@ export function createMockApi(): HubApi {
   };
   /** Saves a library and brings every display's status in line with it. */
   const commit = (library: Library) => {
-    const status = Object.fromEntries(library.devices.map((d) => {
-      const current = state.status[d.id] ?? onlineStatus(null);
-      return [d.id, statusAt(library, d, current.itemIndex, current)];
-    }));
+    const status = Object.fromEntries(library.devices.map((d) => [d.id, statusAt(library, d, state.status[d.id] ?? onlineStatus())]));
     publish({ library, status, data: sampleData(library) });
   };
   const find = (id: string): Device => {
@@ -78,33 +76,24 @@ export function createMockApi(): HubApi {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    async saveScreen(screen) {
-      commit({ ...lib(), screens: upsert(lib().screens, screenSchema.parse(screen)) });
+    // The library edits are the engine's own.
+    async saveWidget(widget) {
+      commit(edits.saveWidget(lib(), widget));
     },
-    async deleteScreen(id) {
-      commit({
-        ...lib(),
-        screens: lib().screens.filter((s) => s.id !== id),
-        playlists: lib().playlists.map((p) => ({ ...p, items: p.items.filter((i) => i.screenId !== id) })),
-      });
+    async deleteWidget(id) {
+      commit(edits.deleteWidget(lib(), id));
     },
     async savePlaylist(playlist) {
-      commit({ ...lib(), playlists: upsert(lib().playlists, playlistSchema.parse(playlist)) });
+      commit(edits.savePlaylist(lib(), playlist));
     },
     async deletePlaylist(id) {
-      commit({
-        ...lib(),
-        playlists: lib().playlists.filter((p) => p.id !== id),
-        devices: lib().devices.map((d) => (d.playlistId === id ? { ...d, playlistId: null } : d)),
-      });
+      commit(edits.deletePlaylist(lib(), id));
     },
     async saveSettings(settings) {
-      commit({ ...lib(), settings: settingsSchema.parse(settings) });
+      commit(edits.saveSettings(lib(), settings));
     },
     async updateDevice(id, patch) {
-      const parsed = deviceSchema.safeParse({ ...find(id), ...patch });
-      if (!parsed.success) throw new Error("A display needs a name of 1 to 60 characters");
-      commit({ ...lib(), devices: upsert(lib().devices, parsed.data) });
+      commit(edits.updateDevice(lib(), id, patch));
     },
     async startPairing({ host, port }) {
       const found = state.found.find((f) => f.host === host && f.port === port);
@@ -118,16 +107,18 @@ export function createMockApi(): HubApi {
       const { host, port } = pairing;
       pairing = null;
       const found = state.found.find((f) => f.host === host && f.port === port);
+      const [first] = lib().playlists;
       const device: Device = {
         ...mockDevice(found?.id ?? `manual-${host}-${port}`, found?.model ?? "New display", found?.model ?? "Display", host,
-          found?.panel ?? { w: 320, h: 170, round: false, mono: false }, null),
+          found?.panel ?? { w: 320, h: 170, round: false, mono: false },
+          first ? { kind: "playlist", id: first.id } : null),
         port,
       };
       publish({
         found: state.found.filter((f) => f.id !== device.id),
-        status: { ...state.status, [device.id]: onlineStatus(null) },
+        status: { ...state.status, [device.id]: onlineStatus() },
       });
-      commit({ ...lib(), devices: upsert(lib().devices, device) });
+      commit(edits.addDevice(lib(), device));
       return { ok: true, device };
     },
     async cancelPairing() {
@@ -136,7 +127,7 @@ export function createMockApi(): HubApi {
     async removeDevice(id) {
       const { model, host, port, panel } = find(id);
       publish({ found: [...state.found, { id, name: `displayhub-${id.slice(-4)}`, model, host, port, panel, paired: false }] });
-      commit({ ...lib(), devices: lib().devices.filter((d) => d.id !== id) });
+      commit(edits.removeDevice(lib(), id));
     },
     async identifyDevice(id) {
       if (state.status[id]?.link !== "online") throw new Error(`${find(id).name} is offline`);
@@ -145,7 +136,7 @@ export function createMockApi(): HubApi {
       const device = find(id);
       const current = state.status[id];
       if (current?.link !== "online") throw new Error(`${device.name} is offline`);
-      publish({ status: { ...state.status, [id]: statusAt(lib(), device, current.itemIndex + by, current) } });
+      publish({ status: { ...state.status, [id]: statusAt(lib(), device, current, by) } });
     },
     async searchPlaces(query) {
       const needle = query.trim().toLowerCase();

@@ -1,6 +1,6 @@
 ---
 name: display-hub
-description: Use when asked to work with Display Hub or the small ESP32 displays it drives, such as making or changing screens and playlists, showing something on a display, pairing, or flashing and putting a new board on WiFi.
+description: Use when asked to work with Display Hub or the small ESP32 displays it drives, such as making or changing widgets and playlists, showing something on a display, pairing, or flashing and putting a new board on WiFi.
 ---
 <!-- Installed by dhub setup. While this line is here, dhub may replace or remove this file. -->
 

@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataSources } from "../../src/data/sources.ts";
 import type { FetchText, WidgetData } from "../../src/data/types.ts";
-import { defaultWidget, screenSchema, type Widget } from "../../src/model/screen.ts";
+import { defaultWidget } from "../../src/model/widget.ts";
 import { forecast, rss, settings } from "./fixtures.ts";
 
 const MIN = 60_000;
 const A = "https://a.example/rss";
 const B = "https://b.example/rss";
-const screen = (widget: Widget | null) => screenSchema.parse({ id: "s", name: "S", layout: "full", cells: [widget] });
-const news = (feedUrl: string) => screen({ ...defaultWidget("news"), feedUrl });
-const weather = screen(defaultWidget("weather"));
+const news = (feedUrl: string) => ({ ...defaultWidget("news"), feedUrl });
+const weather = defaultWidget("weather");
 const answer: FetchText = async (url) => (url.includes("open-meteo") ? forecast() : rss("Hi"));
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
@@ -23,15 +22,15 @@ beforeEach(() => vi.useFakeTimers({ now: 0 }));
 afterEach(() => vi.useRealTimers());
 
 describe("DataSources", () => {
-  it("fetches only what the screens need", async () => {
+  it("fetches only what the widgets need", async () => {
     const { sources, fetchText, onChange } = make();
-    sources.configure({ settings: settings(), screens: [screen(defaultWidget("text")), screen(null)] });
-    sources.configure({ settings: settings({ location: null }), screens: [weather] });
+    sources.configure({ settings: settings(), widgets: [defaultWidget("text")] });
+    sources.configure({ settings: settings({ location: null }), widgets: [weather] });
     expect(fetchText).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
     expect(sources.data).toEqual({ weather: null, news: {} });
 
-    sources.configure({ settings: settings(), screens: [screen(defaultWidget("clock")), news(A), news(A)] });
+    sources.configure({ settings: settings(), widgets: [defaultWidget("clock"), news(A), news(A)] });
     expect(sources.data).toEqual({ weather: { state: "loading" }, news: { [A]: { state: "loading" } } });
     await tick();
     expect(fetchText).toHaveBeenCalledTimes(2);
@@ -47,7 +46,7 @@ describe("DataSources", () => {
       if (down) throw new Error(`getaddrinfo ${url}`);
       return answer(url);
     });
-    sources.configure({ settings: settings(), screens: [weather] });
+    sources.configure({ settings: settings(), widgets: [weather] });
     await tick(15 * MIN - 1);
     expect(fetchText).toHaveBeenCalledTimes(1);
     down = true;
@@ -71,7 +70,7 @@ describe("DataSources", () => {
       signal = init?.signal;
       return new Promise(() => {});
     });
-    sources.configure({ settings: settings(), screens: [news(A)] });
+    sources.configure({ settings: settings(), widgets: [news(A)] });
     await tick(15_000);
     expect(signal?.aborted).toBe(true);
     expect(sources.data.news[A]).toEqual({ state: "error", message: "Could not reach the news feed" });
@@ -80,7 +79,7 @@ describe("DataSources", () => {
 
   it("explains a page that is not a feed", async () => {
     const { sources } = make(async () => "<html/>");
-    sources.configure({ settings: settings(), screens: [news(A)] });
+    sources.configure({ settings: settings(), widgets: [news(A)] });
     await tick();
     expect(sources.data.news[A]).toEqual({ state: "error", message: "That address is not an RSS or Atom feed" });
     sources.stop();
@@ -88,8 +87,8 @@ describe("DataSources", () => {
 
   it("joins requests already in flight", async () => {
     const { sources, fetchText } = make();
-    sources.configure({ settings: settings(), screens: [weather, news(A)] });
-    sources.configure({ settings: settings(), screens: [weather, news(A)] });
+    sources.configure({ settings: settings(), widgets: [weather, news(A)] });
+    sources.configure({ settings: settings(), widgets: [weather, news(A)] });
     await sources.refresh();
     expect(fetchText).toHaveBeenCalledTimes(2);
     await sources.refresh();
@@ -102,14 +101,14 @@ describe("DataSources", () => {
     const { sources, fetchText } = make(() => new Promise((resolve) => waiting.push(resolve)));
     const degrees = (temperature_2m: number) =>
       forecast({ current: { temperature_2m, relative_humidity_2m: 1, weather_code: 0, wind_speed_10m: 0, is_day: 0 } });
-    sources.configure({ settings: settings(), screens: [weather] });
-    sources.configure({ settings: settings({ units: "imperial" }), screens: [weather] });
+    sources.configure({ settings: settings(), widgets: [weather] });
+    sources.configure({ settings: settings({ units: "imperial" }), widgets: [weather] });
     expect(fetchText).toHaveBeenCalledTimes(2);
     waiting[1]!(degrees(50));
     waiting[0]!(degrees(10));
     await tick();
     expect(sources.data.weather).toMatchObject({ value: { temp: 50, units: "imperial" } });
-    sources.configure({ settings: settings({ location: { name: "Paris", lat: 48.9, lon: 2.4 } }), screens: [weather] });
+    sources.configure({ settings: settings({ location: { name: "Paris", lat: 48.9, lon: 2.4 } }), widgets: [weather] });
     expect(sources.data.weather).toEqual({ state: "loading" });
     expect(fetchText).toHaveBeenCalledTimes(3);
     sources.stop();
@@ -117,9 +116,9 @@ describe("DataSources", () => {
 
   it("drops feeds no longer used", async () => {
     const { sources, fetchText, onChange } = make();
-    sources.configure({ settings: settings(), screens: [news(A), news(B)] });
+    sources.configure({ settings: settings(), widgets: [news(A), news(B)] });
     await tick();
-    sources.configure({ settings: settings(), screens: [news(B)] });
+    sources.configure({ settings: settings(), widgets: [news(B)] });
     expect(Object.keys(sources.data.news)).toEqual([B]);
     expect(onChange).toHaveBeenLastCalledWith(sources.data);
     fetchText.mockClear();

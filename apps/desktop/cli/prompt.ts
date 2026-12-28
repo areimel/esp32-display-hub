@@ -17,14 +17,14 @@ const CTRL_U = "\u0015";
  * Reads one line without showing it. Raw mode turns off both the echo and the Ctrl-C signal, so
  * Ctrl-C is handled here, and the terminal is put back however this ends.
  */
-export function askHidden(question: string, keys: Keys, screen: { write(text: string): unknown }): Promise<string> {
+export function askHidden(question: string, keys: Keys, terminal: { write(text: string): unknown }): Promise<string> {
   return new Promise((resolve, reject) => {
     let typed: string[] = [];
     const finish = (done: () => void): void => {
       keys.off("data", read);
       keys.setRawMode(false);
       keys.pause();
-      screen.write("\n");
+      terminal.write("\n");
       done();
     };
     const read = (chunk: string): void => {
@@ -37,7 +37,7 @@ export function askHidden(question: string, keys: Keys, screen: { write(text: st
         else if (key >= " ") typed.push(key);
       }
     };
-    screen.write(question);
+    terminal.write(question);
     keys.setRawMode(true);
     keys.setEncoding("utf8");
     keys.on("data", read);

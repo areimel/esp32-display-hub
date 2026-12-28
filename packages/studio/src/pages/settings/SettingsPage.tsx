@@ -30,7 +30,7 @@ export function SettingsPage({ extraRows }: { extraRows?: ReactNode }) {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col p-4 sm:p-6">
-      <PageHeader title="Settings" description="Location, units and time apply to every screen on every display." />
+      <PageHeader title="Settings" description="Location, units and time apply to every widget on every display." />
       <SettingsRow title="Appearance" hint="Changes how this app looks, not your displays.">
         <Choice label="Appearance" value={appearance.mode ?? ""} options={appearanceModes.map((mode) => [mode, modeLabels[mode]])}
           onChange={(mode) => appearance.choose(mode as AppearanceMode)} />

@@ -3,7 +3,7 @@ import { formatDuration, parseDuration, PRESET_SECONDS, splitDuration, type Dura
 import { Input } from "@/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 
-/** How long one screen stays up: a few ready-made times, or any other from 5 seconds. */
+/** How long one page stays up: a few ready-made times, or any other from 5 seconds. */
 export function DurationControl({ seconds, label, onChange }: { seconds: number; label: string; onChange: (seconds: number) => void }) {
   const preset = (PRESET_SECONDS as readonly number[]).includes(seconds);
   const [custom, setCustom] = useState(!preset);
@@ -35,7 +35,7 @@ export function DurationControl({ seconds, label, onChange }: { seconds: number;
           if (value !== "custom") onChange(Number(value));
         }}
       >
-        <SelectTrigger size="sm" aria-label={`Time on screen for ${label}`} className="w-28 max-sm:w-[5.75rem] max-sm:px-2"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="sm" aria-label={`Time shown for ${label}`} className="w-28 max-sm:w-[5.75rem] max-sm:px-2"><SelectValue /></SelectTrigger>
         <SelectContent>
           {PRESET_SECONDS.map((s) => <SelectItem key={s} value={String(s)}>{formatDuration(s)}</SelectItem>)}
           <SelectItem value="custom">Custom</SelectItem>

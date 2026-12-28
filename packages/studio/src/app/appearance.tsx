@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useL
 import { toast } from "sonner";
 import { messageOf } from "@/app/hub";
 
-/** How the app itself looks. Not a screen's own theme, which is part of the screen. */
+/** How the app itself looks. Not a cell's theme, which is part of its page. */
 export const appearanceModes = ["system", "light", "dark"] as const;
 export type AppearanceMode = (typeof appearanceModes)[number];
 export const DEFAULT_MODE: AppearanceMode = "dark";

@@ -1,37 +1,46 @@
-import { defaultWidget, librarySchema, type ClockFace, type Library, type Screen } from "@display-hub/core";
+import { defaultWidget, librarySchema, type ClockFace, type Library, type Page, type SavedWidget, type Widget } from "@display-hub/core";
 
-type Cells = Screen["cells"];
-const clock = (face: ClockFace, showDate = true) => ({ ...defaultWidget("clock"), face, showDate });
-const screen = (id: string, name: string, layout: Screen["layout"], cells: Cells): Screen => ({ id, name, layout, theme: "dark", cells });
+const clock = (face: ClockFace): Widget => ({ ...defaultWidget("clock"), face });
+const saved = (id: string, name: string, widget: Widget): SavedWidget => ({ id, name, widget });
 
-const playlist = (id: string, name: string, seconds: number, screenIds: string[]) => ({
+const page = (id: string, seconds: number, layout: Page["layout"], widgetIds: string[]): Page => ({
   id,
-  name,
-  items: screenIds.map((screenId) => ({ id: `${id}-${screenId}`, screenId, seconds })),
+  layout,
+  seconds,
+  cells: widgetIds.map((widgetId) => ({ widgetId, theme: "dark" })),
 });
+const playlist = (id: string, name: string, pages: Page[]) => ({ id, name, pages });
+/** The widget by itself, for a minute. */
+const fullPage = (playlistId: string, widgetId: string): Page => page(`${playlistId}-${widgetId}`, 60, "full", [widgetId]);
 
 /** What a new user starts with: the desk clock's faces, the watch replicas and two mashups. */
 export function starterLibrary(): Library {
   const weather = defaultWidget("weather");
-  const news = defaultWidget("news");
+  const clocks = [
+    saved("digital-clock", "Digital clock", clock("digital")),
+    saved("analog-clock", "Analog clock", clock("analog")),
+    saved("binary-clock", "Binary clock", clock("binary")),
+    saved("word-clock", "Word clock", clock("word")),
+    saved("c3551-clock", "C-3551", clock("c3551")),
+    saved("c3299-clock", "World Time v1", clock("c3299")),
+    saved("c3437-clock", "World Time v2", clock("c3437")),
+  ];
   return librarySchema.parse({
-    version: 1,
-    screens: [
-      screen("digital-clock", "Digital clock", "full", [clock("digital")]),
-      screen("analog-clock", "Analog clock", "full", [clock("analog")]),
-      screen("binary-clock", "Binary clock", "full", [clock("binary")]),
-      screen("word-clock", "Word clock", "full", [clock("word")]),
-      screen("c3551-clock", "C-3551", "full", [clock("c3551")]),
-      screen("c3299-clock", "World Time v1", "full", [clock("c3299")]),
-      screen("c3437-clock", "World Time v2", "full", [clock("c3437")]),
-      screen("weather", "Weather", "full", [weather]),
-      screen("headlines", "Headlines", "full", [news]),
-      screen("morning", "Morning", "hero", [clock("digital"), { ...weather, detail: "simple" }, news]),
-      screen("desk", "Desk", "columns", [clock("digital"), weather]),
+    version: 2,
+    widgets: [
+      ...clocks,
+      saved("weather", "Weather", weather),
+      saved("headlines", "Headlines", defaultWidget("news")),
+      saved("morning-2", "Weather 2", { ...weather, detail: "simple" }),
     ],
     playlists: [
-      playlist("clocks", "Clocks", 60, ["digital-clock", "analog-clock", "binary-clock", "word-clock", "c3551-clock", "c3299-clock", "c3437-clock"]),
-      playlist("morning-routine", "Morning", 60, ["morning", "weather", "headlines"]),
+      playlist("clocks", "Clocks", clocks.map(({ id }) => fullPage("clocks", id))),
+      playlist("morning-routine", "Morning", [
+        page("morning-routine-morning", 60, "hero", ["digital-clock", "morning-2", "headlines"]),
+        fullPage("morning-routine", "weather"),
+        fullPage("morning-routine", "headlines"),
+      ]),
+      playlist("desk", "Desk", [page("desk-page", 30, "columns", ["digital-clock", "weather"])]),
     ],
     devices: [],
     settings: {},

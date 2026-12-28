@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cityCodes, WORLD_CITIES } from "../../src/model/cities.ts";
-import { widgetSchema } from "../../src/model/screen.ts";
+import { widgetSchema } from "../../src/model/widget.ts";
 
 describe("world cities", () => {
   it("lists 48 cities and UTC, each in a zone the runtime knows", () => {

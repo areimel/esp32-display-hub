@@ -1,5 +1,6 @@
 import { vi } from "vitest";
-import type { Device, Library } from "../../src/model/library.ts";
+import type { Device, Library, Playlist } from "../../src/model/library.ts";
+import type { SavedWidget } from "../../src/model/widget.ts";
 import type { FoundService, Platform, RenderJob, Socket } from "../../src/ports.ts";
 import { parseAppMessage } from "../../src/protocol/codec.ts";
 import type { DeviceMessage } from "../../src/protocol/messages.ts";
@@ -10,27 +11,32 @@ export const TOKEN = "0123456789abcdef0123456789abcdef";
 export const CODE = "123456";
 const NONCE = "0".repeat(32);
 
-export const screen = (id: string) => ({
-  id, name: `Screen ${id}`, layout: "full" as const, theme: "dark" as const,
-  cells: [{ type: "text" as const, text: id, align: "center" as const }],
-});
+export const widget = (id: string, name = `Widget ${id}`): SavedWidget =>
+  ({ id, name, widget: { type: "text", text: id, align: "center" } });
 
-export const playlist = (id: string, screens: string[], seconds = 10) => ({
-  id, name: `List ${id}`, items: screens.map((screenId) => ({ id: `${id}-${screenId}`, screenId, seconds })),
+export const playlist = (id: string, widgets: string[], seconds = 10): Playlist => ({
+  id, name: `List ${id}`,
+  pages: widgets.map((widgetId) => ({ id: `${id}-${widgetId}`, layout: "full", seconds, cells: [{ widgetId, theme: "dark" }] })),
 });
 
 export const device = (id: string, patch: Partial<Device> = {}): Device => ({
   id, name: id, model: "fake", host: `${id}.local`, port: 7780,
-  panel: { w: 32, h: 32, round: false, mono: false }, brightness: 100, playlistId: "p1", ...patch,
+  panel: { w: 32, h: 32, round: false, mono: false }, brightness: 100, show: { kind: "playlist", id: "p1" }, ...patch,
 });
 
 export const library = (devices: Device[] = []): Library => ({
-  version: 1,
-  screens: [screen("a"), screen("b"), screen("c")],
+  version: 2,
+  widgets: [widget("a"), widget("b"), widget("c")],
   playlists: [playlist("p1", ["a", "b"]), playlist("p2", ["c", "a"])],
   devices,
   settings: { location: null, units: "metric", hour24: true, timeZone: null },
 });
+
+/** What a job draws in its first cell: a text widget's text, or the type of any other. */
+const drawn = ({ scene }: RenderJob): string => {
+  const first = scene.cells[0]?.widget;
+  return first?.type === "text" ? first.text : (first?.type ?? "");
+};
 
 /** A display at `host`, speaking the protocol. */
 export class FakeDisplay {
@@ -139,9 +145,9 @@ export class FakePlatform implements Platform {
     return display;
   }
 
-  /** Screens rendered, oldest first. */
+  /** Pictures rendered, oldest first. */
   get shown(): string[] {
-    return this.rendered.map((job) => job.screen.id);
+    return this.rendered.map(drawn);
   }
 
   announce(displays: FakeDisplay[]): void {
@@ -167,7 +173,7 @@ export class FakePlatform implements Platform {
   render = async (job: RenderJob) => {
     if (this.renderFails) throw new Error("boom");
     this.rendered.push(job);
-    const shade = (job.screen.id.charCodeAt(0) * 40) % 256;
+    const shade = (drawn(job).charCodeAt(0) * 40) % 256;
     return new Uint8ClampedArray(job.panel.w * job.panel.h * 4).fill(shade);
   };
   now = () => Date.now();

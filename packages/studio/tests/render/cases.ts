@@ -1,9 +1,12 @@
 import { createCanvas } from "@napi-rs/canvas";
-import { defaultWidget, type Screen, type Widget, type Loaded, type NewsFeed, type WidgetData, type WeatherNow } from "@display-hub/core";
+import { defaultWidget, type Scene, type ThemeId, type Widget, type Loaded, type NewsFeed, type WidgetData, type WeatherNow } from "@display-hub/core";
 import type { DrawEnv } from "../../src/render/index.ts";
 import { DATA, FEED, NOW } from "./harness.ts";
 
-export const full = (widget: Widget, theme: Screen["theme"] = "dark"): Screen => ({ id: "t", name: "t", layout: "full", theme, cells: [widget] });
+/** A scene of one theme. */
+export const uniform = (layout: Scene["layout"], widgets: (Widget | null)[], theme: ThemeId = "dark"): Scene =>
+  ({ layout, cells: widgets.map((widget) => widget && { widget, theme }) });
+export const full = (widget: Widget, theme: ThemeId = "dark"): Scene => uniform("full", [widget], theme);
 
 export function picture(): { src: string; images: DrawEnv["images"] } {
   const c = createCanvas(160, 100);

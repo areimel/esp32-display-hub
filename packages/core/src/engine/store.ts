@@ -1,4 +1,5 @@
 import { librarySchema, type Library } from "../model/library.ts";
+import { migrateLibrary } from "../model/migrate.ts";
 import type { Platform } from "../ports.ts";
 
 const SAVE_DELAY_MS = 500;
@@ -31,7 +32,7 @@ export class Store {
       return;
     }
     if (raw === null || raw === undefined) return;
-    const parsed = librarySchema.safeParse(raw);
+    const parsed = librarySchema.safeParse(migrateLibrary(raw));
     if (parsed.success) this.current = parsed.data;
     else {
       // Where it is wrong, never what it says: the document holds the user's location. The platform keeps a copy of the file.
