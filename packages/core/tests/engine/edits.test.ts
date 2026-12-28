@@ -58,5 +58,7 @@ describe("edits", () => {
 
   it("numbers repeated names", () => {
     expect(edits.uniqueName(library([device("Lamp")]), "Lamp")).toBe("Lamp 2");
+    expect(edits.uniqueName(library([device("Lamp")]), " lamp ")).toBe("lamp 2");
+    expect(edits.uniqueName(library(), "  ")).toBe("Display");
   });
 });

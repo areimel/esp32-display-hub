@@ -18,3 +18,4 @@ export * from "./protocol/frame.ts";
 export * from "./protocol/link.ts";
 export * from "./protocol/proof.ts";
 export { Hub } from "./engine/hub.ts";
+export * as edits from "./engine/edits.ts";

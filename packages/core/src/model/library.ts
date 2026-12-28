@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PAGES, MAX_SECONDS, MIN_SECONDS } from "./limits.ts";
 import { cellsMismatch, layoutIds, matchesLayout, savedWidgetSchema, themeIds } from "./widget.ts";
 
 /** One cell of a page: a saved widget and its colours; null is an empty cell. */
@@ -9,7 +10,7 @@ export const pageSchema = z
   .object({
     id: z.string().min(1),
     layout: z.enum(layoutIds),
-    seconds: z.number().int().min(5).max(86_400),
+    seconds: z.number().int().min(MIN_SECONDS).max(MAX_SECONDS),
     /** One entry per layout cell. */
     cells: z.array(cellSchema).max(4),
   })
@@ -19,7 +20,7 @@ export type Page = z.infer<typeof pageSchema>;
 export const playlistSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(60),
-  pages: z.array(pageSchema).max(100),
+  pages: z.array(pageSchema).max(MAX_PAGES),
 });
 export type Playlist = z.infer<typeof playlistSchema>;
 

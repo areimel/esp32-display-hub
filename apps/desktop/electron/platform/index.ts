@@ -22,7 +22,9 @@ export function createPlatform(render: RenderFrame, log: (message: string) => vo
   // An older version cannot read what this one saves, so the version 1 file is kept beside it.
   let backupOwed = false;
   const backUp = async (): Promise<void> => {
-    await copyOnce(libraryPath, join(dir, "library.v1.json"));
+    await copyOnce(libraryPath, join(dir, "library.v1.json")).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error; // the file has gone: nothing is left to protect
+    });
     backupOwed = false;
   };
   return {

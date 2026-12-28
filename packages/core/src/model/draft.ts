@@ -1,4 +1,5 @@
 import type { Device, Library, Playlist } from "./library.ts";
+import { devicesPlaying } from "./playlist.ts";
 import { defaultWidget, defaultWidgetName, savedWidgetSchema, type SavedWidget, type WidgetType } from "./widget.ts";
 
 // Pure edits of one saved widget, shared by the studio's editor and the command line.
@@ -8,18 +9,21 @@ export function newWidget(id: string, type: WidgetType, taken: readonly string[]
   return { id, name: uniqueName(defaultWidgetName(widget), taken), widget };
 }
 
-/** `base`, or `base 2`, `base 3`… when taken; never longer than the schema allows. */
+/** `base`, or `base 2`, `base 3`… when taken in any case; never longer than the schema allows. */
 export function uniqueName(base: string, taken: readonly string[]): string {
-  const used = new Set(taken);
+  const used = new Set(taken.map((name) => name.toLowerCase()));
   for (let n = 1; ; n++) {
     const suffix = n === 1 ? "" : ` ${n}`;
     const name = `${base.slice(0, 60 - suffix.length).trimEnd()}${suffix}`;
-    if (!used.has(name)) return name;
+    if (!used.has(name.toLowerCase())) return name;
   }
 }
 
+/** The name of a copy of `name`. */
+export const copyName = (name: string, taken: readonly string[]): string => uniqueName(`${name.slice(0, 55)} copy`, taken);
+
 export const copyWidget = (saved: SavedWidget, id: string, taken: readonly string[]): SavedWidget =>
-  ({ ...structuredClone(saved), id, name: uniqueName(`${saved.name.slice(0, 55)} copy`, taken) });
+  ({ ...structuredClone(saved), id, name: copyName(saved.name, taken) });
 
 /** Key order does not count, so a widget set back to what it was is not a change. */
 export function sameValue(a: unknown, b: unknown): boolean {
@@ -65,4 +69,23 @@ export function widgetUses(library: Library, widgetId: string): WidgetUses {
     return pages.length ? [{ playlist, pages }] : [];
   });
   return { playlists, devices: library.devices.filter(({ show }) => show?.kind === "widget" && show.id === widgetId) };
+}
+
+export interface DeletionEffects {
+  /** Playlists the widget is taken out of, and how many of their pages go because it was all they showed. */
+  playlists: { playlist: Playlist; pagesRemoved: number }[];
+  /** Displays left with nothing to show. */
+  devices: Device[];
+}
+
+/** What deleting a widget will change, by the rules of `deleteWidget` in engine/edits.ts. */
+export function deletionEffects(library: Library, widgetId: string): DeletionEffects {
+  const uses = widgetUses(library, widgetId);
+  const blank = new Set(uses.devices);
+  const playlists = uses.playlists.map(({ playlist, pages }) => {
+    const pagesRemoved = pages.filter((i) => playlist.pages[i]!.cells.every((cell) => !cell || cell.widgetId === widgetId)).length;
+    if (pagesRemoved === playlist.pages.length) devicesPlaying(library.devices, playlist.id).forEach((device) => blank.add(device));
+    return { playlist, pagesRemoved };
+  });
+  return { playlists, devices: library.devices.filter((device) => blank.has(device)) };
 }

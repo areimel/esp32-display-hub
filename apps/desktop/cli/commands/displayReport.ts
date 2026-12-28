@@ -13,6 +13,8 @@ export function displayReport(state: HubState, device: Device) {
   const status = state.status[device.id];
   const shown = showing(state, device.show);
   const playlist = shown?.kind === "playlist" ? state.library.playlists.find((p) => p.id === shown.id) : undefined;
+  // The status can still name a page of a playlist the display no longer plays.
+  const pageAt = playlist?.pages.findIndex((page) => page.id === status?.pageId) ?? -1;
   return {
     id: device.id,
     name: device.name,
@@ -22,7 +24,7 @@ export function displayReport(state: HubState, device: Device) {
     link: status?.link ?? "offline",
     showing: shown,
     /** The playlist page on the display now, counted from 1. */
-    page: playlist && status?.pageId ? { id: status.pageId, number: status.pageIndex + 1, of: playlist.pages.length } : null,
+    page: playlist && pageAt >= 0 ? { id: playlist.pages[pageAt]!.id, number: pageAt + 1, of: playlist.pages.length } : null,
     battery: status?.battery ?? null,
     charging: status?.charging ?? false,
     rssi: status?.rssi ?? null,

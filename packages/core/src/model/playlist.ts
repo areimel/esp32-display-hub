@@ -1,11 +1,10 @@
 import type { Device, Library, Page, PageCell, Playlist, Show } from "./library.ts";
+import { MAX_PAGES, MAX_SECONDS, MIN_SECONDS } from "./limits.ts";
 import { LAYOUTS, type LayoutId, type ThemeId } from "./widget.ts";
 
 // Pure edits of one playlist and its pages, shared by the studio and the command line.
 
-export const MIN_SECONDS = 5;
-export const MAX_SECONDS = 86_400;
-export const MAX_PAGES = 100;
+export { MAX_PAGES, MAX_SECONDS, MIN_SECONDS };
 export const PRESET_SECONDS = [15, 30, 60, 300] as const;
 
 /** Moves the item at `from` so it ends up at `to`. Out-of-range moves change nothing. */
@@ -58,6 +57,10 @@ export const setPageCell = (page: Page, index: number, cell: PageCell): Page =>
 
 /** The theme of the first filled cell, which a newly filled one takes. */
 export const pageTheme = (page: Page): ThemeId => page.cells.find((cell) => cell !== null)?.theme ?? "dark";
+
+/** A filled cell keeps its theme and a new one takes the page's, unless one is given. */
+export const fillCell = (page: Page, index: number, widgetId: string, theme?: ThemeId): Page =>
+  setPageCell(page, index, { widgetId, theme: theme ?? page.cells[index]?.theme ?? pageTheme(page) });
 
 /** Displays skip a page with nothing on it. */
 export const isPlayable = (page: Page): boolean => page.cells.some((cell) => cell !== null);

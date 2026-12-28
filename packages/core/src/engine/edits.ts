@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sameValue } from "../model/draft.ts";
+import { sameValue, uniqueName as freeName } from "../model/draft.ts";
 import {
   deviceSchema, playlistSchema, settingsSchema, type Device, type Library, type Page, type Playlist, type Settings,
 } from "../model/library.ts";
@@ -106,10 +106,5 @@ export function removeDevice(library: Library, id: string): Library {
 }
 
 /** `base`, numbered if another display already has that name. */
-export function uniqueName(library: Library, base: string): string {
-  const root = base.trim().slice(0, 56) || "Display";
-  const taken = new Set(library.devices.map((d) => d.name));
-  let name = root;
-  for (let n = 2; taken.has(name); n++) name = `${root} ${n}`;
-  return name;
-}
+export const uniqueName = (library: Library, base: string): string =>
+  freeName(base.trim() || "Display", library.devices.map((d) => d.name));

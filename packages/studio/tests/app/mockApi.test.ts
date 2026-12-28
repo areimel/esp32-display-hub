@@ -100,4 +100,12 @@ describe("mock hub", () => {
     expect(state.status[desk!.id]).toMatchObject({ pageId: null, pageIndex: 0 });
     await expect(api.updateDevice(desk!.id, { show: { kind: "playlist", id: "gone" } })).rejects.toThrow(/no longer/);
   });
+
+  it("applies the engine's checks to what is saved", async () => {
+    const api = createMockApi();
+    const { settings, playlists } = (await api.getState()).library;
+    await expect(api.saveSettings({ ...settings, timeZone: "Nowhere/At_All" })).rejects.toThrow("time zone");
+    const [first] = playlists;
+    await expect(api.savePlaylist({ ...first!, pages: [first!.pages[0]!, first!.pages[0]!] })).rejects.toThrow("share an id");
+  });
 });

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { device, library } from "../../../packages/core/tests/engine/fakes.ts";
 import { coverage, groups } from "../cli/table.ts";
+import { displayReport } from "../cli/commands/displayReport.ts";
 import { createRig, type Rig } from "./cliRig.ts";
 
 let rig: Rig;
@@ -47,7 +48,8 @@ describe("dhub basics", () => {
 
   it("finds by name without case, and lists ids when a name is shared", async () => {
     expect((await rig.json("widgets", "show", "widget A")).id).toBe("a");
-    await rig.json("widgets", "rename", "b", "widget A");
+    const library = (await rig.hub.getState()).library;
+    await rig.hub.saveWidget({ ...library.widgets[1]!, name: "widget A" }); // the app itself allows a shared name
     const result = await rig.dhub(["widgets", "show", "Widget a"]);
     expect(result.code).toBe(1);
     expect(result.err).toContain("a, b");
@@ -106,11 +108,22 @@ describe("dhub basics", () => {
     const { err, code } = await rig.dhub(["widgets", "delete", "b"]);
     expect(code).toBe(2);
     expect(err).toContain("Its cells are emptied in: List p1 (page 2); Solo (page 1).");
-    expect(err).toContain("Pages left empty are removed: List p1 (page 2); Solo (page 1).");
+    expect(err).toContain("Pages left empty are removed: List p1 (1 page); Solo (1 page).");
     expect(err).toContain("nothing to show: Kitchen.");
     await rig.json("widgets", "delete", "b", "--yes");
     const { library: left } = await rig.hub.getState();
     expect(left.playlists.map((p) => p.pages.length)).toEqual([1, 2, 0]);
+  });
+
+  it("reports no page for one that is not in the playlist the display plays", async () => {
+    await rig.json("playlists", "create", "Solo", "b");
+    const state = await rig.hub.getState();
+    const status = { ...state.status.d1!, link: "offline" as const, pageId: "p1-b", pageIndex: 2 };
+    const [kitchen] = state.library.devices;
+    const solo = state.library.playlists.at(-1)!;
+    const stale = { ...state, status: { d1: status } };
+    expect(displayReport(stale, { ...kitchen!, show: { kind: "playlist", id: solo.id } }).page).toBeNull();
+    expect(displayReport(stale, kitchen!).page).toEqual({ id: "p1-b", number: 2, of: 2 });
   });
 
   it("previews a widget or a page at a display's size or a given one, from the folder it was run in", async () => {

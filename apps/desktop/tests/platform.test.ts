@@ -116,6 +116,21 @@ describe("library file", () => {
     }
   });
 
+  it("saves again when the version 1 file it still owes a copy of has gone", async () => {
+    await writeFile(file("library.json"), old);
+    const host = platform();
+    await chmod(userData.dir, 0o500);
+    try {
+      const library = await host.loadLibrary();
+      await chmod(userData.dir, 0o700);
+      await rm(file("library.json"));
+      await host.saveLibrary(library as Parameters<typeof host.saveLibrary>[0]);
+      expect(await files()).toEqual(["library.json"]);
+    } finally {
+      await chmod(userData.dir, 0o700);
+    }
+  });
+
   it("sets a corrupt or invalid file aside, without a copy or its contents in the log", async () => {
     for (const content of ['{"version": 1, "secret-place"', '{"version": 1, "screens": "secret-place"}']) {
       await writeFile(file("library.json"), content);

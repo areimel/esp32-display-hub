@@ -1,15 +1,12 @@
 import {
-  defaultWidget, deviceSchema, isPlayable, playlistSchema, sameValue, savedWidgetSchema, settingsSchema,
-  type Device, type DeviceStatus, type HubApi, type HubState, type Library, type Page, type WidgetData,
+  defaultWidget, edits, isPlayable,
+  type Device, type DeviceStatus, type HubApi, type HubState, type Library, type WidgetData,
 } from "@display-hub/core";
 import { starterLibrary } from "@/render";
 import { mockDevice, mockDevices, mockFound, mockNews, mockPlaces, mockWeather, offlineStatus, onlineStatus } from "./mockData";
 
 export const MOCK_PAIR_CODE = "123456";
 const CODE_SECONDS = 120;
-
-const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
-  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
 
 /** Fills in sample data for whatever the library shows. */
 function sampleData(library: Library): WidgetData {
@@ -32,22 +29,6 @@ function statusAt(library: Library, device: Device, base: DeviceStatus, by = 0):
   const at = Math.max(0, playable.findIndex((p) => p.id === base.pageId));
   const page = playable[(((at + by) % playable.length) + playable.length) % playable.length]!;
   return { ...base, pageId: base.link === "online" ? page.id : null, pageIndex: pages.indexOf(page) };
-}
-
-/** The same edit the engine makes: cells empty, pages left empty go, displays showing it go blank. */
-function withoutWidget(library: Library, id: string): Library {
-  const uses = (page: Page) => page.cells.some((cell) => cell?.widgetId === id);
-  const clear = (page: Page): Page[] => {
-    if (!uses(page)) return [page];
-    const next = { ...page, cells: page.cells.map((cell) => (cell?.widgetId === id ? null : cell)) };
-    return isPlayable(next) ? [next] : [];
-  };
-  return {
-    ...library,
-    widgets: library.widgets.filter((w) => w.id !== id),
-    playlists: library.playlists.map((p) => (p.pages.some(uses) ? { ...p, pages: p.pages.flatMap(clear) } : p)),
-    devices: library.devices.map((d) => (d.show?.kind === "widget" && d.show.id === id ? { ...d, show: null } : d)),
-  };
 }
 
 /** An in-memory hub with sample displays. Nothing leaves the page. */
@@ -95,41 +76,24 @@ export function createMockApi(): HubApi {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    // The library edits are the engine's own.
     async saveWidget(widget) {
-      const next = savedWidgetSchema.parse(widget);
-      const old = lib().widgets.find((w) => w.id === next.id)?.widget;
-      // Unchanged options keep their object, as in the engine, so a rename redraws nothing.
-      if (old && sameValue(old, next.widget)) next.widget = old;
-      commit({ ...lib(), widgets: upsert(lib().widgets, next) });
+      commit(edits.saveWidget(lib(), widget));
     },
     async deleteWidget(id) {
-      commit(withoutWidget(lib(), id));
+      commit(edits.deleteWidget(lib(), id));
     },
     async savePlaylist(playlist) {
-      const next = playlistSchema.parse(playlist);
-      const known = new Set(lib().widgets.map((w) => w.id));
-      if (next.pages.some((page) => page.cells.some((cell) => cell && !known.has(cell.widgetId)))) {
-        throw new Error("That playlist uses a widget that no longer exists");
-      }
-      commit({ ...lib(), playlists: upsert(lib().playlists, next) });
+      commit(edits.savePlaylist(lib(), playlist));
     },
     async deletePlaylist(id) {
-      commit({
-        ...lib(),
-        playlists: lib().playlists.filter((p) => p.id !== id),
-        devices: lib().devices.map((d) => (d.show?.kind === "playlist" && d.show.id === id ? { ...d, show: null } : d)),
-      });
+      commit(edits.deletePlaylist(lib(), id));
     },
     async saveSettings(settings) {
-      commit({ ...lib(), settings: settingsSchema.parse(settings) });
+      commit(edits.saveSettings(lib(), settings));
     },
     async updateDevice(id, patch) {
-      const parsed = deviceSchema.safeParse({ ...find(id), ...patch });
-      if (!parsed.success) throw new Error("A display needs a name of 1 to 60 characters");
-      const { show } = patch;
-      const choices = show?.kind === "widget" ? lib().widgets : lib().playlists;
-      if (show && !choices.some((c) => c.id === show.id)) throw new Error(`That ${show.kind} no longer exists`);
-      commit({ ...lib(), devices: upsert(lib().devices, parsed.data) });
+      commit(edits.updateDevice(lib(), id, patch));
     },
     async startPairing({ host, port }) {
       const found = state.found.find((f) => f.host === host && f.port === port);
@@ -154,7 +118,7 @@ export function createMockApi(): HubApi {
         found: state.found.filter((f) => f.id !== device.id),
         status: { ...state.status, [device.id]: onlineStatus() },
       });
-      commit({ ...lib(), devices: upsert(lib().devices, device) });
+      commit(edits.addDevice(lib(), device));
       return { ok: true, device };
     },
     async cancelPairing() {
@@ -163,7 +127,7 @@ export function createMockApi(): HubApi {
     async removeDevice(id) {
       const { model, host, port, panel } = find(id);
       publish({ found: [...state.found, { id, name: `displayhub-${id.slice(-4)}`, model, host, port, panel, paired: false }] });
-      commit({ ...lib(), devices: lib().devices.filter((d) => d.id !== id) });
+      commit(edits.removeDevice(lib(), id));
     },
     async identifyDevice(id) {
       if (state.status[id]?.link !== "online") throw new Error(`${find(id).name} is offline`);

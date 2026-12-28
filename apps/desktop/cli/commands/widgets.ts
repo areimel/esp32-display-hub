@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
-  copyWidget, defaultWidgetName, isPlayable, newWidget, savedWidgetSchema, themeIds, uniqueName, widgetProblems, widgetScene, widgetUses,
+  copyWidget, defaultWidgetName, deletionEffects, newWidget, savedWidgetSchema, themeIds, uniqueName, widgetProblems, widgetScene, widgetUses,
   type HubState, type Library, type SavedWidget,
 } from "@display-hub/core";
 import { requireYes, UsageError, type Command, type Context, type Group, type Output } from "../command.ts";
@@ -24,7 +24,8 @@ async function store(context: Context, saved: SavedWidget, text: string): Promis
   if (old && old.widget.type !== saved.widget.type) {
     throw new Error(`${visible(old.name)} is a ${old.widget.type} widget, and a widget's type cannot change. Make a new one.`);
   }
-  if (saved.name !== old?.name && library.widgets.some((w) => w.id !== saved.id && w.name === saved.name)) {
+  const wanted = saved.name.trim().toLowerCase();
+  if (saved.name !== old?.name && library.widgets.some((w) => w.id !== saved.id && w.name.toLowerCase() === wanted)) {
     throw new Error(`There is already a widget called "${visible(saved.name)}". Choose another name, or keep its id to replace it.`);
   }
   await context.client.hub.saveWidget(saved);
@@ -79,24 +80,16 @@ async function saveFile(context: Context): Promise<Output> {
 
 /** What deleting a widget changes, in words. */
 function deletion(library: Library, saved: SavedWidget): string {
-  const { playlists, devices } = widgetUses(library, saved.id);
-  const onPages = playlists.map(({ playlist, pages }) =>
+  const onPages = widgetUses(library, saved.id).playlists.map(({ playlist, pages }) =>
     `${visible(playlist.name)} (page ${pages.map((i) => i + 1).join(", ")})`);
-  const removed: string[] = [];
-  const blank = [...devices];
-  for (const { playlist, pages } of playlists) {
-    const goes = pages.filter((i) => playlist.pages[i]!.cells.every((cell) => !cell || cell.widgetId === saved.id));
-    if (!goes.length) continue;
-    removed.push(`${visible(playlist.name)} (page ${goes.map((i) => i + 1).join(", ")})`);
-    if (playlist.pages.every((page, i) => goes.includes(i) || !isPlayable(page))) {
-      blank.push(...library.devices.filter(({ show }) => show?.kind === "playlist" && show.id === playlist.id));
-    }
-  }
+  const { playlists, devices } = deletionEffects(library, saved.id);
+  const removed = playlists.flatMap(({ playlist, pagesRemoved }) =>
+    (pagesRemoved ? [`${visible(playlist.name)} (${pagesRemoved} ${pagesRemoved === 1 ? "page" : "pages"})`] : []));
   return [
     `This deletes the widget ${visible(saved.name)}.`,
     onPages.length ? `Its cells are emptied in: ${onPages.join("; ")}.` : "",
     removed.length ? `Pages left empty are removed: ${removed.join("; ")}.` : "",
-    blank.length ? `These displays are left with nothing to show: ${listed(blank)}.` : "",
+    devices.length ? `These displays are left with nothing to show: ${listed(devices)}.` : "",
   ].filter(Boolean).join(" ");
 }
 

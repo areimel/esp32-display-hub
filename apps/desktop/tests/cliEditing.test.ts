@@ -33,6 +33,9 @@ describe("dhub widgets", () => {
       expect((await rig.dhub(["widgets", ...argv])).code, argv.join(" ")).toBe(2);
     }
     expect(await rig.dhub(["widgets", "create", "news", "--option", "count=20"])).toMatchObject({ code: 1, err: expect.stringContaining("between 1 and 8") });
+    expect((await rig.json("widgets", "create", "text", "--name", "widget A")).name).toBe("widget A 2");
+    await rig.json("widgets", "delete", "widget A 2", "--yes");
+    expect(await rig.dhub(["widgets", "rename", "a", "widget B"])).toMatchObject({ code: 1, err: expect.stringContaining("already") });
     expect(await rig.dhub(["widgets", "rename", "a", "Widget b"])).toMatchObject({ code: 1, err: expect.stringContaining("already") });
     const retyped = JSON.stringify({ id: "a", name: "Widget a", widget: { type: "date" } });
     expect(await rig.dhub(["widgets", "save", "-"], { stdin: async () => retyped })).toMatchObject({ code: 1, err: expect.stringContaining("type cannot change") });
@@ -85,6 +88,17 @@ describe("dhub playlists and settings", () => {
     }
     expect((await rig.dhub(["playlists", "layout", "Desk", "1", "full"])).out).toContain("Dropped: Widget c");
     expect((await rig.json("playlists", "cell", "Desk", "1", "1", "empty")).pages[0].cells).toEqual([null]);
+  });
+
+  it("lets a widget called Empty go in a cell", async () => {
+    const named = await rig.json("widgets", "create", "text", "--name", "Empty");
+    await rig.json("playlists", "create", "Desk", "a");
+    for (const ref of ["empty", named.id]) {
+      expect((await rig.json("playlists", "cell", "Desk", "1", "1", ref)).pages[0].cells).toMatchObject([{ widgetId: named.id }]);
+    }
+    await rig.json("widgets", "delete", "Empty", "--yes");
+    await rig.json("playlists", "add", "Desk", "a");
+    expect((await rig.json("playlists", "cell", "Desk", "1", "1", "Empty")).pages[0].cells).toEqual([null]);
   });
 
   it("sets settings, and asks when a place name is shared", async () => {

@@ -1,7 +1,7 @@
 import { visible } from "../safe.ts";
 import { randomUUID } from "node:crypto";
 import {
-  addPages, copyPlaylist, devicesPlaying, formatDuration, loopSeconds, MAX_PAGES, moveItem, uniqueName, widgetPages,
+  addPages, copyName, copyPlaylist, devicesPlaying, formatDuration, loopSeconds, MAX_PAGES, moveItem, uniqueName, widgetPages,
   type HubState, type Playlist,
 } from "@display-hub/core";
 import { requireYes, type Context, type Group } from "../command.ts";
@@ -84,7 +84,8 @@ export const playlists: Group = {
       options: { name: { type: "string" } },
       async run(context) {
         const [playlist, state] = await withTarget(context, findPlaylist);
-        const name = uniqueName(context.text("name")?.trim() ?? `${playlist.name.slice(0, 55)} copy`, names(state));
+        const given = context.text("name")?.trim();
+        const name = given === undefined ? copyName(playlist.name, names(state)) : uniqueName(given, names(state));
         return save(context, state, copyPlaylist(playlist, name, randomUUID));
       },
     },

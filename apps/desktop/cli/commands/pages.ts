@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  addPages, LAYOUTS, layoutIds, MAX_PAGES, newPage, pageScene, pageTheme, setPageCell, setPageLayout, themeIds,
+  addPages, fillCell, LAYOUTS, layoutIds, MAX_PAGES, newPage, pageScene, setPageCell, setPageLayout, themeIds,
   type LayoutId,
 } from "@display-hub/core";
 import { UsageError, wholeNumber, type Command, type Context, type Output } from "../command.ts";
@@ -41,14 +41,16 @@ async function changeLayout(context: Context): Promise<Output> {
 async function setCell(context: Context): Promise<Output> {
   const theme = themeFrom(context);
   const ref = context.arg(3);
-  const empty = ref.toLowerCase() === "empty";
-  if (empty && theme) throw new UsageError("An empty cell has no theme.");
   return edit(context, (playlist, state) => {
+    // A widget may be called "Empty"; it wins over the keyword.
+    const word = ref.toLowerCase();
+    const empty = word === "empty" && !state.library.widgets.some((w) => w.id === ref || w.name.toLowerCase() === word);
+    if (empty && theme) throw new UsageError("An empty cell has no theme.");
     const index = position(playlist, context.arg(1));
     const page = playlist.pages[index]!;
     const cell = wholeNumber(context.arg(2), "The cell", 1, page.cells.length) - 1;
-    const next = empty ? null : { widgetId: findWidget(state, ref).id, theme: theme ?? page.cells[cell]?.theme ?? pageTheme(page) };
-    return replacePage(playlist, index, setPageCell(page, cell, next));
+    const next = empty ? setPageCell(page, cell, null) : fillCell(page, cell, findWidget(state, ref).id, theme);
+    return replacePage(playlist, index, next);
   });
 }
 

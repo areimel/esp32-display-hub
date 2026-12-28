@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pageSchema, type Playlist } from "../../src/model/library.ts";
 import {
-  addPages, copyPlaylist, devicesPlaying, formatDuration, isPlayable, loopSeconds, MAX_PAGES, moveItem, newPage, pageLabel, pageTheme,
+  addPages, copyPlaylist, devicesPlaying, fillCell, formatDuration, isPlayable, loopSeconds, MAX_PAGES, moveItem, newPage, pageLabel, pageTheme,
   parseDuration, setPageCell, setPageLayout, showLabel, splitDuration, widgetPages,
 } from "../../src/model/playlist.ts";
 import { layoutIds } from "../../src/model/widget.ts";
@@ -56,6 +56,13 @@ describe("page logic", () => {
   it("takes its theme from the first filled cell", () => {
     expect(pageTheme(newPage("x"))).toBe("dark");
     expect(pageTheme(setPageCell(newPage("x", "rows"), 1, cell("a", "light")))).toBe("light");
+  });
+  it("fills a cell with its own theme, the page's, or the one given", () => {
+    const page = setPageCell(newPage("x", "hero"), 1, cell("a", "light"));
+    expect(fillCell(page, 0, "b").cells[0]).toEqual(cell("b", "light"));
+    expect(fillCell(setPageCell(page, 2, cell("c")), 2, "b").cells[2]).toEqual(cell("b"));
+    expect(fillCell(page, 1, "b", "dark").cells[1]).toEqual(cell("b"));
+    expect(fillCell(newPage("y"), 0, "b").cells[0]).toEqual(cell("b"));
   });
   it("labels pages and what a display shows", () => {
     const lib = library();
