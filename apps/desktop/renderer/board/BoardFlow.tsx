@@ -1,3 +1,5 @@
+import type { PairHelp } from "@/app/App";
+import { SetupSteps } from "@/pages/add/SetupSteps";
 import { Button } from "@/ui/button";
 import { InstallStep } from "./InstallStep.tsx";
 import { JobProgress } from "./JobProgress.tsx";
@@ -19,7 +21,43 @@ const Actions = () => (
   </div>
 );
 
-function Step({ flow }: { flow: Flow }) {
+/** Which of the four numbered steps the flow is on. */
+function stepNumber({ stage, job, progress }: Flow): 1 | 2 | 3 | 4 {
+  // A job, ours or one from `dhub`, says more than the form it was started from.
+  if (job === "wifi" || progress?.step === "wifi") return 3;
+  if (job || progress) return 2;
+  return { idle: 1, port: 1, install: 2, wifi: 3, done: 3, joined: 4 }[stage] as 1 | 2 | 3 | 4;
+}
+
+/**
+ * The found displays that can be the board that just joined. Display Hub reports no address over
+ * USB, so after an install the board's name is matched against the found models; after WiFi alone
+ * there is nothing to match, and only a lone new display is offered.
+ */
+function joinedMatches(found: PairHelp["found"], flow: Flow): PairHelp["found"] {
+  const fresh = found.filter((device) => !device.paired);
+  const url = flow.joined?.url;
+  if (url && URL.canParse(url)) return fresh.filter((device) => device.host === new URL(url).hostname);
+  if (flow.installed) return fresh.filter((device) => device.model === flow.installed?.board);
+  return fresh.length === 1 ? fresh : [];
+}
+
+function PairNow({ flow, help }: { flow: Flow; help: PairHelp }) {
+  const matches = joinedMatches(help.found, flow);
+  if (!matches.length) return <p className="text-sm">It will appear in the list on this page shortly.</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {matches.map(({ id, model, host, port }) => (
+        <li key={id} className="flex items-center justify-between gap-3 text-sm">
+          <span>{model} at {host}</span>
+          <Button size="sm" aria-label={`Pair ${model} at ${host}`} onClick={() => help.pair({ host, port, label: `Your ${model}` })}>Pair</Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Step({ flow, help }: { flow: Flow; help: PairHelp }) {
   if (flow.job || flow.progress) return <JobProgress flow={flow} />;
   if (flow.stage === "port") return <PortStep flow={flow} />;
   if (flow.stage === "install") return <InstallStep flow={flow} />;
@@ -45,8 +83,9 @@ function Step({ flow }: { flow: Flow }) {
       <>
         {flow.installed && <Installed installed={flow.installed} />}
         <p role="status" className="text-sm">
-          <strong>{board}</strong> is on <strong>{network}</strong>{url ? ` (${url})` : ""}. It appears under found displays shortly.
+          <strong>{board}</strong> is on <strong>{network}</strong>{url ? ` (${url})` : ""}.
         </p>
+        <PairNow flow={flow} help={help} />
         <Actions />
       </>
     );
@@ -55,12 +94,13 @@ function Step({ flow }: { flow: Flow }) {
 }
 
 /** Puts Display Hub and WiFi on a board over its USB cable. */
-export function BoardFlow() {
+export function BoardFlow(help: PairHelp) {
   const flow = useFlow();
   return (
-    <section aria-label="Board setup over USB" className="flex max-w-md flex-col gap-3">
-      <p className="text-sm text-muted-foreground">Plug it into this computer by USB to install Display Hub and put it on your WiFi network.</p>
-      <Step flow={flow} />
+    <section aria-label="Board setup over USB" className="flex flex-col gap-3">
+      <SetupSteps current={stepNumber(flow)}>
+        <Step flow={flow} help={help} />
+      </SetupSteps>
     </section>
   );
 }

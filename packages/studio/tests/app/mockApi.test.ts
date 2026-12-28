@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { librarySchema, type HubState } from "@display-hub/core";
+import { defaultWidget, librarySchema, type Device, type HubState } from "@display-hub/core";
 import { createMockApi, MOCK_PAIR_CODE } from "@/dev/mockApi";
 
 const target = { host: "192.168.1.57", port: 7780 };
+const playlistOf = (device: Device): string => {
+  if (device.show?.kind !== "playlist") throw new Error(`${device.name} has no playlist`);
+  return device.show.id;
+};
 
 describe("mock hub", () => {
   it("starts with a valid library, three displays and data", async () => {
@@ -39,18 +43,61 @@ describe("mock hub", () => {
     const [desk] = (await api.getState()).library.devices;
     await api.stepDevice(desk!.id, -1);
     const state = await api.getState();
-    const playlist = state.library.playlists.find((p) => p.id === desk!.playlistId)!;
-    expect(state.status[desk!.id]!.itemIndex).toBe(playlist.items.length - 1);
-    expect(state.status[desk!.id]!.screenId).toBe(playlist.items.at(-1)!.screenId);
+    const { pages } = state.library.playlists.find((p) => p.id === playlistOf(desk!))!;
+    expect(state.status[desk!.id]).toMatchObject({ pageIndex: pages.length - 1, pageId: pages.at(-1)!.id });
   });
 
   it("drops a deleted playlist from displays and rejects a bad name", async () => {
     const api = createMockApi();
     const [desk] = (await api.getState()).library.devices;
     await expect(api.updateDevice(desk!.id, { name: " " })).rejects.toThrow(/name/);
-    await api.deletePlaylist(desk!.playlistId!);
+    await api.deletePlaylist(playlistOf(desk!));
     const state = await api.getState();
-    expect(state.library.devices[0]!.playlistId).toBeNull();
-    expect(state.status[desk!.id]!.screenId).toBeNull();
+    expect(state.library.devices[0]!.show).toBeNull();
+    expect(state.status[desk!.id]!.pageId).toBeNull();
+  });
+
+  it("saves a widget, and keeps its options object when only the name changes", async () => {
+    const api = createMockApi();
+    const [first] = (await api.getState()).library.widgets;
+    await api.saveWidget({ ...first!, name: "Renamed", widget: { ...first!.widget } });
+    await api.saveWidget({ id: "new", name: "Note", widget: defaultWidget("text") });
+    const { widgets } = (await api.getState()).library;
+    expect(widgets[0]!.name).toBe("Renamed");
+    expect(widgets[0]!.widget).toBe(first!.widget);
+    expect(widgets.at(-1)!.id).toBe("new");
+  });
+
+  it("empties a deleted widget's cells and blanks the display showing it", async () => {
+    const api = createMockApi();
+    const [, hall] = (await api.getState()).library.devices;
+    const id = hall!.show!.id;
+    await api.saveWidget({ id: "note", name: "Note", widget: defaultWidget("text") });
+    const cell = (widgetId: string) => ({ widgetId, theme: "dark" as const });
+    await api.savePlaylist({
+      id: "mix", name: "Mix", pages: [
+        { id: "both", layout: "columns", seconds: 30, cells: [cell(id), cell("note")] },
+        { id: "alone", layout: "full", seconds: 30, cells: [cell(id)] },
+      ],
+    });
+    await api.deleteWidget(id);
+    const { library } = await api.getState();
+    expect(library.devices[1]!.show).toBeNull();
+    expect(library.widgets.some((w) => w.id === id)).toBe(false);
+    expect(library.playlists.find((p) => p.id === "mix")!.pages).toEqual([
+      { id: "both", layout: "columns", seconds: 30, cells: [null, cell("note")] },
+    ]);
+  });
+
+  it("sets what a display shows and refuses something that is not there", async () => {
+    const api = createMockApi();
+    const [desk] = (await api.getState()).library.devices;
+    const [widget] = (await api.getState()).library.widgets;
+    const show = { kind: "widget" as const, id: widget!.id, theme: "light" as const };
+    await api.updateDevice(desk!.id, { show });
+    const state = await api.getState();
+    expect(state.library.devices[0]!.show).toEqual(show);
+    expect(state.status[desk!.id]).toMatchObject({ pageId: null, pageIndex: 0 });
+    await expect(api.updateDevice(desk!.id, { show: { kind: "playlist", id: "gone" } })).rejects.toThrow(/no longer/);
   });
 });

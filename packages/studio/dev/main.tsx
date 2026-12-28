@@ -8,7 +8,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App
       api={api}
-      extras={{ wifiSetup: <p className="text-sm text-muted-foreground">Sample data. The code for pairing is 123456.</p> }}
+      extras={{ boardSetup: () => <p className="text-sm text-muted-foreground">Sample data. The code for pairing is 123456.</p> }}
     />
   </StrictMode>,
 );

@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { DEFAULT_PORT, showLabel, themeIds, type FoundDevice, type HubState, type Show } from "@display-hub/core";
-import { parseTarget } from "@display-hub/studio/devices";
+import { parseTarget } from "@display-hub/studio/address";
 import { requireYes, UsageError, wholeNumber, type Context, type Group, type Output } from "../command.ts";
 import { find, findDisplay, findPlaylist, findWidget, withTarget } from "../find.ts";
 import { table } from "../output.ts";

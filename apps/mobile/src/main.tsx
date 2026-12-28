@@ -16,7 +16,7 @@ createRoot(document.getElementById("root")!).render(
       <div className="shell-app">
         <App
           api={api}
-          extras={{ wifiSetup: <p className="text-sm text-muted-foreground">Not available in this preview. To try pairing a sample display, use the code {MOCK_PAIR_CODE}.</p> }}
+          extras={{ boardSetup: () => <p className="text-sm text-muted-foreground">Not available in this preview. To try pairing a sample display, use the code {MOCK_PAIR_CODE}.</p> }}
         />
       </div>
     </div>

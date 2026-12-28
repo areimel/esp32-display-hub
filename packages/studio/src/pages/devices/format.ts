@@ -1,4 +1,5 @@
-import type { Device, DeviceStatus, Library, LinkState, Screen } from "@display-hub/core";
+import type { Device, DeviceStatus, LinkState, Playlist } from "@display-hub/core";
+import { describePanel } from "../../components/panels";
 
 export const linkWords: Record<LinkState, string> = {
   online: "Online",
@@ -11,36 +12,23 @@ export const wifiWords = (rssi: number): string => (rssi >= -60 ? "strong" : rss
 
 export const brightnessPercent = (value: number): number => Math.max(1, Math.round((value / 255) * 100));
 
-/** Battery and Wi-Fi in a sentence; empty when the display reports neither. */
+/** The battery when the display has one, else its Wi-Fi while online; empty when neither is known. */
 export function healthWords(status: DeviceStatus | undefined): string {
-  const parts: string[] = [];
   if (status && status.battery !== null && status.battery >= 0) {
-    parts.push(`Battery ${status.battery}%${status.charging ? ", charging" : ""}`);
+    return `Battery ${status.battery}%${status.charging ? ", charging" : ""}`;
   }
-  if (status?.link === "online" && status.rssi !== null) parts.push(`Wi-Fi ${wifiWords(status.rssi)}`);
-  return parts.join(". ");
+  return status?.link === "online" && status.rssi !== null ? `Wi-Fi ${wifiWords(status.rssi)}` : "";
 }
 
-/** The screen on a display now, or, while it is away, the one its playlist would show. */
-export function shownScreen(library: Library, device: Device, status: DeviceStatus | undefined): Screen | null {
-  const items = library.playlists.find((p) => p.id === device.playlistId)?.items ?? [];
-  const id = status?.screenId ?? items[status?.itemIndex ?? 0]?.screenId ?? items[0]?.screenId;
-  return library.screens.find((s) => s.id === id) ?? null;
+/** A display's one status line: its link, what it is, and its health. */
+export function statusLine(device: Pick<Device, "model" | "panel">, status: DeviceStatus | undefined): string {
+  return [linkWords[status?.link ?? "offline"], `${device.model}, ${describePanel(device.panel)}`, healthWords(status)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
-export const DEFAULT_PORT_TEXT = "7780";
-
-/** A typed address as a pairing target, or what is wrong with it. */
-export function parseTarget(host: string, port: string): { host: string; port: number } | { error: string } {
-  let name = host.trim().replace(/^(ws|http)s?:\/\//, "").replace(/\/.*$/, "");
-  let portText = port.trim();
-  const inline = /^([^:]+):(\d+)$/.exec(name);
-  if (inline) {
-    name = inline[1]!;
-    portText ||= inline[2]!;
-  }
-  if (!name || /\s/.test(name)) return { error: "Enter the display's address, such as 192.168.1.50." };
-  const number = Number(portText || DEFAULT_PORT_TEXT);
-  if (!Number.isInteger(number) || number < 1 || number > 65_535) return { error: "The port is a number from 1 to 65535." };
-  return { host: name, port: number };
+/** "2 of 7": the page a display is on; null until it says which. */
+export function pagePosition(playlist: Playlist, status: DeviceStatus | undefined): string | null {
+  const at = playlist.pages.findIndex((page) => page.id === status?.pageId);
+  return at < 0 ? null : `${at + 1} of ${playlist.pages.length}`;
 }

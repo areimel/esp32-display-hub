@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { newPage, type Playlist } from "@display-hub/core";
 import { pageFromHash } from "@/app/nav";
-import { brightnessPercent, healthWords, parseTarget } from "@/pages/devices/format";
-import { countdown } from "@/pages/devices/PairingSteps";
+import { parseTarget } from "@/pages/add/address";
+import { brightnessPercent, pagePosition, statusLine } from "@/pages/devices/format";
+import { countdown } from "@/pages/add/PairingSteps";
 import { offlineStatus, onlineStatus } from "@/dev/mockData";
 
 describe("parseTarget", () => {
@@ -19,10 +21,21 @@ describe("parseTarget", () => {
 });
 
 describe("device words", () => {
-  it("reports only what is known", () => {
-    expect(healthWords(onlineStatus(null, { battery: 76, charging: true, rssi: -67 }))).toBe("Battery 76%, charging. Wi-Fi fair");
-    expect(healthWords(offlineStatus())).toBe("");
-    expect(healthWords(undefined)).toBe("");
+  const device = { model: "CYD", panel: { w: 320, h: 240, round: false, mono: false } };
+
+  it("says the battery when there is one, else the Wi-Fi, and only what is known", () => {
+    expect(statusLine(device, onlineStatus({ battery: 76, charging: true, rssi: -67 }))).toBe("Online · CYD, 320×240 · Battery 76%, charging");
+    expect(statusLine(device, onlineStatus({ rssi: -67 }))).toBe("Online · CYD, 320×240 · Wi-Fi fair");
+    expect(statusLine(device, offlineStatus({ battery: 41 }))).toBe("Offline · CYD, 320×240 · Battery 41%");
+    expect(statusLine(device, offlineStatus())).toBe("Offline · CYD, 320×240");
+    expect(statusLine(device, undefined)).toBe("Offline · CYD, 320×240");
+  });
+
+  it("counts the page a display is on among all of them", () => {
+    const playlist: Playlist = { id: "p", name: "P", pages: [newPage("a"), newPage("b"), newPage("c")] };
+    expect(pagePosition(playlist, onlineStatus({ pageId: "b", pageIndex: 1 }))).toBe("2 of 3");
+    expect(pagePosition(playlist, onlineStatus())).toBeNull();
+    expect(pagePosition({ ...playlist, pages: [] }, undefined)).toBeNull();
   });
 
   it("formats brightness, countdown and page", () => {
