@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readJson, writeAtomic } from "../electron/platform/files.ts";
+import { copyOnce, readJson, writeAtomic } from "../electron/platform/files.ts";
 import { createSecretStore, type Cipher } from "../electron/platform/secretStore.ts";
 
 let dir: string;
@@ -21,6 +21,18 @@ describe("atomic JSON files", () => {
     await Promise.all([1, 2, 3, 4, 5].map((n) => writeAtomic(path, JSON.stringify({ n }))));
     expect(await readJson(path, parse, vi.fn())).toEqual({ n: 5 });
     expect(await readdir(join(dir, "sub"))).toEqual(["library.json"]);
+  });
+
+  it("copies a file once, and never over an earlier copy", async () => {
+    const path = join(dir, "library.json");
+    const copy = join(dir, "library.v1.json");
+    await writeFile(path, "first");
+    await copyOnce(path, copy);
+    await writeFile(path, "second");
+    await copyOnce(path, copy);
+    expect(await readFile(copy, "utf8")).toBe("first");
+    expect((await readdir(dir)).sort()).toEqual(["library.json", "library.v1.json"]);
+    await expect(copyOnce(join(dir, "none"), join(dir, "other"))).rejects.toThrow("ENOENT");
   });
 
   it("keeps an unreadable file as .bad and logs without its contents", async () => {

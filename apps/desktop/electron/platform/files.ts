@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { constants } from "node:fs";
+import { copyFile, link, mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 
 /** One write at a time per file, so the last save asked for is the one left on disk. */
@@ -26,6 +27,32 @@ export function writeAtomic(path: string, content: string | Uint8Array, mode = 0
   const next = (chains.get(path) ?? Promise.resolve()).then(write, write);
   chains.set(path, next.catch(() => undefined));
   return next;
+}
+
+/**
+ * Copies a file to `to`, unless something is there already: that one is kept. The copy goes to a
+ * temp file first and is then linked into place, so a crash never leaves half of one under `to`.
+ */
+export async function copyOnce(from: string, to: string): Promise<void> {
+  const temp = `${to}.${randomUUID()}.tmp`;
+  const taken = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "EEXIST";
+  try {
+    await copyFile(from, temp);
+    const handle = await open(temp, "r+");
+    try {
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await link(temp, to).catch(async (error: unknown) => {
+      // Not every file system has hard links.
+      if (!taken(error)) await copyFile(temp, to, constants.COPYFILE_EXCL);
+    });
+  } catch (error) {
+    if (!taken(error)) throw error;
+  } finally {
+    await rm(temp, { force: true });
+  }
 }
 
 /**

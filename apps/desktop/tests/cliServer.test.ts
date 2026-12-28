@@ -14,7 +14,7 @@ let access: Access;
 let push: (state: HubState) => void;
 const unsubscribe = vi.fn();
 const hub = {
-  getState: vi.fn(async () => ({ n: 0 })), deleteScreen: vi.fn(async () => undefined), stop: vi.fn(),
+  getState: vi.fn(async () => ({ n: 0 })), deleteWidget: vi.fn(async () => undefined), stop: vi.fn(),
   subscribe: vi.fn((listener: (state: HubState) => void) => { push = listener; return unsubscribe; }),
 };
 const host = { info: vi.fn(async () => ({ version: "1", access })), open: vi.fn(), preview: vi.fn(), importPicture: vi.fn() };
@@ -65,9 +65,9 @@ describe("command line socket", () => {
   });
 
   it("answers hub and host calls, checking arguments", async () => {
-    expect(await call("deleteScreen", "a")).toEqual({ ok: true });
-    expect(hub.deleteScreen).toHaveBeenCalledWith("a");
-    expect(await call("deleteScreen")).toMatchObject({ ok: false });
+    expect(await call("deleteWidget", "a")).toEqual({ ok: true });
+    expect(hub.deleteWidget).toHaveBeenCalledWith("a");
+    expect(await call("deleteWidget")).toMatchObject({ ok: false });
     expect(await call("info")).toEqual({ ok: true, value: { version: "1", access: "full" } });
   });
 
@@ -81,8 +81,8 @@ describe("command line socket", () => {
 
   it("changes nothing when read only", async () => {
     access = "read";
-    expect(await call("deleteScreen", "a")).toMatchObject({ ok: false, message: expect.stringContaining("read only") });
-    expect(hub.deleteScreen).not.toHaveBeenCalled();
+    expect(await call("deleteWidget", "a")).toMatchObject({ ok: false, message: expect.stringContaining("read only") });
+    expect(hub.deleteWidget).not.toHaveBeenCalled();
     expect(await call("getState")).toMatchObject({ ok: true });
   });
 
@@ -96,6 +96,26 @@ describe("command line socket", () => {
     expect(await lines).toEqual([{ event: { n: 0 } }, { event: { n: 1 } }]);
     await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalled());
     await expect(call("info")).rejects.toThrow();
+  });
+});
+
+describe("command line socket, widgets and previews", () => {
+  const scene = { layout: "full", cells: [null] };
+  const panel = { w: 240, h: 135, round: false, mono: false };
+
+  it("previews a checked scene, even when read only", async () => {
+    access = "read";
+    host.preview.mockResolvedValue("cG5n");
+    expect(await call("preview", scene, panel)).toEqual({ ok: true, value: "cG5n" });
+    expect(host.preview).toHaveBeenCalledWith(scene, panel);
+    for (const bad of [{ layout: "columns", cells: [null] }, { layout: "nope", cells: [] }, { name: "Old", cells: [null] }]) {
+      expect(await call("preview", bad, panel)).toMatchObject({ ok: false });
+    }
+    expect(host.preview).toHaveBeenCalledOnce();
+  });
+
+  it("no longer has the version 1 calls", async () => {
+    for (const method of ["saveScreen", "deleteScreen"]) expect(await call(method, "a")).toMatchObject({ ok: false });
   });
 });
 

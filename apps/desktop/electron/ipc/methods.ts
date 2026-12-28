@@ -1,5 +1,5 @@
 import { HOST_PATTERN } from "../platform/socket.ts";
-import { deviceSchema, playlistSchema, screenSchema, settingsSchema, type HubApi } from "@display-hub/core";
+import { deviceSchema, playlistSchema, savedWidgetSchema, settingsSchema, showSchema, type HubApi } from "@display-hub/core";
 import { z } from "zod";
 import type { Reply } from "./channels.ts";
 
@@ -13,14 +13,14 @@ const target = z.strictObject({
 const devicePatch = z.strictObject({
   name: deviceSchema.shape.name.optional(),
   brightness: z.number().int().min(1).max(255).optional(),
-  playlistId: id.nullable().optional(),
+  show: showSchema.optional(),
 });
 
 /** Every HubApi call the window may make, with the arguments it must send. Nothing else is reachable. */
 export const methods = {
   getState: z.tuple([]),
-  saveScreen: z.tuple([screenSchema]),
-  deleteScreen: z.tuple([id]),
+  saveWidget: z.tuple([savedWidgetSchema]),
+  deleteWidget: z.tuple([id]),
   savePlaylist: z.tuple([playlistSchema]),
   deletePlaylist: z.tuple([id]),
   saveSettings: z.tuple([settingsSchema]),

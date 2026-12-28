@@ -36,7 +36,7 @@ export function createQuit(studio: () => BrowserWindow | null, finish: () => voi
         const choice = dialog.showMessageBoxSync(window, {
           type: "warning",
           message: "Quit without saving?",
-          detail: "The screen you are editing has unsaved changes.",
+          detail: "The widget you are editing has unsaved changes.",
           buttons: ["Quit without saving", "Cancel"],
           defaultId: 1,
           cancelId: 1,

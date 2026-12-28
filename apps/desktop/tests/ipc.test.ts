@@ -31,6 +31,30 @@ describe("IPC dispatch", () => {
     expect(hub.updateDevice.mock.calls[0]).toStrictEqual(["id", { name: "Kitchen" }]);
   });
 
+  it("has no screen calls left", async () => {
+    for (const method of ["saveScreen", "deleteScreen"]) {
+      expect(await call(fakeHub(), method, ["a"])).toEqual({ ok: false, message: "That action is not available." });
+    }
+  });
+
+  it("takes what a display shows, and refuses anything else", async () => {
+    const hub = fakeHub();
+    const shows = [null, { kind: "playlist", id: "p" }, { kind: "widget", id: "w", theme: "light" }];
+    for (const show of shows) expect(await call(hub, "updateDevice", ["id", { show }])).toMatchObject({ ok: true });
+    expect(hub.updateDevice.mock.calls).toStrictEqual(shows.map((show) => ["id", { show }]));
+    hub.updateDevice.mockClear();
+    for (const patch of [{ show: { kind: "screen", id: "s" } }, { show: { kind: "widget", id: "w" } }, { playlistId: "p" }]) {
+      expect(await call(hub, "updateDevice", ["id", patch])).toMatchObject({ ok: false });
+    }
+    expect(hub.updateDevice).not.toHaveBeenCalled();
+  });
+
+  it("checks a saved widget before the hub sees it", async () => {
+    const hub = { ...fakeHub(), saveWidget: vi.fn() };
+    expect(await call(hub, "saveWidget", [{ id: "w", name: "Note", widget: { type: "nope" } }])).toMatchObject({ ok: false });
+    expect(hub.saveWidget).not.toHaveBeenCalled();
+  });
+
   it("returns values and readable errors", async () => {
     const hub = fakeHub();
     expect(await call(hub, "startPairing", [{ host: "127.0.0.1", port: 7780 }])).toEqual({ ok: true, value: { ok: true, expires: 60 } });
