@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { setPageCell, type Page, type Panel } from "@display-hub/core";
+import { fillCell, setPageCell, type Page, type Panel } from "@display-hub/core";
 import { useHub } from "@/app/hub";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WidgetPickerDialog } from "@/components/WidgetPickerDialog";
 import { widgetMeta } from "@/components/widgetMeta";
 import { openWidget } from "@/pages/widgets/session";
 import { Button } from "@/ui/button";
-import { fillCell } from "./editing";
 
 /** The selected cell of a page: its widget and its colours. */
-export function CellPanel({ page, index, name, panel, onChange }: {
+export function CellPanel({ playlistId, page, index, name, panel, onChange }: {
+  playlistId: string;
   page: Page;
   index: number;
   name: string;
@@ -47,6 +47,7 @@ export function CellPanel({ page, index, name, panel, onChange }: {
         </>
       )}
       <WidgetPickerDialog open={picking} onOpenChange={setPicking} panel={panel}
+        returnTo={{ kind: "cell", playlistId, pageId: page.id, cell: index }}
         title={`Choose a widget for the ${name.toLowerCase()} cell`}
         onPick={(widgetId) => onChange((p) => fillCell(p, index, widgetId))} />
     </section>

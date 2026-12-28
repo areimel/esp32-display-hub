@@ -91,10 +91,10 @@ export function PageList({ pages, panel, selectedId, onSelect, onChange }: {
                   </div>
                 )}
                 <div className="ml-auto flex">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${name} up`} className="aria-disabled:opacity-50" aria-disabled={i === 0} onClick={() => move(i, i - 1)}>
                     <ArrowUp aria-hidden />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${name} down`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${name} down`} className="aria-disabled:opacity-50" aria-disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}>
                     <ArrowDown aria-hidden />
                   </Button>
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${name} from the playlist`}

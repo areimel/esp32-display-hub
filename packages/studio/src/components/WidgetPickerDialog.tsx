@@ -2,7 +2,7 @@ import { useState } from "react";
 import { widgetScene, type Panel, type SavedWidget, type WidgetType } from "@display-hub/core";
 import { Plus } from "lucide-react";
 import { useHub } from "@/app/hub";
-import { createWidget } from "@/pages/widgets/session";
+import { createWidget, type ReturnTo } from "@/pages/widgets/session";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
@@ -20,6 +20,8 @@ interface Props {
   /** Stay open after a pick, so several can be added one after another. */
   multiple?: boolean;
   panel: Panel;
+  /** Where a widget made with "New widget" goes once it is saved. */
+  returnTo: ReturnTo;
 }
 
 /** Picks saved widgets, or starts a new one in the widget editor. */
@@ -34,7 +36,7 @@ export function WidgetPickerDialog({ open, onOpenChange, ...rest }: Props) {
   );
 }
 
-function Picker({ title, onPick, multiple, panel, close }:
+function Picker({ title, onPick, multiple, panel, returnTo, close }:
   Omit<Props, "open" | "onOpenChange"> & { close: () => void }) {
   const { state } = useHub();
   const { widgets } = state.library;
@@ -53,7 +55,7 @@ function Picker({ title, onPick, multiple, panel, close }:
   };
   const create = (next: WidgetType) => {
     close();
-    createWidget(next, widgets.map((w) => w.name));
+    createWidget(next, widgets.map((w) => w.name), returnTo);
   };
 
   return (

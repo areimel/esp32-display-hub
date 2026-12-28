@@ -9,11 +9,13 @@ import { CellPanel } from "./CellPanel";
 import { cellNames } from "./cells";
 import { layoutWarning } from "./editing";
 import { HitAreas } from "./HitAreas";
+import { select, selection } from "./selection";
 
 const PREVIEW_HEIGHT = 360;
 
 /** One page: its layout, a large preview with clickable cells, and the selected cell. */
-export function PageEditor({ page, panel, panelLabel, onChange }: {
+export function PageEditor({ playlistId, page, panel, panelLabel, onChange }: {
+  playlistId: string;
   page: Page;
   panel: Panel;
   panelLabel: string;
@@ -21,7 +23,11 @@ export function PageEditor({ page, panel, panelLabel, onChange }: {
 }) {
   const { state } = useHub();
   const { library } = state;
-  const [cell, setCell] = useState(0);
+  const [cell, setCell] = useState(() => (selection().pageId === page.id ? selection().cell : 0));
+  const selectCell = (index: number) => {
+    select({ pageId: page.id, cell: index });
+    setCell(index);
+  };
   const [pending, setPending] = useState<{ layout: LayoutId; warning: string } | null>(null);
   const names = cellNames(page.layout, cellBoxes(page.layout, panel));
   const selected = cell < names.length ? cell : 0;
@@ -43,13 +49,13 @@ export function PageEditor({ page, panel, panelLabel, onChange }: {
           <div className="flex items-center justify-center rounded-lg bg-stage p-4">
             <div className="relative w-full" style={{ maxWidth: width }}>
               <ScenePreview scene={pageScene(library, page)} label={pageLabel(library, page)} panel={panel} />
-              <HitAreas page={page} panel={panel} widgets={library.widgets} names={names} selected={selected} onSelect={setCell} />
+              <HitAreas page={page} panel={panel} widgets={library.widgets} names={names} selected={selected} onSelect={selectCell} />
             </div>
           </div>
           <p className="text-center text-sm text-muted-foreground">Preview on {panelLabel} · click a cell to change it</p>
           {!isPlayable(page) && <p role="status" className="text-center text-sm text-muted-foreground">Empty pages are skipped</p>}
         </div>
-        <CellPanel key={selected} page={page} index={selected} name={names[selected]!} panel={panel} onChange={onChange} />
+        <CellPanel key={selected} playlistId={playlistId} page={page} index={selected} name={names[selected]!} panel={panel} onChange={onChange} />
       </div>
       <ConfirmDialog
         open={pending !== null}

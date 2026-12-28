@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/ui/button";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/Segmented";
 import { pictureToDataUrl } from "../downscale";
 import type { OptionsProps } from "./types";
 

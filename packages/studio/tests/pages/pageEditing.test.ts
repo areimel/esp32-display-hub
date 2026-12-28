@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defaultWidget, layoutIds, LAYOUTS, newPage, setPageCell, widgetPages, type Page, type Panel, type Playlist } from "@display-hub/core";
+import { defaultWidget, fillCell, layoutIds, LAYOUTS, newPage, setPageCell, widgetPages, type Page, type Panel, type Playlist } from "@display-hub/core";
 import { cellNames } from "../../src/pages/playlists/cells.ts";
-import { fillCell, layoutWarning, loopLabel, repeatLine, updatePage } from "../../src/pages/playlists/editing.ts";
+import { applyReturn, layoutWarning, loopLabel, repeatLine, updatePage } from "../../src/pages/playlists/editing.ts";
 import { cellBoxes } from "../../src/render/layout.ts";
 
 const panel = (w: number, h: number): Panel => ({ w, h, round: false, mono: false });
@@ -32,18 +32,27 @@ describe("cell names", () => {
   });
 });
 
-describe("filling a cell", () => {
-  it("gives a new cell the page's theme and keeps a filled cell's own", () => {
-    let page = setPageCell(newPage("p", "columns"), 0, { widgetId: "a", theme: "light" });
-    page = fillCell(page, 1, "b");
-    expect(page.cells[1]).toEqual({ widgetId: "b", theme: "light" });
-    page = setPageCell(page, 1, { widgetId: "b", theme: "dark" });
-    expect(fillCell(page, 1, "c").cells[1]).toEqual({ widgetId: "c", theme: "dark" });
-    expect(fillCell(newPage("p"), 0, "a").cells[0]).toEqual({ widgetId: "a", theme: "dark" });
+describe("placing a widget made for a playlist", () => {
+  const playlist: Playlist = { id: "l", name: "L", pages: [newPage("one"), newPage("two", "columns")] };
+
+  it("fills the cell that asked and leaves other pages alone", () => {
+    const next = applyReturn(playlist, { kind: "cell", playlistId: "l", pageId: "two", cell: 1 }, "a", "unused");
+    expect(next.pages[0]).toBe(playlist.pages[0]);
+    expect(next.pages[1]!.cells).toEqual([null, { widgetId: "a", theme: "dark" }]);
+  });
+
+  it("appends a full page when it was asked for as a page", () => {
+    const next = applyReturn(playlist, { kind: "page", playlistId: "l" }, "a", "three");
+    expect(next.pages).toHaveLength(3);
+    expect(next.pages[2]).toMatchObject({ id: "three", layout: "full", cells: [{ widgetId: "a", theme: "dark" }] });
+  });
+
+  it("changes nothing when the page is gone", () => {
+    const next = applyReturn(playlist, { kind: "cell", playlistId: "l", pageId: "gone", cell: 0 }, "a", "unused");
+    expect(next.pages).toEqual(playlist.pages);
   });
 
   it("changes only the named page", () => {
-    const playlist: Playlist = { id: "l", name: "L", pages: [newPage("one"), newPage("two")] };
     const next = updatePage(playlist, "two", (page) => fillCell(page, 0, "a"));
     expect(next.pages[0]).toBe(playlist.pages[0]);
     expect(next.pages[1]!.cells[0]?.widgetId).toBe("a");

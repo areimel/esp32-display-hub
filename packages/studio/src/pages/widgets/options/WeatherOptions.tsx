@@ -1,4 +1,4 @@
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/Segmented";
 import type { OptionsProps } from "./types";
 
 export function WeatherOptions({ widget, onChange }: OptionsProps<"weather">) {

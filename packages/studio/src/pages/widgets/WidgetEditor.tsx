@@ -6,15 +6,17 @@ import { Button } from "@/ui/button";
 import { draftCopy, draftProblems } from "./draft";
 import { WidgetOptions } from "./options/WidgetOptions";
 import { PreviewStage } from "./PreviewStage";
-import { setWidgetSession } from "./session";
+import { setWidgetSession, type ReturnTo } from "./session";
+import { useReturn } from "./useReturn";
 import { count, isUsed } from "./uses";
 import { WidgetHeading } from "./WidgetHeading";
 
 /** Name and options beside a live preview. `saved` is missing for a new widget. */
-export function WidgetEditor({ draft, saved, isNew, dirty }:
-  { draft: SavedWidget; saved?: SavedWidget; isNew: boolean; dirty: boolean }) {
+export function WidgetEditor({ draft, saved, isNew, dirty, returnTo }:
+  { draft: SavedWidget; saved?: SavedWidget; isNew: boolean; dirty: boolean; returnTo?: ReturnTo }) {
   const { api, state } = useHub();
   const run = useAction();
+  const goBack = useReturn(returnTo);
   const [leaving, setLeaving] = useState<"back" | "cancel" | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,17 +33,21 @@ export function WidgetEditor({ draft, saved, isNew, dirty }:
   ].filter(Boolean).join(" and ");
 
   const change = (next: SavedWidget) =>
-    setWidgetSession({ draft: next, isNew, mode: "edit", dirty: isNew || !sameValue(next, saved) });
+    setWidgetSession({ draft: next, isNew, mode: "edit", dirty: isNew || !sameValue(next, saved), returnTo });
   const view = (next: SavedWidget) => setWidgetSession({ draft: next, isNew: false, mode: "view", dirty: false });
   const leave = (to: "back" | "cancel") => {
-    if (to === "cancel" && saved) view(saved);
+    if (returnTo) void goBack(null);
+    else if (to === "cancel" && saved) view(saved);
     else setWidgetSession(null);
   };
   const askToLeave = (to: "back" | "cancel") => (dirty ? setLeaving(to) : leave(to));
   const save = async (next: SavedWidget, message: string) => {
     const parsed = savedWidgetSchema.parse(next);
     setBusy(true);
-    if (await run(() => api.saveWidget(parsed), message)) view(parsed);
+    if (await run(() => api.saveWidget(parsed), message)) {
+      if (returnTo) await goBack(parsed.id);
+      else view(parsed);
+    }
     setBusy(false);
   };
   const saveCopy = () => {

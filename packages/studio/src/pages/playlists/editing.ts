@@ -1,16 +1,24 @@
 import {
-  formatDuration, isPlayable, LAYOUTS, loopSeconds, pageTheme, setPageCell,
+  addPages, fillCell, formatDuration, isPlayable, LAYOUTS, loopSeconds, MAX_PAGES, widgetPages,
   type LayoutId, type Library, type Page, type Playlist,
 } from "@display-hub/core";
+import type { ReturnTo } from "../widgets/sessionRules.ts";
 
 // Pure helpers of the playlist editor, on top of core's page edits.
 
 export const updatePage = (playlist: Playlist, pageId: string, change: (page: Page) => Page): Playlist =>
   ({ ...playlist, pages: playlist.pages.map((page) => (page.id === pageId ? change(page) : page)) });
 
-/** Puts a widget in a cell. A filled cell keeps its colours; a new one takes the page's. */
-export const fillCell = (page: Page, index: number, widgetId: string): Page =>
-  setPageCell(page, index, { widgetId, theme: page.cells[index]?.theme ?? pageTheme(page) });
+export function appendPage(playlist: Playlist, page: Page): Playlist {
+  if (playlist.pages.length >= MAX_PAGES) throw new Error(`A playlist holds ${MAX_PAGES} pages at most.`);
+  return addPages(playlist, [page]);
+}
+
+/** A widget made for a playlist goes where it was asked for: into that cell, or onto a page of its own. */
+export function applyReturn(playlist: Playlist, to: ReturnTo, widgetId: string, newPageId: string): Playlist {
+  if (to.kind === "cell") return updatePage(playlist, to.pageId, (page) => fillCell(page, to.cell, widgetId));
+  return appendPage(playlist, widgetPages([widgetId], () => newPageId)[0]!);
+}
 
 /** What to ask before changing to a layout that has no room for some widgets; null when all fit. */
 export function layoutWarning(library: Pick<Library, "widgets">, page: Page, layout: LayoutId): string | null {

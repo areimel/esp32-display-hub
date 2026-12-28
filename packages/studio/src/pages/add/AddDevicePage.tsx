@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PairHelp } from "@/app/App";
 import { useHub } from "@/app/hub";
+import { navigate } from "@/app/nav";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
 import { AddByAddress } from "./AddByAddress";
@@ -44,7 +45,7 @@ export function AddDevicePage({ boardSetup }: { boardSetup?: (help: PairHelp) =>
         </Section>
         {boardSetup && (
           <Section title="Set up a new board over USB" hint="Installs Display Hub on a board and puts it on your Wi-Fi.">
-            {boardSetup({ found: state.found, pair })}
+            {boardSetup({ found: state.found, paired: state.library.devices, pair, showDevices: () => navigate("devices") })}
           </Section>
         )}
       </div>

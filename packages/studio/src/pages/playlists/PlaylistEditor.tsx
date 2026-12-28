@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Copy, Trash2 } from "lucide-react";
-import { copyPlaylist, devicesPlaying, uniqueName, type Playlist } from "@display-hub/core";
+import { copyName, copyPlaylist, devicesPlaying, type Playlist } from "@display-hub/core";
 import { useAction, useHub } from "@/app/hub";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -8,10 +8,11 @@ import { OverflowMenu } from "@/components/OverflowMenu";
 import { previewPanels } from "@/components/panels";
 import { ShowOnDialog } from "@/components/ShowOnDialog";
 import { Button } from "@/ui/button";
-import { AddPages } from "./AddPages";
+import { useAddPages } from "./AddPages";
 import { repeatLine, updatePage } from "./editing";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
+import { select, selection } from "./selection";
 import { useEditPlaylist } from "./useEditPlaylist";
 
 /** Every change here is saved as it is made. */
@@ -23,7 +24,11 @@ export function PlaylistEditor({ playlist, onBack, onSelect }:
   const { playlists, devices } = state.library;
   const [name, setName] = useState(playlist.name);
   useEffect(() => setName(playlist.name), [playlist.name]);
-  const [pageId, setPageId] = useState<string | null>(null);
+  const [pageId, setPageId] = useState(() => selection().pageId);
+  const selectPage = (id: string) => {
+    if (id !== selection().pageId) select({ pageId: id, cell: 0 });
+    setPageId(id);
+  };
   const [showOn, setShowOn] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -38,10 +43,10 @@ export function PlaylistEditor({ playlist, onBack, onSelect }:
     else if (trimmed !== playlist.name) void edit((p) => ({ ...p, name: trimmed }));
   };
   const duplicate = async () => {
-    const copy = copyPlaylist(playlist, uniqueName(`${playlist.name.slice(0, 55)} copy`, playlists.map((p) => p.name)), () => crypto.randomUUID());
+    const copy = copyPlaylist(playlist, copyName(playlist.name, playlists.map((p) => p.name)), () => crypto.randomUUID());
     if (await act(() => api.savePlaylist(copy), "Playlist duplicated")) onSelect(copy.id);
   };
-  const add = <AddPages playlist={playlist} panel={preview.panel} onChange={(change) => void edit(change)} onSelect={setPageId} />;
+  const add = useAddPages({ playlist, panel: preview.panel, onChange: (change) => void edit(change), onSelect: selectPage });
 
   return (
     <div className="@container min-w-0 space-y-5">
@@ -69,22 +74,23 @@ export function PlaylistEditor({ playlist, onBack, onSelect }:
       </div>
 
       {!page ? (
-        <EmptyState title="Nothing to show yet" action={add}>
+        <EmptyState title="Nothing to show yet" action={add.buttons}>
           Add an empty page to lay out, or pick widgets to get one full page each.
         </EmptyState>
       ) : (
         <div className="grid gap-6 @2xl:grid-cols-[17rem_minmax(0,1fr)]">
           <section aria-label="Pages" className="min-w-0 space-y-3">
             <h2 className="text-xs font-medium text-muted-foreground">Pages</h2>
-            <PageList pages={playlist.pages} panel={preview.panel} selectedId={page.id} onSelect={setPageId}
+            <PageList pages={playlist.pages} panel={preview.panel} selectedId={page.id} onSelect={selectPage}
               onChange={(change) => void edit(change)} />
-            {add}
+            {add.buttons}
           </section>
-          <PageEditor key={page.id} page={page} panel={preview.panel} panelLabel={preview.label}
+          <PageEditor key={page.id} playlistId={playlist.id} page={page} panel={preview.panel} panelLabel={preview.label}
             onChange={(change) => void edit((p) => updatePage(p, page.id, change))} />
         </div>
       )}
 
+      {add.picker}
       <ShowOnDialog open={showOn} onOpenChange={setShowOn} target={{ kind: "playlist", id: playlist.id }} />
       <ConfirmDialog
         open={deleting}

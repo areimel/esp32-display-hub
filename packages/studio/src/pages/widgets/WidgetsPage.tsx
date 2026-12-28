@@ -10,7 +10,7 @@ export function WidgetsPage() {
   const session = useWidgetSession();
   if (!session) return <Directory />;
 
-  const { draft, isNew, mode, dirty } = session;
+  const { draft, isNew, mode, dirty, returnTo } = session;
   const saved = state.library.widgets.find((w) => w.id === draft.id);
   // Deleted elsewhere with nothing to lose.
   if (!saved && !isNew && !dirty) return <Directory />;
@@ -19,5 +19,5 @@ export function WidgetsPage() {
 
   return mode === "view" && saved
     ? <WidgetView key={draft.id} saved={saved} />
-    : <WidgetEditor key={draft.id} draft={current} saved={saved} isNew={isNew} dirty={dirty} />;
+    : <WidgetEditor key={draft.id} draft={current} saved={saved} isNew={isNew} dirty={dirty} returnTo={returnTo} />;
 }

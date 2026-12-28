@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { OpenerContext, useOpener, useReturnFocus } from "./returnFocus"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
@@ -8,7 +9,12 @@ import { Button } from "@/ui/button"
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  const opener = useOpener(props.open)
+  return (
+    <OpenerContext value={opener}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} />
+    </OpenerContext>
+  )
 }
 
 function DialogTrigger({
@@ -55,10 +61,12 @@ function DialogContent({
   children,
   showCloseButton = true,
   onInteractOutside,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const returnFocus = useReturnFocus(onCloseAutoFocus)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -72,6 +80,7 @@ function DialogContent({
           keepForWindowButtons(event)
           onInteractOutside?.(event)
         }}
+        onCloseAutoFocus={returnFocus}
         {...props}
       >
         {children}

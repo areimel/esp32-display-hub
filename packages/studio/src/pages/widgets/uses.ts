@@ -1,4 +1,4 @@
-import { devicesPlaying, widgetUses, type Library, type WidgetUses } from "@display-hub/core";
+import type { WidgetUses } from "@display-hub/core";
 
 // Where a widget is used, in words.
 
@@ -26,24 +26,4 @@ export function usedSentences(uses: WidgetUses): string {
     pages.length ? `Used in ${listNames(pages)}.` : "",
     uses.devices.length ? `Shown by itself on ${listNames(uses.devices.map((d) => d.name))}.` : "",
   ].filter(Boolean).join(" ");
-}
-
-export interface DeletionEffects {
-  /** Playlists it is taken out of, and how many of their pages go with it. */
-  playlists: { name: string; pagesRemoved: number }[];
-  /** Displays left with nothing to show. */
-  displays: string[];
-}
-
-/** What deleting a widget will change, by the same rules the hub applies. */
-export function deletionEffects(library: Library, widgetId: string): DeletionEffects {
-  const uses = widgetUses(library, widgetId);
-  const blanked = [...uses.devices];
-  const playlists = uses.playlists.map(({ playlist, pages }) => {
-    // A page goes when the widget was the only thing on it.
-    const only = playlist.pages.map((page) => page.cells.every((cell) => !cell || cell.widgetId === widgetId));
-    if (only.every(Boolean)) blanked.push(...devicesPlaying(library.devices, playlist.id));
-    return { name: playlist.name, pagesRemoved: pages.filter((i) => only[i]).length };
-  });
-  return { playlists, displays: blanked.map((d) => d.name) };
 }

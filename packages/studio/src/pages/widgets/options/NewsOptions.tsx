@@ -1,7 +1,7 @@
 import { useHub } from "@/app/hub";
 import { Input } from "@/ui/input";
 import { Button } from "@/ui/button";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/Segmented";
 import { Field } from "./Field";
 import type { OptionsProps } from "./types";
 

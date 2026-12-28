@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { PairHelp } from "@/app/App";
 import { SetupSteps } from "@/pages/add/SetupSteps";
 import { Button } from "@/ui/button";
@@ -42,7 +43,19 @@ function joinedMatches(found: PairHelp["found"], flow: Flow): PairHelp["found"] 
   return fresh.length === 1 ? fresh : [];
 }
 
+/** The display last sent to pairing, and for which join. Kept while another page is visited. */
+let lastSent: { joined: Flow["joined"]; id: string } | null = null;
+
 function PairNow({ flow, help }: { flow: Flow; help: PairHelp }) {
+  const [sent, setSent] = useState(lastSent);
+  if (sent && sent.joined === flow.joined && help.paired.some((device) => device.id === sent.id)) {
+    return (
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <p role="status">Paired</p>
+        <Button size="sm" onClick={help.showDevices}>Go to Devices</Button>
+      </div>
+    );
+  }
   const matches = joinedMatches(help.found, flow);
   if (!matches.length) return <p className="text-sm">It will appear in the list on this page shortly.</p>;
   return (
@@ -50,7 +63,11 @@ function PairNow({ flow, help }: { flow: Flow; help: PairHelp }) {
       {matches.map(({ id, model, host, port }) => (
         <li key={id} className="flex items-center justify-between gap-3 text-sm">
           <span>{model} at {host}</span>
-          <Button size="sm" aria-label={`Pair ${model} at ${host}`} onClick={() => help.pair({ host, port, label: `Your ${model}` })}>Pair</Button>
+          <Button size="sm" aria-label={`Pair ${model} at ${host}`} onClick={() => {
+            lastSent = { joined: flow.joined, id };
+            setSent(lastSent);
+            help.pair({ host, port, label: `Your ${model}` });
+          }}>Pair</Button>
         </li>
       ))}
     </ul>

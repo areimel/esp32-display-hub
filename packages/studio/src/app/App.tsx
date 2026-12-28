@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import type { FoundDevice, HubApi } from "@display-hub/core";
+import type { Device, FoundDevice, HubApi } from "@display-hub/core";
 import { AppearanceProvider, createBrowserAppearance } from "@/app/appearance";
 import { HubGate, HubProvider } from "@/app/hub";
 import { Nav, navigate, pageFromHash, type PageId } from "@/app/nav";
@@ -10,6 +10,7 @@ import { AddDevicePage } from "@/pages/add/AddDevicePage";
 import { DevicesPage } from "@/pages/devices/DevicesPage";
 import { PlaylistsPage } from "@/pages/playlists/PlaylistsPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
+import { DiscardDialog } from "@/pages/widgets/DiscardDialog";
 import { WidgetsPage } from "@/pages/widgets/WidgetsPage";
 import { Toaster } from "@/ui/sonner";
 import { TooltipProvider } from "@/ui/tooltip";
@@ -17,7 +18,10 @@ import { TooltipProvider } from "@/ui/tooltip";
 /** What the Add Device page gives board setup, so a board that has just joined can be paired in place. */
 export interface PairHelp {
   found: FoundDevice[];
+  /** The displays paired so far; one of them leaves `found`. */
+  paired: Device[];
   pair(target: { host: string; port: number; label: string }): void;
+  showDevices(): void;
 }
 
 /** Things only the app behind the studio can offer. */
@@ -66,6 +70,7 @@ export function App({ api, extras, shell }: { api: HubApi; extras?: AppExtras; s
                     </PageBoundary>
                   </main>
                 </div>
+                <DiscardDialog />
               </HubGate>
             </div>
           </HubProvider>

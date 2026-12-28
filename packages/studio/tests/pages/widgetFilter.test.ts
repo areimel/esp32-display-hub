@@ -2,7 +2,7 @@ import { defaultWidget, type Library, type SavedWidget, type WidgetType } from "
 import { describe, expect, it } from "vitest";
 import { draftCopy, draftProblems } from "../../src/pages/widgets/draft.ts";
 import { filterWidgets, groupByType, noFilter } from "../../src/pages/widgets/filter.ts";
-import { deletionEffects, usedLine } from "../../src/pages/widgets/uses.ts";
+import { usedLine } from "../../src/pages/widgets/uses.ts";
 
 const saved = (id: string, name: string, type: WidgetType): SavedWidget => ({ id, name, widget: defaultWidget(type) });
 const cell = (widgetId: string) => ({ widgetId, theme: "dark" as const });
@@ -53,13 +53,6 @@ describe("widget directory", () => {
   it("says where a widget is used", () => {
     expect(usedLine({ playlists: [], devices: [] })).toBe("Not used");
     expect(usedLine({ playlists: [], devices: [library.devices[1]!] })).toBe("On Hallway");
-  });
-
-  it("names the playlists, pages and displays a deletion changes", () => {
-    expect(deletionEffects(library, "c")).toEqual({
-      playlists: [{ name: "Morning", pagesRemoved: 1 }, { name: "Clocks", pagesRemoved: 1 }],
-      displays: ["Hallway", "Desk"],
-    });
   });
 });
 

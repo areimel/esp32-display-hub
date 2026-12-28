@@ -8,17 +8,15 @@ import { Button } from "@/ui/button";
 import { cn } from "@/lib/utils";
 import { loopLabel } from "./editing";
 import { PlaylistEditor } from "./PlaylistEditor";
-
-/** The open playlist, kept while another page is visited, so "Edit widget" can be come back from. */
-let lastSelected: string | null = null;
+import { select, selection } from "./selection";
 
 export function PlaylistsPage() {
   const { api, state } = useHub();
   const act = useAction();
   const { playlists, devices } = state.library;
-  const [selectedId, setSelected] = useState(lastSelected);
+  const [selectedId, setSelected] = useState(() => selection().playlistId);
   const setSelectedId = (id: string | null) => {
-    lastSelected = id;
+    select({ playlistId: id });
     setSelected(id);
   };
   // On a phone the list and the editor take turns; wider windows show both, with the first one open.

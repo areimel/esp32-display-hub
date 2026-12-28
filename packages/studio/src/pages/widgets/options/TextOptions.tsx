@@ -1,6 +1,6 @@
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 import { Textarea } from "@/ui/textarea";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/Segmented";
 import { Field } from "./Field";
 import type { OptionsProps } from "./types";
 
